@@ -111,17 +111,21 @@ Details: [docs/development/database-development.md](docs/development/database-de
 
 The API listens on `API_HOST`/`API_PORT` (default `127.0.0.1:3001`).
 
-| Endpoint / path       | Purpose                                  |
-| --------------------- | ---------------------------------------- |
-| `GET /health`         | Composite readiness (M4-compatible)      |
-| `GET /health/live`    | Process liveness (no dependency checks)  |
-| `GET /health/ready`   | PostgreSQL + Redis readiness             |
-| `/api/v1`             | Versioned customer API boundary          |
-| `/api/v1/auth/*`      | Better Auth (email/password, sessions)   |
-| `/documentation`      | Swagger UI (dev/test; off in production) |
-| `/documentation/json` | OpenAPI document                         |
+| Endpoint / path         | Purpose                                          |
+| ----------------------- | ------------------------------------------------ |
+| `GET /health`           | Composite readiness (M4-compatible)              |
+| `GET /health/live`      | Process liveness (no dependency checks)          |
+| `GET /health/ready`     | PostgreSQL + Redis readiness                     |
+| `/api/v1`               | Versioned customer API boundary                  |
+| `/api/v1/auth/*`        | Better Auth (email/password, sessions)           |
+| `/api/v1/me`            | Account profile (GET/PATCH)                      |
+| `/api/v1/me/workspaces` | Authenticated workspace memberships              |
+| `/api/v1/me/sessions`   | Session list / revoke / revoke-others            |
+| `/api/v1/devices`       | Device registry (register/list/heartbeat/revoke) |
+| `/documentation`        | Swagger UI (dev/test; off in production)         |
+| `/documentation/json`   | OpenAPI document                                 |
 
-Authentication backend is available (`@project/auth` + `/api/v1/auth`). Complete web/admin sign-in UI and Electron auth integration are subsequent milestones. Production onboarding also requires the future transactional email provider.
+The backend supports authenticated account/profile APIs, idempotent personal-workspace provisioning, session management, and a device registry for future Electron integration. Complete web/admin sign-in UI, Electron auth binding, team management, and billing remain later milestones. Production onboarding also requires the future transactional email provider.
 
 Request correlation uses `x-request-id`. Configuration lives in root `.env` / `@project/config`. Generate `BETTER_AUTH_SECRET` locally (`openssl rand -base64 32`).
 
@@ -130,7 +134,7 @@ pnpm --filter @project/api dev
 pnpm api:test
 ```
 
-Details: [docs/architecture/api-architecture.md](docs/architecture/api-architecture.md), [docs/architecture/authentication.md](docs/architecture/authentication.md), [docs/development/authentication-development.md](docs/development/authentication-development.md).
+Details: [docs/architecture/api-architecture.md](docs/architecture/api-architecture.md), [docs/architecture/authentication.md](docs/architecture/authentication.md), [docs/architecture/account-and-workspaces.md](docs/architecture/account-and-workspaces.md), [docs/architecture/device-management.md](docs/architecture/device-management.md), [docs/development/authentication-development.md](docs/development/authentication-development.md), [docs/development/account-and-device-development.md](docs/development/account-and-device-development.md).
 
 ## Redis and background jobs
 
@@ -213,7 +217,9 @@ See `docs/development/local-development.md` and `docs/security/security-baseline
 - [API architecture](docs/architecture/api-architecture.md)
 - [API development](docs/development/api-development.md)
 - [API architecture decision](docs/decisions/0007-api-architecture.md)
+- [Authentication decision](docs/decisions/0008-authentication-framework.md)
+- [Account/workspace/device decision](docs/decisions/0009-account-workspace-device-management.md)
 
 ## Status
 
-M1–M5 are in place: monorepo, Docker Postgres/Redis, Drizzle, Redis/BullMQ jobs, and Fastify HTTP API foundation (validation, errors, OpenAPI, health probes).
+M1–M7 are in place: monorepo, Docker Postgres/Redis, Drizzle, Redis/BullMQ jobs, Fastify HTTP API, Better Auth authentication, account/profile APIs, personal-workspace provisioning, session management, and device registry.

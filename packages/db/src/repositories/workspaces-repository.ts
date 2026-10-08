@@ -15,6 +15,7 @@ export interface CreateWorkspaceInput {
   type: 'PERSONAL' | 'TEAM';
   slug?: string;
   id?: string;
+  personalOwnerUserId?: string | null;
 }
 
 export interface UpdateWorkspaceInput {
@@ -29,6 +30,19 @@ export class WorkspacesRepository {
     const now = utcNow();
     const slug = toWorkspaceSlug(input.slug ?? input.name);
 
+    if (input.type === 'PERSONAL' && !input.personalOwnerUserId) {
+      throw new DatabaseError(
+        'CONSTRAINT_VIOLATION',
+        'Personal workspaces require a personal owner user id.',
+      );
+    }
+    if (input.type === 'TEAM' && input.personalOwnerUserId) {
+      throw new DatabaseError(
+        'CONSTRAINT_VIOLATION',
+        'Team workspaces cannot have a personal owner user id.',
+      );
+    }
+
     try {
       const [row] = await this.db
         .insert(workspaces)
@@ -37,6 +51,7 @@ export class WorkspacesRepository {
           name: input.name.trim(),
           slug,
           type: input.type,
+          personalOwnerUserId: input.personalOwnerUserId ?? null,
           createdAt: now,
           updatedAt: now,
           deletedAt: null,
@@ -57,6 +72,21 @@ export class WorkspacesRepository {
       .select()
       .from(workspaces)
       .where(and(eq(workspaces.id, id), isNull(workspaces.deletedAt)))
+      .limit(1);
+    return row ?? null;
+  }
+
+  async findActivePersonalByOwner(userId: string): Promise<WorkspaceRow | null> {
+    const [row] = await this.db
+      .select()
+      .from(workspaces)
+      .where(
+        and(
+          eq(workspaces.personalOwnerUserId, userId),
+          eq(workspaces.type, 'PERSONAL'),
+          isNull(workspaces.deletedAt),
+        ),
+      )
       .limit(1);
     return row ?? null;
   }

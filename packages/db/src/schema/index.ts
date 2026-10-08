@@ -1,4 +1,9 @@
-export { userStatusEnum, workspaceMemberRoleEnum, workspaceTypeEnum } from './enums.js';
+export {
+  devicePlatformEnum,
+  userStatusEnum,
+  workspaceMemberRoleEnum,
+  workspaceTypeEnum,
+} from './enums.js';
 export { authAccounts, type AuthAccountRow, type NewAuthAccountRow } from './auth-accounts.js';
 export {
   authRateLimits,
@@ -11,6 +16,7 @@ export {
   type AuthVerificationRow,
   type NewAuthVerificationRow,
 } from './auth-verifications.js';
+export { devices, type DeviceRow, type NewDeviceRow } from './devices.js';
 export { users, type NewUserRow, type UserRow } from './users.js';
 export {
   workspaceMembers,

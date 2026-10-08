@@ -3,6 +3,7 @@ export type AuthErrorCode =
   | 'FORBIDDEN'
   | 'ACCOUNT_DISABLED'
   | 'ACCOUNT_DELETED'
+  | 'NOT_FOUND'
   | 'EMAIL_UNAVAILABLE'
   | 'RATE_LIMITED'
   | 'BAD_REQUEST'
@@ -23,6 +24,7 @@ export class AuthError extends Error {
         FORBIDDEN: 403,
         ACCOUNT_DISABLED: 403,
         ACCOUNT_DELETED: 403,
+        NOT_FOUND: 404,
         EMAIL_UNAVAILABLE: 503,
         RATE_LIMITED: 429,
         BAD_REQUEST: 400,

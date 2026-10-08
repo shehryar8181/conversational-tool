@@ -9,3 +9,6 @@ export const userStatusEnum = pgEnum('user_status', ['ACTIVE', 'DISABLED']);
 export const workspaceTypeEnum = pgEnum('workspace_type', ['PERSONAL', 'TEAM']);
 
 export const workspaceMemberRoleEnum = pgEnum('workspace_member_role', ['OWNER', 'MEMBER']);
+
+/** Desktop client platforms for the device registry (M7). */
+export const devicePlatformEnum = pgEnum('device_platform', ['WINDOWS', 'MACOS', 'LINUX']);

@@ -44,10 +44,10 @@ describe('@project/db integration', () => {
   it('has foundational tables after migration', async () => {
     const tables = await handle.pool.query<{ tablename: string }>(
       `SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename = ANY($1)`,
-      [['users', 'workspaces', 'workspace_members']],
+      [['users', 'workspaces', 'workspace_members', 'devices']],
     );
     const names = tables.rows.map((row) => row.tablename).sort();
-    expect(names).toEqual(['users', 'workspace_members', 'workspaces']);
+    expect(names).toEqual(['devices', 'users', 'workspace_members', 'workspaces']);
   });
 
   it('creates and finds users by normalized email', async () => {
@@ -121,6 +121,7 @@ describe('@project/db integration', () => {
       name: 'Dup Workspace',
       type: 'PERSONAL',
       slug: `dup-${createId().slice(0, 8)}`,
+      personalOwnerUserId: user.id,
     });
     await members.addMember({ workspaceId: workspace.id, userId: user.id, role: 'OWNER' });
 
@@ -156,6 +157,7 @@ describe('@project/db integration', () => {
     });
 
     expect(result.workspace.type).toBe('PERSONAL');
+    expect(result.workspace.personalOwnerUserId).toBe(result.user.id);
     expect(result.membership.role).toBe('OWNER');
     expect(result.membership.userId).toBe(result.user.id);
   });
@@ -205,10 +207,10 @@ describe('@project/db integration', () => {
     const tables = await handle.pool.query<{ count: string }>(
       `SELECT COUNT(*)::text AS count FROM information_schema.tables
        WHERE table_schema = 'public' AND table_name IN (
-         'users','workspaces','workspace_members',
+         'users','workspaces','workspace_members','devices',
          'auth_sessions','auth_accounts','auth_verifications','auth_rate_limits'
        )`,
     );
-    expect(tables.rows[0]?.count).toBe('7');
+    expect(tables.rows[0]?.count).toBe('8');
   }, 120_000);
 });

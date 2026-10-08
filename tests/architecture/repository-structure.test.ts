@@ -165,6 +165,32 @@ describe('repository structure', () => {
     ) as { dependencies?: Record<string, string> };
     expect(apiPackageJson.dependencies?.['@project/auth']).toBeTruthy();
   });
+
+  it('defines account, workspace, and device management boundaries', () => {
+    expect(existsSync(path.join(repoRoot, 'packages/db/src/schema/devices.ts'))).toBe(true);
+    expect(
+      existsSync(path.join(repoRoot, 'packages/db/src/repositories/personal-workspace.ts')),
+    ).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'apps/api/src/modules/account/account-routes.ts'))).toBe(
+      true,
+    );
+    expect(existsSync(path.join(repoRoot, 'apps/api/src/modules/devices/device-routes.ts'))).toBe(
+      true,
+    );
+    expect(existsSync(path.join(repoRoot, 'apps/api/src/modules/sessions/session-routes.ts'))).toBe(
+      true,
+    );
+    expect(existsSync(path.join(repoRoot, 'docs/architecture/account-and-workspaces.md'))).toBe(
+      true,
+    );
+    expect(existsSync(path.join(repoRoot, 'docs/architecture/device-management.md'))).toBe(true);
+    expect(
+      existsSync(path.join(repoRoot, 'docs/development/account-and-device-development.md')),
+    ).toBe(true);
+    expect(
+      existsSync(path.join(repoRoot, 'docs/decisions/0009-account-workspace-device-management.md')),
+    ).toBe(true);
+  });
 });
 
 describe('dependency direction', () => {

@@ -36,6 +36,7 @@ export {
   UsersRepository,
   type CreateUserInput,
   type UpdateUserInput,
+  type UpdateUserProfileInput,
 } from './repositories/users-repository.js';
 export {
   WorkspaceMembersRepository,
@@ -46,6 +47,25 @@ export {
   type CreateWorkspaceInput,
   type UpdateWorkspaceInput,
 } from './repositories/workspaces-repository.js';
+export {
+  DevicesRepository,
+  type CreateDeviceInput,
+  type DevicePlatform,
+  type UpdateDeviceMetadataInput,
+} from './repositories/devices-repository.js';
+export {
+  ensurePersonalWorkspaceForUser,
+  type PersonalWorkspaceResult,
+} from './repositories/personal-workspace.js';
+export {
+  getWorkspaceMembership,
+  requireWorkspaceMembership,
+  type WorkspaceMembershipContext,
+} from './repositories/workspace-access.js';
+export {
+  listUserWorkspaceMemberships,
+  type UserWorkspaceMembership,
+} from './repositories/user-workspaces.js';
 export * from './schema/index.js';
 export {
   ensureMigratedTestDatabase,

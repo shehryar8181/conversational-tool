@@ -9,6 +9,7 @@ import {
   authRateLimits,
   authSessions,
   authVerifications,
+  ensurePersonalWorkspaceForUser,
   findUserAuthStatusByEmail,
   findUserAuthStatusById,
   users,
@@ -100,6 +101,8 @@ export function createAuth(options: CreateAuthOptions): AuthInstance {
       modelName: 'auth_sessions',
       expiresIn: config.sessionLifetimeSeconds,
       updateAge: config.sessionUpdateAgeSeconds,
+      // Allow session listing without requiring a "fresh" session age window.
+      freshAge: 0,
       cookieCache: {
         enabled: false,
       },
@@ -208,6 +211,15 @@ export function createAuth(options: CreateAuthOptions): AuthInstance {
               },
             };
           },
+          after: async (user) => {
+            // Identity may already be committed; provisioning is not atomic with signup.
+            // Failures leave the user intact — /api/v1/me reconciles later.
+            try {
+              await ensurePersonalWorkspaceForUser(db, user.id);
+            } catch {
+              // Intentional: do not roll back Better Auth user creation.
+            }
+          },
         },
       },
       session: {
@@ -276,11 +288,22 @@ export function createAuth(options: CreateAuthOptions): AuthInstance {
  * Narrow public surface used by the API and session helpers.
  * Avoids exporting non-portable Better Auth internal adapter types.
  */
+export interface AuthSessionRecord {
+  id: string;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+  expiresAt: Date | string;
+  userId: string;
+  token: string;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+}
+
 export interface AuthInstance {
   handler: (request: Request) => Promise<Response>;
   api: {
     getSession: (input: { headers: Headers }) => Promise<{
-      session: { id: string; expiresAt: Date | string };
+      session: { id: string; expiresAt: Date | string; token?: string };
       user: {
         id: string;
         email: string;
@@ -291,5 +314,11 @@ export interface AuthInstance {
     } | null>;
     signOut: (input: { headers: Headers }) => Promise<unknown>;
     revokeSessions: (input: { headers: Headers }) => Promise<unknown>;
+    listSessions: (input: { headers: Headers }) => Promise<AuthSessionRecord[]>;
+    revokeSession: (input: {
+      headers: Headers;
+      body: { token: string };
+    }) => Promise<{ status: boolean }>;
+    revokeOtherSessions: (input: { headers: Headers }) => Promise<{ status: boolean }>;
   };
 }

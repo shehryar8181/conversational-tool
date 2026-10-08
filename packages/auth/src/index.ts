@@ -12,6 +12,14 @@ export {
   revokeAllAuthSessions,
   revokeCurrentAuthSession,
 } from './sessions/revoke-auth-sessions.js';
+export {
+  listSafeAuthSessions,
+  projectSafeSession,
+  revokeAuthSessionById,
+  revokeOtherAuthSessions,
+  type RevokeAuthSessionByIdResult,
+  type SafeAuthSessionProjection,
+} from './sessions/manage-auth-sessions.js';
 
 export type { AuthEmailMessage, AuthEmailMessageType } from './email/auth-email-message.js';
 export type { AuthEmailSender } from './email/auth-email-sender.js';

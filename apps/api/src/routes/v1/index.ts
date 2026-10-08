@@ -1,10 +1,13 @@
 import type { FastifyInstance } from 'fastify';
 
+import { registerAccountRoutes } from '../../modules/account/index.js';
+import { registerDeviceRoutes } from '../../modules/devices/index.js';
+import { registerSessionRoutes } from '../../modules/sessions/index.js';
+import { registerWorkspaceRoutes } from '../../modules/workspaces/index.js';
 import { API_V1_PREFIX } from './route-context.js';
 
 /**
  * Versioned customer-facing API boundary.
- * M5 registers the prefix only — product modules arrive in later milestones.
  */
 export async function registerV1Routes(app: FastifyInstance): Promise<void> {
   await app.register(
@@ -15,7 +18,7 @@ export async function registerV1Routes(app: FastifyInstance): Promise<void> {
           schema: {
             tags: ['infrastructure'],
             summary: 'API v1 root',
-            description: 'Versioned API boundary. Product routes are not implemented in M5.',
+            description: 'Versioned API boundary for customer account and device routes.',
             response: {
               200: {
                 type: 'object',
@@ -41,6 +44,11 @@ export async function registerV1Routes(app: FastifyInstance): Promise<void> {
           },
         }),
       );
+
+      await registerAccountRoutes(v1);
+      await registerWorkspaceRoutes(v1);
+      await registerSessionRoutes(v1);
+      await registerDeviceRoutes(v1);
     },
     { prefix: API_V1_PREFIX },
   );

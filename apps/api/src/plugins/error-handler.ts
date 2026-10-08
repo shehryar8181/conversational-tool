@@ -63,6 +63,8 @@ function mapAuthError(error: AuthError): ApiError {
     case 'ACCOUNT_DISABLED':
     case 'ACCOUNT_DELETED':
       return new ApiError('FORBIDDEN', error.message);
+    case 'NOT_FOUND':
+      return new ApiError('NOT_FOUND', error.message);
     case 'EMAIL_UNAVAILABLE':
       return new ApiError('DEPENDENCY_UNAVAILABLE', error.message);
     case 'RATE_LIMITED':

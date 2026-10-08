@@ -125,6 +125,26 @@ Documented from day one. Advanced security systems arrive in later milestones.
 20. Real transactional email delivery must be integrated before production account onboarding.
 21. Authentication schema changes must use committed Drizzle migrations.
 
+## Account, workspaces, and devices (M7)
+
+1. The current authenticated user is derived from the verified server-side session.
+2. Client-provided user IDs never establish ownership.
+3. Device queries are scoped to the authenticated user.
+4. Workspace membership is checked server-side.
+5. Personal workspace creation is idempotent.
+6. Database uniqueness protects workspace/device ownership invariants.
+7. Device installation IDs are not authentication secrets.
+8. Device revocation is distinct from session revocation.
+9. Device registration does not imply paid-plan authorization.
+10. Session tokens are never returned in account APIs.
+11. Profile endpoints allowlist editable fields.
+12. Email cannot be changed through ordinary profile updates.
+13. User status and deletion fields cannot be modified by customer requests.
+14. Workspace OWNER is not a platform administrator.
+15. Workspace+membership provisioning is transactional.
+16. Authentication/session ownership is enforced through the authoritative Better Auth integration.
+17. Account deletion is not considered complete until the future privacy milestone defines all associated data cleanup.
+
 ## Payment note
 
 Stripe/payment processing is intentionally postponed. Do not add payment credentials or SDK integration until the dedicated billing milestone.

@@ -1,2 +1,2 @@
-/** DEVICES domain boundary: desktop registrations, revocation, app versions. */
-export const DEVICES_MODULE = 'devices' as const;
+export { registerDeviceRoutes } from './device-routes.js';
+export { DeviceService } from './device-service.js';
