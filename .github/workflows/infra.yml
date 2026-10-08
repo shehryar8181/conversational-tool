@@ -1,0 +1,44 @@
+# Optional infrastructure validation. Not part of the default PR CI gate.
+# Run manually when Docker Compose changes need verification in CI.
+name: Infrastructure
+
+on:
+  workflow_dispatch:
+
+jobs:
+  docker-infra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.17.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Configure development environment
+        run: cp .env.example .env
+
+      - name: Start infrastructure
+        run: pnpm infra:up
+
+      - name: Health check
+        run: pnpm infra:health
+
+      - name: Persistence check
+        run: pnpm infra:persist-test
+
+      - name: Stop infrastructure (keep volumes)
+        run: pnpm infra:down

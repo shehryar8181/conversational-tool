@@ -35,6 +35,7 @@ const requiredRootFiles = [
   'README.md',
   'LICENSE',
   'pnpm-lock.yaml',
+  'docker-compose.yml',
 ];
 
 describe('repository structure', () => {
@@ -59,6 +60,21 @@ describe('repository structure', () => {
   it('does not include forbidden alternate lockfiles', () => {
     expect(existsSync(path.join(repoRoot, 'package-lock.json'))).toBe(false);
     expect(existsSync(path.join(repoRoot, 'yarn.lock'))).toBe(false);
+  });
+
+  it('defines local Docker infrastructure boundaries', () => {
+    const compose = readFileSync(path.join(repoRoot, 'docker-compose.yml'), 'utf8');
+    expect(compose).toContain('postgres:16.10-alpine');
+    expect(compose).toContain('redis:7.4.2-alpine');
+    expect(compose).toContain('saas-local');
+    expect(compose).toContain('postgres-data');
+    expect(compose).toContain('redis-data');
+    expect(compose).not.toContain('postgres:latest');
+    expect(compose).not.toContain('redis:latest');
+    expect(existsSync(path.join(repoRoot, 'infrastructure/docker/scripts/infra.mjs'))).toBe(true);
+    expect(
+      existsSync(path.join(repoRoot, 'docs/decisions/0002-docker-local-infrastructure.md')),
+    ).toBe(true);
   });
 });
 

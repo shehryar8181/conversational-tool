@@ -1,6 +1,6 @@
 # Security baseline
 
-Documented from day one. Advanced security systems are out of scope for M1.
+Documented from day one. Advanced security systems arrive in later milestones.
 
 1. Secrets never enter source control.
 2. Secrets must never be placed in renderer/client code.
@@ -22,6 +22,20 @@ Documented from day one. Advanced security systems are out of scope for M1.
 - `contextIsolation` is enabled
 - sandboxing is enabled where compatible
 - renderer access uses a minimal named preload bridge only
+
+## Local Docker infrastructure (M2)
+
+1. Never commit `.env`.
+2. Never commit production credentials.
+3. Development credentials in `.env.example` are clearly labeled development-only.
+4. Do not reuse local passwords in production.
+5. Do not put cloud provider credentials into Docker Compose.
+6. Do not log passwords or connection strings containing credentials.
+7. Do not expose PostgreSQL or Redis to the public internet.
+8. Published ports (`5432`, `6379`) are for local development only.
+9. Do not publish infrastructure credentials in docs using realistic production secrets.
+10. Do not store credentials in Git history.
+11. Local Redis is not a production security posture; production Redis hardening comes later.
 
 ## Payment note
 

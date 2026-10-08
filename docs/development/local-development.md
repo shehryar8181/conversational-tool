@@ -4,29 +4,58 @@
 
 - Node.js version from `.nvmrc` (currently `24.12`)
 - pnpm version pinned in root `package.json` (`packageManager`)
+- Docker Desktop (for PostgreSQL and Redis infrastructure)
 
-## First-time setup
+## Recommended workflow
 
-```bash
-pnpm install
-```
+1. Install dependencies:
 
-Copy environment examples if needed:
+   ```bash
+   pnpm install
+   ```
 
-```bash
-cp .env.example .env
-cp apps/api/.env.example apps/api/.env
-```
+2. Configure environment:
 
-M1 runs with Node.js + pnpm only. PostgreSQL, Redis, AI keys, and Stripe are not required.
+   ```powershell
+   Copy-Item .env.example .env
+   ```
 
-## Start everything
+3. Start Docker infrastructure:
 
-```bash
-pnpm dev
-```
+   ```bash
+   pnpm infra:up
+   ```
 
-## Start individually
+4. Verify health:
+
+   ```bash
+   pnpm infra:health
+   ```
+
+5. Start application processes:
+
+   ```bash
+   pnpm dev
+   ```
+
+Applications run on the host. PostgreSQL/Redis run in Docker. Application-level PostgreSQL integration is **not** complete in M2 — infrastructure only.
+
+## Infrastructure commands
+
+| Command                   | Purpose                                       |
+| ------------------------- | --------------------------------------------- |
+| `pnpm infra:up`           | Start Postgres + Redis                        |
+| `pnpm infra:down`         | Stop containers (volumes kept)                |
+| `pnpm infra:restart`      | Restart cleanly                               |
+| `pnpm infra:status`       | Container status                              |
+| `pnpm infra:logs`         | Recent logs                                   |
+| `pnpm infra:health`       | Full readiness checks                         |
+| `pnpm infra:persist-test` | Volume persistence validation                 |
+| `pnpm infra:reset`        | Destroy local volumes (explicit confirmation) |
+
+Details: [infrastructure/docker/README.md](../../infrastructure/docker/README.md).
+
+## Start apps individually
 
 | Command                              | Default               |
 | ------------------------------------ | --------------------- |
@@ -37,12 +66,6 @@ pnpm dev
 | `pnpm --filter @project/desktop dev` | Electron window       |
 
 ### API health check
-
-```bash
-curl http://localhost:3001/health
-```
-
-PowerShell:
 
 ```powershell
 Invoke-RestMethod http://localhost:3001/health
@@ -58,6 +81,13 @@ Expected shape:
 }
 ```
 
+## Host vs container URLs
+
+| Context                           | PostgreSQL       | Redis            |
+| --------------------------------- | ---------------- | ---------------- |
+| Host apps (current)               | `localhost:5432` | `localhost:6379` |
+| Future containers on `saas-local` | `postgres:5432`  | `redis:6379`     |
+
 ## Quality gates
 
 ```bash
@@ -68,22 +98,21 @@ pnpm build
 pnpm format:check
 ```
 
+These commands do **not** require PostgreSQL or Redis.
+
 ## Environment ownership
 
-| Variable                   | Owner       | Client-safe? |
-| -------------------------- | ----------- | ------------ |
-| `DATABASE_URL`             | api, worker | No           |
-| `REDIS_URL`                | api, worker | No           |
-| `AUTH_SECRET`              | api         | No           |
-| `OPENAI_API_KEY`           | api, worker | No           |
-| `GEMINI_API_KEY`           | api, worker | No           |
-| `STRIPE_SECRET_KEY`        | api         | No           |
-| `STRIPE_WEBHOOK_SECRET`    | api         | No           |
-| `S3_*`                     | api, worker | No           |
-| `NEXT_PUBLIC_API_BASE_URL` | web, admin  | Yes          |
+| Variable                   | Owner        | Client-safe? |
+| -------------------------- | ------------ | ------------ |
+| `POSTGRES_*`               | Docker infra | No           |
+| `DATABASE_URL`             | api, worker  | No           |
+| `REDIS_URL`                | api, worker  | No           |
+| `AUTH_SECRET`              | api          | No           |
+| `OPENAI_API_KEY`           | api, worker  | No           |
+| `GEMINI_API_KEY`           | api, worker  | No           |
+| `STRIPE_SECRET_KEY`        | api          | No           |
+| `STRIPE_WEBHOOK_SECRET`    | api          | No           |
+| `S3_*`                     | api, worker  | No           |
+| `NEXT_PUBLIC_API_BASE_URL` | web, admin   | Yes          |
 
 Never expose server-only secrets to Next.js client bundles or Electron renderer code.
-
-## Docker
-
-Docker-based local infrastructure arrives in M2. `infrastructure/docker` is reserved for that work.

@@ -28,16 +28,38 @@ HTTP API organized by domain modules under `src/modules/` (auth, users, devices,
 
 Background process boundary for future jobs/queues. M1 starts and logs readiness only.
 
+## Development infrastructure
+
+### PostgreSQL
+
+- Primary relational database
+- Local development service in Docker (`postgres:16.10-alpine`)
+- Reachable from the host at `localhost:5432`
+- Application integration (Drizzle, schema, migrations) begins in **M3**
+
+### Redis
+
+- Ephemeral/fast infrastructure service
+- Local development service in Docker (`redis:7.4.2-alpine`)
+- Reachable from the host at `localhost:6379`
+- Application integration (clients, queues) begins in **M4**
+
+### Docker
+
+- Used for local infrastructure reproducibility via root `docker-compose.yml`
+- Network: `saas-local`; volumes: `postgres-data`, `redis-data`
+- Not currently required to run Electron/web/admin/API/worker processes directly
+
 ## Future infrastructure
 
-| Concern             | Milestone notes                                       |
-| ------------------- | ----------------------------------------------------- |
-| PostgreSQL          | Introduced after M1; accessed through `@project/db`   |
-| Redis               | Introduced with local Docker infrastructure (M2+)     |
-| Object storage      | S3-compatible storage for later media/document needs  |
-| AI provider layer   | Interfaces live in `@project/ai`; providers later     |
-| Realtime layer      | Contracts in `@project/realtime`; transport later     |
-| Billing abstraction | Concepts in `@project/billing`; Stripe at project end |
+| Concern             | Milestone notes                                        |
+| ------------------- | ------------------------------------------------------ |
+| PostgreSQL          | Local Docker in M2; app access via `@project/db` in M3 |
+| Redis               | Local Docker in M2; app integration in M4              |
+| Object storage      | S3-compatible storage for later media/document needs   |
+| AI provider layer   | Interfaces live in `@project/ai`; providers later      |
+| Realtime layer      | Contracts in `@project/realtime`; transport later      |
+| Billing abstraction | Concepts in `@project/billing`; Stripe at project end  |
 
 ## Shared packages
 

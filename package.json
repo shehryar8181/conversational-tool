@@ -16,7 +16,15 @@
     "test": "turbo run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "clean": "turbo run clean && rimraf node_modules .turbo"
+    "clean": "turbo run clean && rimraf node_modules .turbo",
+    "infra:up": "node infrastructure/docker/scripts/infra.mjs up",
+    "infra:down": "node infrastructure/docker/scripts/infra.mjs down",
+    "infra:restart": "node infrastructure/docker/scripts/infra.mjs restart",
+    "infra:status": "node infrastructure/docker/scripts/infra.mjs status",
+    "infra:logs": "node infrastructure/docker/scripts/infra.mjs logs",
+    "infra:reset": "node infrastructure/docker/scripts/infra.mjs reset",
+    "infra:health": "node infrastructure/docker/scripts/infra.mjs health",
+    "infra:persist-test": "node infrastructure/docker/scripts/infra.mjs persist-test"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
