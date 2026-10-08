@@ -24,7 +24,12 @@
     "infra:logs": "node infrastructure/docker/scripts/infra.mjs logs",
     "infra:reset": "node infrastructure/docker/scripts/infra.mjs reset",
     "infra:health": "node infrastructure/docker/scripts/infra.mjs health",
-    "infra:persist-test": "node infrastructure/docker/scripts/infra.mjs persist-test"
+    "infra:persist-test": "node infrastructure/docker/scripts/infra.mjs persist-test",
+    "db:generate": "pnpm --filter @project/db generate",
+    "db:migrate": "pnpm --filter @project/db migrate",
+    "db:check": "pnpm --filter @project/db check",
+    "db:studio": "pnpm --filter @project/db studio",
+    "db:push": "pnpm --filter @project/db push"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

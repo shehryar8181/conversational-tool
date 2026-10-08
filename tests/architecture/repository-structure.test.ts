@@ -76,6 +76,32 @@ describe('repository structure', () => {
       existsSync(path.join(repoRoot, 'docs/decisions/0002-docker-local-infrastructure.md')),
     ).toBe(true);
   });
+
+  it('defines Drizzle database foundation boundaries', () => {
+    expect(existsSync(path.join(repoRoot, 'packages/db/drizzle.config.ts'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'packages/db/src/schema/users.ts'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'packages/db/src/schema/workspaces.ts'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'packages/db/src/schema/workspace-members.ts'))).toBe(
+      true,
+    );
+    expect(existsSync(path.join(repoRoot, 'packages/db/drizzle/migrations'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'docs/architecture/database.md'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'docs/decisions/0003-database-id-strategy.md'))).toBe(
+      true,
+    );
+    expect(existsSync(path.join(repoRoot, 'docs/decisions/0004-database-enum-strategy.md'))).toBe(
+      true,
+    );
+    expect(
+      existsSync(path.join(repoRoot, 'docs/decisions/0005-database-migration-strategy.md')),
+    ).toBe(true);
+
+    const rootPackageJson = JSON.parse(
+      readFileSync(path.join(repoRoot, 'package.json'), 'utf8'),
+    ) as { scripts?: Record<string, string> };
+    expect(rootPackageJson.scripts?.['db:migrate']).toBeTruthy();
+    expect(rootPackageJson.scripts?.['db:generate']).toBeTruthy();
+  });
 });
 
 describe('dependency direction', () => {

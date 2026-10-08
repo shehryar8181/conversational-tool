@@ -10,6 +10,8 @@ const consoleAllowedFiles = [
   '**/apps/api/src/server.ts',
   '**/apps/worker/src/worker.ts',
   '**/apps/desktop/src/main/**/*.ts',
+  '**/packages/db/src/migrate.ts',
+  '**/packages/db/src/client/connection.ts',
 ];
 
 export default tseslint.config(

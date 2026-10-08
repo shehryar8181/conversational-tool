@@ -37,6 +37,24 @@ Documented from day one. Advanced security systems arrive in later milestones.
 10. Do not store credentials in Git history.
 11. Local Redis is not a production security posture; production Redis hardening comes later.
 
+## Database (M3)
+
+1. `DATABASE_URL` is server-only.
+2. `DATABASE_URL` is never exposed to Next.js client components.
+3. `DATABASE_URL` is never sent to Electron.
+4. Database credentials are never logged.
+5. Database errors returned from the API are sanitized (no SQL, hosts, credentials, or stack traces).
+6. PostgreSQL remains local-only during development.
+7. No direct browser-to-PostgreSQL connections.
+8. No direct Electron-to-PostgreSQL connections.
+9. No database credentials inside source code.
+10. No credentials committed to Git.
+11. Repository queries use parameterized Drizzle operations.
+12. Do not construct SQL by concatenating user-provided strings.
+13. Soft-deleted users/workspaces are excluded from normal access patterns.
+14. Future tenant/workspace boundaries must remain representable in the schema.
+15. `DB_LOG_QUERIES` defaults to false and is development-only diagnostics.
+
 ## Payment note
 
 Stripe/payment processing is intentionally postponed. Do not add payment credentials or SDK integration until the dedicated billing milestone.

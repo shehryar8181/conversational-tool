@@ -26,19 +26,26 @@
    pnpm infra:up
    ```
 
-4. Verify health:
+4. Verify infrastructure health:
 
    ```bash
    pnpm infra:health
    ```
 
-5. Start application processes:
+5. Apply database migrations:
+
+   ```bash
+   pnpm db:check
+   pnpm db:migrate
+   ```
+
+6. Start application processes:
 
    ```bash
    pnpm dev
    ```
 
-Applications run on the host. PostgreSQL/Redis run in Docker. Application-level PostgreSQL integration is **not** complete in M2 — infrastructure only.
+Applications run on the host. PostgreSQL/Redis run in Docker. The API uses PostgreSQL through `@project/db` (M3). Redis application integration begins in M4.
 
 ## Infrastructure commands
 

@@ -35,7 +35,8 @@ Background process boundary for future jobs/queues. M1 starts and logs readiness
 - Primary relational database
 - Local development service in Docker (`postgres:16.10-alpine`)
 - Reachable from the host at `localhost:5432`
-- Application integration (Drizzle, schema, migrations) begins in **M3**
+- Application access through `@project/db` (Drizzle schema, migrations, repositories) as of **M3**
+- Foundational tables: `users`, `workspaces`, `workspace_members`
 
 ### Redis
 

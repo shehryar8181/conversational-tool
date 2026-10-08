@@ -1,1 +1,44 @@
-export { createDatabaseBoundary, type DatabaseClient } from './database-boundary.js';
+export {
+  checkDatabaseHealth,
+  type DatabaseHealthResult,
+  type DatabaseHealthStatus,
+} from './client/health.js';
+export {
+  closeSharedDatabase,
+  createDatabase,
+  getDatabase,
+  setSharedDatabase,
+  verifyDatabaseConnection,
+  type AppDatabase,
+  type DatabaseHandle,
+} from './client/index.js';
+export { withTransaction, type TransactionClient } from './client/transaction.js';
+export {
+  DatabaseError,
+  mapDatabaseError,
+  type DatabaseErrorCode,
+} from './errors/database-error.js';
+export { normalizeEmail } from './lib/email-normalize.js';
+export { createId } from './lib/identifiers.js';
+export { toWorkspaceSlug } from './lib/slug.js';
+export { utcNow } from './lib/timestamps.js';
+export {
+  createUserWithPersonalWorkspace,
+  type CreateUserWithPersonalWorkspaceInput,
+  type CreateUserWithPersonalWorkspaceResult,
+} from './repositories/onboarding.js';
+export {
+  UsersRepository,
+  type CreateUserInput,
+  type UpdateUserInput,
+} from './repositories/users-repository.js';
+export {
+  WorkspaceMembersRepository,
+  type AddWorkspaceMemberInput,
+} from './repositories/workspace-members-repository.js';
+export {
+  WorkspacesRepository,
+  type CreateWorkspaceInput,
+  type UpdateWorkspaceInput,
+} from './repositories/workspaces-repository.js';
+export * from './schema/index.js';
