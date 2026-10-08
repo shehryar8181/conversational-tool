@@ -1,4 +1,10 @@
 export {
+  loadApiHttpConfig,
+  parseCorsOrigins,
+  type ApiHttpConfig,
+  type ApiLogLevel,
+} from './api-http-config.js';
+export {
   loadDatabaseConfig,
   resolveTestDatabaseUrl,
   type DatabaseConfig,

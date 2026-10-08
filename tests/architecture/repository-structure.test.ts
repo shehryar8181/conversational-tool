@@ -105,6 +105,26 @@ describe('repository structure', () => {
     expect(rootPackageJson.scripts?.['db:generate']).toBeTruthy();
   });
 
+  it('defines API HTTP foundation boundaries', () => {
+    expect(existsSync(path.join(repoRoot, 'docs/architecture/api-architecture.md'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'docs/development/api-development.md'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'docs/decisions/0007-api-architecture.md'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'apps/api/src/bootstrap/build-app.ts'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'apps/api/src/routes/v1/index.ts'))).toBe(true);
+
+    const rootPackageJson = JSON.parse(
+      readFileSync(path.join(repoRoot, 'package.json'), 'utf8'),
+    ) as { scripts?: Record<string, string> };
+    expect(rootPackageJson.scripts?.['api:test']).toBeTruthy();
+
+    const apiPackageJson = JSON.parse(
+      readFileSync(path.join(repoRoot, 'apps/api/package.json'), 'utf8'),
+    ) as { dependencies?: Record<string, string> };
+    expect(apiPackageJson.dependencies?.fastify).toBeTruthy();
+    expect(apiPackageJson.dependencies?.['@fastify/cors']).toBeTruthy();
+    expect(apiPackageJson.dependencies?.['@fastify/swagger']).toBeTruthy();
+  });
+
   it('defines Redis and queue infrastructure boundaries', () => {
     expect(existsSync(path.join(repoRoot, 'packages/redis/package.json'))).toBe(true);
     expect(existsSync(path.join(repoRoot, 'packages/queue/package.json'))).toBe(true);

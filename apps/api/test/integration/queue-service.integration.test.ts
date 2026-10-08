@@ -1,7 +1,9 @@
-import './load-test-env.js';
+import './../helpers/load-test-env.js';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { randomUUID } from 'node:crypto';
 
+import { assertLocalRedisUrl } from '@project/config';
 import {
   createQueueManager,
   createWorkerRuntime,
@@ -10,10 +12,8 @@ import {
   type SystemPingResult,
   type WorkerRuntime,
 } from '@project/queue';
-import { assertLocalRedisUrl } from '@project/config';
-import { randomUUID } from 'node:crypto';
 
-import { ApiQueueService } from './services/queue-service.js';
+import { ApiQueueService } from '../../src/services/queue-service.js';
 
 describe('API queue service', () => {
   let manager: QueueManager;

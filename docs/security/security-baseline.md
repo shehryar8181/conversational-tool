@@ -81,6 +81,26 @@ Documented from day one. Advanced security systems arrive in later milestones.
 6. Queue state is never treated as authoritative permanent business data.
 7. Unknown job types fail safely without crashing the worker process.
 
+## HTTP API (M5)
+
+1. API input is untrusted.
+2. Every route validates its external input.
+3. Error responses must not leak internal details.
+4. Request logs must exclude sensitive bodies.
+5. API request IDs must be safe and bounded.
+6. CORS is not authentication.
+7. Secrets remain server-only.
+8. Browser and Electron clients never access PostgreSQL or Redis directly.
+9. Development-only routes must be absent or disabled in production.
+10. OpenAPI UI must be disabled in production by default.
+11. Body limits apply before future upload-specific design.
+12. Unexpected exceptions are handled centrally.
+13. No API handler may dynamically execute code based on request input.
+14. Future authentication must be implemented through dedicated auth infrastructure, not improvised per route.
+15. Future authorization must be enforced server-side.
+16. Admin APIs must receive stricter authorization boundaries when implemented.
+17. Sensitive data must not be included in request IDs, logs, or URLs.
+
 ## Payment note
 
 Stripe/payment processing is intentionally postponed. Do not add payment credentials or SDK integration until the dedicated billing milestone.

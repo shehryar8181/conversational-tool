@@ -6,12 +6,12 @@ import {
 } from '@project/db';
 import { createConsoleLogger } from '@project/telemetry';
 
-import { buildApp } from './app.js';
+import { buildApp } from './bootstrap/build-app.js';
 import { loadApiConfig } from './config/api-config.js';
 import { createApiQueueService } from './services/queue-service.js';
 import { createApiRedisService } from './services/redis-service.js';
 
-async function main(): Promise<void> {
+async function startServer(): Promise<void> {
   const config = loadApiConfig();
   const logger = createConsoleLogger(config.serviceName);
 
@@ -36,7 +36,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  const app = await buildApp({ config, database, redisService, queueService });
+  const app = await buildApp({ config, database, redisService, queueService, logger });
 
   let shuttingDown = false;
   const shutdown = async (signal: string): Promise<void> => {
@@ -63,12 +63,16 @@ async function main(): Promise<void> {
     void shutdown('SIGTERM');
   });
 
-  await app.listen({ port: config.port, host: '0.0.0.0' });
-  console.log(`[api] listening on http://localhost:${config.port}`);
-  logger.info('api-started', { port: config.port, environment: config.environment });
+  await app.listen({ port: config.port, host: config.host });
+  console.log(`[api] listening on http://${config.host}:${config.port}`);
+  logger.info('api-started', {
+    host: config.host,
+    port: config.port,
+    environment: config.environment,
+  });
 }
 
-main().catch((error: unknown) => {
+startServer().catch((error: unknown) => {
   const message = error instanceof Error ? error.message : 'Unknown startup failure';
   console.error('[api] failed to start:', message);
   console.error('[api] Try `pnpm infra:up` then `pnpm redis:health`.');

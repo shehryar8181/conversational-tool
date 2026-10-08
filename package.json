@@ -32,7 +32,8 @@
     "db:push": "pnpm --filter @project/db push",
     "redis:health": "pnpm --filter @project/redis health",
     "queue:test": "pnpm --filter @project/queue queue-test",
-    "worker:dev": "pnpm --filter @project/worker dev"
+    "worker:dev": "pnpm --filter @project/worker dev",
+    "api:test": "pnpm --filter @project/api test"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

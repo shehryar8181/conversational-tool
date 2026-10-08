@@ -71,6 +71,14 @@ Not allowed:
 - `@project/redis` → `apps/api`
 - `@project/queue` → `apps/worker`
 
+## API package rules (M5)
+
+- `apps/api` may depend on `@project/types`, `@project/validation`, `@project/config`, `@project/db`, `@project/redis`, `@project/queue`, `@project/telemetry`.
+- `@project/db`, `@project/queue`, and `@project/redis` must not import Fastify.
+- `@project/validation` must not import database clients.
+- `@project/types` must not import Fastify, React/Next.js, or database clients.
+- Shared packages must not depend on `apps/api`.
+
 ## Package-to-package rules
 
 - Prefer depending on lower-level contracts (`@project/types`) from higher-level packages.

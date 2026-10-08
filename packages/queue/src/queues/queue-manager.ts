@@ -164,6 +164,7 @@ export class QueueManager {
     }
 
     const events = this.getQueueEvents();
+    await events.waitUntilReady();
     return (await job.waitUntilFinished(events, timeoutMs)) as T;
   }
 

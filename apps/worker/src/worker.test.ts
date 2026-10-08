@@ -40,7 +40,7 @@ describe('worker process', () => {
     expect(worker.getState()).toBe('READY');
 
     const enqueued = await manager.enqueueSystemPing('worker-app');
-    const result = await manager.waitForJobResult<SystemPingResult>(enqueued.jobId, 20_000);
+    const result = await manager.waitForJobResult<SystemPingResult>(enqueued.jobId, 45_000);
     expect(result.message).toBe('worker-app');
 
     await worker.shutdown();

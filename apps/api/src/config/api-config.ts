@@ -1,9 +1,10 @@
 import {
-  getOptionalEnv,
+  loadApiHttpConfig,
   loadDatabaseConfig,
   loadQueueConfig,
   loadRedisConfig,
   loadRuntimeConfig,
+  type ApiHttpConfig,
   type DatabaseConfig,
   type QueueConfig,
   type RedisConfig,
@@ -11,8 +12,13 @@ import {
 
 export interface ApiConfig {
   environment: ReturnType<typeof loadRuntimeConfig>['environment'];
-  port: number;
   serviceName: 'api';
+  host: string;
+  port: number;
+  corsOrigins: string[];
+  bodyLimitBytes: number;
+  logLevel: ApiHttpConfig['logLevel'];
+  docsEnabled: boolean;
   database: DatabaseConfig;
   redis: RedisConfig;
   queue: QueueConfig;
@@ -20,18 +26,19 @@ export interface ApiConfig {
 
 export function loadApiConfig(): ApiConfig {
   const runtime = loadRuntimeConfig('api');
-  const portValue = getOptionalEnv('PORT') ?? '3001';
-  const port = Number.parseInt(portValue, 10);
-  const database = loadDatabaseConfig();
-  const redis = loadRedisConfig();
-  const queue = loadQueueConfig();
+  const http = loadApiHttpConfig({ environment: runtime.environment });
 
   return {
     environment: runtime.environment,
-    port: Number.isFinite(port) ? port : 3001,
     serviceName: 'api',
-    database,
-    redis,
-    queue,
+    host: http.host,
+    port: http.port,
+    corsOrigins: http.corsOrigins,
+    bodyLimitBytes: http.bodyLimitBytes,
+    logLevel: http.logLevel,
+    docsEnabled: http.docsEnabled,
+    database: loadDatabaseConfig(),
+    redis: loadRedisConfig(),
+    queue: loadQueueConfig(),
   };
 }

@@ -22,7 +22,7 @@ Internal administration only. Intentionally separate from `apps/web` even though
 
 ### Fastify API (`apps/api`)
 
-HTTP API organized by domain modules under `src/modules/` (auth, users, devices, sessions, realtime, ai, profiles, usage, billing, admin, infrastructure). Exposes `GET /health` with database + Redis dependency status. Enqueues jobs through `@project/queue` (producer only).
+HTTP API with modular bootstrap, `/api/v1` version boundary, centralized errors/validation, OpenAPI, and health probes (`/health`, `/health/live`, `/health/ready`). Domain module placeholders exist under `src/modules/`; product routes arrive in later milestones. Enqueues jobs through `@project/queue` (producer only).
 
 ### Worker (`apps/worker`)
 

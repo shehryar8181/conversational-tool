@@ -21,7 +21,7 @@ tests/          Cross-cutting architecture validation
 | `apps/desktop` | Electron + React desktop application             |
 | `apps/web`     | Next.js marketing site + customer-facing web app |
 | `apps/admin`   | Next.js internal admin panel                     |
-| `apps/api`     | Fastify backend API                              |
+| `apps/api`     | Fastify backend API (`/api/v1`, health, OpenAPI) |
 | `apps/worker`  | Node.js background worker                        |
 
 ### Shared packages
@@ -107,6 +107,28 @@ Verify API database readiness via `GET /health` (`dependencies.database`).
 
 Details: [docs/development/database-development.md](docs/development/database-development.md).
 
+## Backend API foundation
+
+The API listens on `API_HOST`/`API_PORT` (default `127.0.0.1:3001`).
+
+| Endpoint / path       | Purpose                                  |
+| --------------------- | ---------------------------------------- |
+| `GET /health`         | Composite readiness (M4-compatible)      |
+| `GET /health/live`    | Process liveness (no dependency checks)  |
+| `GET /health/ready`   | PostgreSQL + Redis readiness             |
+| `/api/v1`             | Versioned customer API boundary          |
+| `/documentation`      | Swagger UI (dev/test; off in production) |
+| `/documentation/json` | OpenAPI document                         |
+
+Request correlation uses `x-request-id`. Configuration lives in root `.env` / `@project/config`.
+
+```bash
+pnpm --filter @project/api dev
+pnpm api:test
+```
+
+Details: [docs/architecture/api-architecture.md](docs/architecture/api-architecture.md), [docs/development/api-development.md](docs/development/api-development.md).
+
 ## Redis and background jobs
 
 Redis is required for API and worker development. PostgreSQL remains the permanent product database; Redis holds queue state and future ephemeral data.
@@ -185,7 +207,10 @@ See `docs/development/local-development.md` and `docs/security/security-baseline
 - [Redis and queues](docs/architecture/redis-and-queues.md)
 - [Redis development](docs/development/redis-development.md)
 - [Redis/queue decision](docs/decisions/0006-redis-and-queue-architecture.md)
+- [API architecture](docs/architecture/api-architecture.md)
+- [API development](docs/development/api-development.md)
+- [API architecture decision](docs/decisions/0007-api-architecture.md)
 
 ## Status
 
-M1–M4 are in place: monorepo foundation, Docker Postgres/Redis, Drizzle database access, and Redis/BullMQ background-job infrastructure.
+M1–M5 are in place: monorepo, Docker Postgres/Redis, Drizzle, Redis/BullMQ jobs, and Fastify HTTP API foundation (validation, errors, OpenAPI, health probes).

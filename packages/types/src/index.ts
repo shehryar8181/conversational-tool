@@ -24,3 +24,5 @@ export interface DeviceId {
 export interface SessionId {
   readonly value: string;
 }
+
+export type { ApiErrorBody, ApiErrorCode, ApiErrorResponse } from './api-error.js';

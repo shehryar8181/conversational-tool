@@ -81,10 +81,12 @@ Details: [infrastructure/docker/README.md](../../infrastructure/docker/README.md
 ### API health check
 
 ```powershell
-Invoke-RestMethod http://localhost:3001/health
+Invoke-RestMethod http://127.0.0.1:3001/health/live
+Invoke-RestMethod http://127.0.0.1:3001/health/ready
+Invoke-RestMethod http://127.0.0.1:3001/health
 ```
 
-Expected shape:
+Expected readiness shape:
 
 ```json
 {
@@ -97,6 +99,10 @@ Expected shape:
   }
 }
 ```
+
+OpenAPI (development): http://127.0.0.1:3001/documentation  
+API tests (no listen port): `pnpm api:test`  
+Details: [api-development.md](./api-development.md).
 
 ### Redis / queue checks
 
