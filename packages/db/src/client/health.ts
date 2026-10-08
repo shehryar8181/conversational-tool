@@ -1,6 +1,6 @@
 import type { DatabaseHandle } from './connection.js';
 
-export type DatabaseHealthStatus = 'ok' | 'unavailable';
+export type DatabaseHealthStatus = 'ok' | 'error';
 
 export interface DatabaseHealthResult {
   status: DatabaseHealthStatus;
@@ -14,6 +14,6 @@ export async function checkDatabaseHealth(handle: DatabaseHandle): Promise<Datab
     await handle.pool.query('SELECT 1');
     return { status: 'ok' };
   } catch {
-    return { status: 'unavailable' };
+    return { status: 'error' };
   }
 }

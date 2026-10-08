@@ -1,0 +1,69 @@
+import {
+  createQueueManager,
+  QueueError,
+  type EnqueueResult,
+  type QueueManager,
+  type SystemPingResult,
+} from '@project/queue';
+
+/**
+ * API-level queue producer. Hides BullMQ details from HTTP handlers.
+ * Does not execute jobs — Redis unavailability fails the enqueue clearly.
+ */
+export class ApiQueueService {
+  private readonly manager: QueueManager;
+  private connected = false;
+
+  constructor(manager: QueueManager = createQueueManager()) {
+    this.manager = manager;
+  }
+
+  async connect(): Promise<void> {
+    await this.manager.connect();
+    this.connected = true;
+  }
+
+  async enqueueSystemPing(message: string): Promise<EnqueueResult> {
+    this.assertConnected();
+    try {
+      return await this.manager.enqueueSystemPing(message);
+    } catch (error) {
+      if (error instanceof QueueError) {
+        throw error;
+      }
+      throw new QueueError('INFRASTRUCTURE', 'Failed to enqueue background job.', {
+        retryable: true,
+        cause: error,
+      });
+    }
+  }
+
+  /**
+   * Test/dev helper — waits for a job result. Not exposed as a public API.
+   */
+  async waitForSystemPingResult(jobId: string, timeoutMs = 15_000): Promise<SystemPingResult> {
+    this.assertConnected();
+    return this.manager.waitForJobResult<SystemPingResult>(jobId, timeoutMs);
+  }
+
+  getManager(): QueueManager {
+    return this.manager;
+  }
+
+  async close(): Promise<void> {
+    this.connected = false;
+    await this.manager.close();
+  }
+
+  private assertConnected(): void {
+    if (!this.connected) {
+      throw new QueueError('CONFIGURATION', 'Queue service is not connected.', {
+        retryable: false,
+      });
+    }
+  }
+}
+
+export function createApiQueueService(): ApiQueueService {
+  return new ApiQueueService();
+}

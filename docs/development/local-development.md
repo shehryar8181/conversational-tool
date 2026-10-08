@@ -39,13 +39,19 @@
    pnpm db:migrate
    ```
 
-6. Start application processes:
+6. Verify Redis:
+
+   ```bash
+   pnpm redis:health
+   ```
+
+7. Start application processes (includes API + worker):
 
    ```bash
    pnpm dev
    ```
 
-Applications run on the host. PostgreSQL/Redis run in Docker. The API uses PostgreSQL through `@project/db` (M3). Redis application integration begins in M4.
+Applications run on the host. PostgreSQL/Redis run in Docker. The API uses PostgreSQL (`@project/db`) and Redis/queues (`@project/redis`, `@project/queue`). The worker consumes BullMQ jobs and does not need PostgreSQL for `system.ping`.
 
 ## Infrastructure commands
 
@@ -84,9 +90,23 @@ Expected shape:
 {
   "status": "ok",
   "service": "api",
-  "environment": "development"
+  "environment": "development",
+  "dependencies": {
+    "database": "ok",
+    "redis": "ok"
+  }
 }
 ```
+
+### Redis / queue checks
+
+```bash
+pnpm redis:health
+pnpm queue:test
+pnpm worker:dev
+```
+
+See [redis-development.md](./redis-development.md).
 
 ## Host vs container URLs
 
@@ -105,7 +125,7 @@ pnpm build
 pnpm format:check
 ```
 
-These commands do **not** require PostgreSQL or Redis.
+Unit/architecture tests may not need infrastructure. Redis/queue integration tests and API health tests require Docker Redis (and PostgreSQL for DB-backed checks).
 
 ## Environment ownership
 
@@ -114,6 +134,9 @@ These commands do **not** require PostgreSQL or Redis.
 | `POSTGRES_*`               | Docker infra | No           |
 | `DATABASE_URL`             | api, worker  | No           |
 | `REDIS_URL`                | api, worker  | No           |
+| `QUEUE_PREFIX`             | api, worker  | No           |
+| `QUEUE_TEST_PREFIX`        | tests        | No           |
+| `WORKER_CONCURRENCY`       | worker       | No           |
 | `AUTH_SECRET`              | api          | No           |
 | `OPENAI_API_KEY`           | api, worker  | No           |
 | `GEMINI_API_KEY`           | api, worker  | No           |

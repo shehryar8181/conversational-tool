@@ -1,19 +1,10 @@
-import { createConsoleLogger } from '@project/telemetry';
+import { registerWorkerShutdown } from './bootstrap/shutdown-worker.js';
+import { startWorkerProcess } from './bootstrap/start-worker.js';
 
-import { loadWorkerConfig } from './config/worker-config.js';
-
-export function startWorker(): { stop: () => void } {
-  const config = loadWorkerConfig();
-  const logger = createConsoleLogger(config.serviceName);
-
-  console.log(`[worker] started in ${config.environment} (no queues configured in M1)`);
-  logger.info('worker-started', { environment: config.environment });
-
+export async function startWorker(): Promise<{ stop: () => Promise<void> }> {
+  const handle = await startWorkerProcess();
   return {
-    stop: () => {
-      console.log('[worker] stopped');
-      logger.info('worker-stopped');
-    },
+    stop: handle.stop,
   };
 }
 
@@ -21,13 +12,11 @@ const isDirectRun =
   process.argv[1]?.endsWith('worker.ts') || process.argv[1]?.endsWith('worker.js');
 
 if (isDirectRun) {
-  const handle = startWorker();
-
-  const shutdown = (): void => {
-    handle.stop();
-    process.exit(0);
-  };
-
-  process.on('SIGINT', shutdown);
-  process.on('SIGTERM', shutdown);
+  startWorkerProcess()
+    .then((handle) => {
+      registerWorkerShutdown(handle);
+    })
+    .catch(() => {
+      process.exitCode = 1;
+    });
 }

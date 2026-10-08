@@ -14,9 +14,12 @@
   },
   "dependencies": {
     "@project/config": "workspace:*",
+    "@project/queue": "workspace:*",
+    "@project/redis": "workspace:*",
     "@project/telemetry": "workspace:*"
   },
   "devDependencies": {
+    "dotenv": "^18.0.6",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",
     "vitest": "^3.2.4"

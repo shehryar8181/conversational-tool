@@ -12,6 +12,34 @@ Applications may depend on shared packages.
 
 Shared packages must **not** depend on applications.
 
+## Redis / queue direction (M4)
+
+```text
+@project/redis
+  ↓
+@project/config
+
+@project/queue
+  ↓
+@project/redis
+  ↓
+@project/config
+  ↓
+@project/types
+
+apps/api
+  ↓
+@project/queue
+  ↓
+@project/redis
+
+apps/worker
+  ↓
+@project/queue
+  ↓
+@project/redis
+```
+
 ## Examples
 
 Allowed:
@@ -20,19 +48,28 @@ Allowed:
 - `apps/api` → `@project/validation`
 - `apps/api` → `@project/config`
 - `apps/api` → `@project/db`
-- `apps/worker` → `@project/db` (future)
+- `apps/api` → `@project/redis`
+- `apps/api` → `@project/queue`
+- `apps/worker` → `@project/queue`
+- `apps/worker` → `@project/redis`
 - `apps/web` → `@project/ui`
 - `@project/db` → `@project/config`
 - `@project/db` → `@project/types`
+- `@project/redis` → `@project/config`
+- `@project/queue` → `@project/redis`
 
 Not allowed:
 
 - `@project/types` → `apps/api`
 - `@project/types` → `@project/db`
+- `@project/types` → `@project/redis`
 - `@project/ui` → `@project/db`
-- `@project/ui` → `apps/admin`
+- `@project/ui` → `@project/redis`
+- `@project/ui` → `@project/queue`
 - `@project/ai` → `apps/desktop`
 - `@project/db` → `apps/api`
+- `@project/redis` → `apps/api`
+- `@project/queue` → `apps/worker`
 
 ## Package-to-package rules
 
@@ -40,7 +77,21 @@ Not allowed:
 - Avoid circular dependencies among shared packages.
 - `@project/types` must remain free of infrastructure and framework imports.
 - Only `@project/config` (and app-local config modules that call it) may read `process.env`.
-- Web/admin/desktop must not connect directly to PostgreSQL.
+- Web/admin/desktop must not connect directly to PostgreSQL or Redis.
+- Browser clients never talk to Redis.
+- Electron never talks directly to Redis.
+- Do not put Redis/queue logic into `@project/config`.
+
+## Configuration dependency matrix
+
+| Surface        | PostgreSQL      | Redis        |
+| -------------- | --------------- | ------------ |
+| API            | Required        | Required     |
+| Worker         | Not for M4 ping | Required     |
+| Web            | Not directly    | Not directly |
+| Admin          | Not directly    | Not directly |
+| Desktop        | Not directly    | Not directly |
+| Browser client | Never           | Never        |
 
 ## Enforcement
 

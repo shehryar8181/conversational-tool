@@ -12,6 +12,8 @@ const requiredPackages = [
   'types',
   'validation',
   'db',
+  'redis',
+  'queue',
   'auth',
   'ai',
   'realtime',
@@ -101,6 +103,23 @@ describe('repository structure', () => {
     ) as { scripts?: Record<string, string> };
     expect(rootPackageJson.scripts?.['db:migrate']).toBeTruthy();
     expect(rootPackageJson.scripts?.['db:generate']).toBeTruthy();
+  });
+
+  it('defines Redis and queue infrastructure boundaries', () => {
+    expect(existsSync(path.join(repoRoot, 'packages/redis/package.json'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'packages/queue/package.json'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'docs/architecture/redis-and-queues.md'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'docs/development/redis-development.md'))).toBe(true);
+    expect(
+      existsSync(path.join(repoRoot, 'docs/decisions/0006-redis-and-queue-architecture.md')),
+    ).toBe(true);
+
+    const rootPackageJson = JSON.parse(
+      readFileSync(path.join(repoRoot, 'package.json'), 'utf8'),
+    ) as { scripts?: Record<string, string> };
+    expect(rootPackageJson.scripts?.['redis:health']).toBeTruthy();
+    expect(rootPackageJson.scripts?.['queue:test']).toBeTruthy();
+    expect(rootPackageJson.scripts?.['worker:dev']).toBeTruthy();
   });
 });
 

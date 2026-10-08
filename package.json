@@ -29,7 +29,10 @@
     "db:migrate": "pnpm --filter @project/db migrate",
     "db:check": "pnpm --filter @project/db check",
     "db:studio": "pnpm --filter @project/db studio",
-    "db:push": "pnpm --filter @project/db push"
+    "db:push": "pnpm --filter @project/db push",
+    "redis:health": "pnpm --filter @project/redis health",
+    "queue:test": "pnpm --filter @project/queue queue-test",
+    "worker:dev": "pnpm --filter @project/worker dev"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

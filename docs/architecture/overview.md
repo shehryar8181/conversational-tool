@@ -22,11 +22,11 @@ Internal administration only. Intentionally separate from `apps/web` even though
 
 ### Fastify API (`apps/api`)
 
-HTTP API organized by domain modules under `src/modules/` (auth, users, devices, sessions, realtime, ai, profiles, usage, billing, admin). M1 exposes only `GET /health`.
+HTTP API organized by domain modules under `src/modules/` (auth, users, devices, sessions, realtime, ai, profiles, usage, billing, admin, infrastructure). Exposes `GET /health` with database + Redis dependency status. Enqueues jobs through `@project/queue` (producer only).
 
 ### Worker (`apps/worker`)
 
-Background process boundary for future jobs/queues. M1 starts and logs readiness only.
+Background consumer for BullMQ jobs via `@project/queue`. Reports readiness (`STARTING` / `READY` / `DRAINING` / `STOPPED` / `ERROR`) and processes the infrastructure `system.ping` diagnostic job.
 
 ## Development infrastructure
 
@@ -40,23 +40,23 @@ Background process boundary for future jobs/queues. M1 starts and logs readiness
 
 ### Redis
 
-- Ephemeral/fast infrastructure service
+- Ephemeral/fast infrastructure service (not permanent product storage)
 - Local development service in Docker (`redis:7.4.2-alpine`)
 - Reachable from the host at `localhost:6379`
-- Application integration (clients, queues) begins in **M4**
+- Application access through `@project/redis` + `@project/queue` (BullMQ) as of **M4**
 
 ### Docker
 
 - Used for local infrastructure reproducibility via root `docker-compose.yml`
 - Network: `saas-local`; volumes: `postgres-data`, `redis-data`
-- Not currently required to run Electron/web/admin/API/worker processes directly
+- Required for API/worker development once database and Redis integrations are active
 
 ## Future infrastructure
 
 | Concern             | Milestone notes                                        |
 | ------------------- | ------------------------------------------------------ |
 | PostgreSQL          | Local Docker in M2; app access via `@project/db` in M3 |
-| Redis               | Local Docker in M2; app integration in M4              |
+| Redis / queues      | Local Docker in M2; `@project/redis` + BullMQ in M4    |
 | Object storage      | S3-compatible storage for later media/document needs   |
 | AI provider layer   | Interfaces live in `@project/ai`; providers later      |
 | Realtime layer      | Contracts in `@project/realtime`; transport later      |

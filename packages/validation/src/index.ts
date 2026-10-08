@@ -4,7 +4,7 @@ export const environmentNameSchema = z.enum(['development', 'test', 'production'
 
 export const serviceNameSchema = z.enum(['api', 'worker', 'web', 'admin', 'desktop']);
 
-export const dependencyStatusSchema = z.enum(['ok', 'unavailable']);
+export const dependencyStatusSchema = z.enum(['ok', 'error']);
 
 export const healthStatusSchema = z.object({
   status: z.enum(['ok', 'degraded', 'error']),
@@ -13,6 +13,7 @@ export const healthStatusSchema = z.object({
   dependencies: z
     .object({
       database: dependencyStatusSchema,
+      redis: dependencyStatusSchema,
     })
     .optional(),
 });

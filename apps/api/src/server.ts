@@ -8,6 +8,8 @@ import { createConsoleLogger } from '@project/telemetry';
 
 import { buildApp } from './app.js';
 import { loadApiConfig } from './config/api-config.js';
+import { createApiQueueService } from './services/queue-service.js';
+import { createApiRedisService } from './services/redis-service.js';
 
 async function main(): Promise<void> {
   const config = loadApiConfig();
@@ -16,14 +18,37 @@ async function main(): Promise<void> {
   const database = createDatabase(config.database);
   setSharedDatabase(database);
 
-  await verifyDatabaseConnection(database);
+  const redisService = createApiRedisService(config.redis);
+  const queueService = createApiQueueService();
 
-  const app = await buildApp({ config, database });
+  try {
+    await verifyDatabaseConnection(database);
+    await redisService.connect();
+    await queueService.connect();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Infrastructure unavailable';
+    console.error('[api] failed to start:', message);
+    console.error('[api] Try `pnpm infra:up` then `pnpm redis:health` / `pnpm infra:health`.');
+    await queueService.close().catch(() => undefined);
+    await redisService.close().catch(() => undefined);
+    await closeSharedDatabase().catch(() => undefined);
+    process.exitCode = 1;
+    return;
+  }
 
+  const app = await buildApp({ config, database, redisService, queueService });
+
+  let shuttingDown = false;
   const shutdown = async (signal: string): Promise<void> => {
+    if (shuttingDown) {
+      return;
+    }
+    shuttingDown = true;
     console.log(`[api] shutting down (${signal})`);
     try {
       await app.close();
+      await queueService.close();
+      await redisService.close();
       await closeSharedDatabase();
     } catch {
       // Avoid noisy stack traces during normal shutdown.
@@ -46,6 +71,7 @@ async function main(): Promise<void> {
 main().catch((error: unknown) => {
   const message = error instanceof Error ? error.message : 'Unknown startup failure';
   console.error('[api] failed to start:', message);
+  console.error('[api] Try `pnpm infra:up` then `pnpm redis:health`.');
   void closeSharedDatabase().finally(() => {
     process.exitCode = 1;
   });

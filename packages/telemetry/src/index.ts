@@ -34,3 +34,11 @@ export function createConsoleLogger(serviceName: string): Logger {
     error: (message, fields) => write('error', message, fields),
   };
 }
+
+export {
+  emitQueueTelemetry,
+  registerQueueTelemetryHook,
+  type QueueJobFinalState,
+  type QueueTelemetryEvent,
+  type QueueTelemetryHook,
+} from './queue-telemetry.js';

@@ -11,6 +11,8 @@
     { "path": "../../packages/validation" },
     { "path": "../../packages/config" },
     { "path": "../../packages/telemetry" },
-    { "path": "../../packages/db" }
+    { "path": "../../packages/db" },
+    { "path": "../../packages/redis" },
+    { "path": "../../packages/queue" }
   ]
 }

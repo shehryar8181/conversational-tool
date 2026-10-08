@@ -1,8 +1,16 @@
-import { loadRuntimeConfig } from '@project/config';
+import {
+  loadQueueConfig,
+  loadRedisConfig,
+  loadRuntimeConfig,
+  type QueueConfig,
+  type RedisConfig,
+} from '@project/config';
 
 export interface WorkerConfig {
   environment: ReturnType<typeof loadRuntimeConfig>['environment'];
   serviceName: 'worker';
+  redis: RedisConfig;
+  queue: QueueConfig;
 }
 
 export function loadWorkerConfig(): WorkerConfig {
@@ -10,5 +18,7 @@ export function loadWorkerConfig(): WorkerConfig {
   return {
     environment: runtime.environment,
     serviceName: 'worker',
+    redis: loadRedisConfig(),
+    queue: loadQueueConfig(),
   };
 }

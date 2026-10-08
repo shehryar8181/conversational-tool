@@ -9,9 +9,13 @@ import tseslint from 'typescript-eslint';
 const consoleAllowedFiles = [
   '**/apps/api/src/server.ts',
   '**/apps/worker/src/worker.ts',
+  '**/apps/worker/src/bootstrap/**/*.ts',
   '**/apps/desktop/src/main/**/*.ts',
   '**/packages/db/src/migrate.ts',
   '**/packages/db/src/client/connection.ts',
+  '**/packages/redis/src/cli/**/*.ts',
+  '**/packages/queue/src/cli/**/*.ts',
+  '**/packages/queue/src/worker/worker-runtime.ts',
 ];
 
 export default tseslint.config(

@@ -32,6 +32,8 @@ tests/          Cross-cutting architecture validation
 | `@project/types`      | Shared domain types                             |
 | `@project/validation` | Zod schemas and contracts                       |
 | `@project/db`         | Drizzle schema, migrations, repositories        |
+| `@project/redis`      | ioredis client factory and Redis health         |
+| `@project/queue`      | BullMQ queues, jobs, processors, worker runtime |
 | `@project/auth`       | Auth interfaces and types                       |
 | `@project/ai`         | AI provider abstractions                        |
 | `@project/realtime`   | Realtime event contracts                        |
@@ -105,6 +107,26 @@ Verify API database readiness via `GET /health` (`dependencies.database`).
 
 Details: [docs/development/database-development.md](docs/development/database-development.md).
 
+## Redis and background jobs
+
+Redis is required for API and worker development. PostgreSQL remains the permanent product database; Redis holds queue state and future ephemeral data.
+
+```powershell
+pnpm redis:health
+pnpm worker:dev
+pnpm queue:test
+```
+
+| Command             | Behavior                                                |
+| ------------------- | ------------------------------------------------------- |
+| `pnpm redis:health` | Direct Redis PING health check                          |
+| `pnpm queue:test`   | Enqueue/process infrastructure `system.ping` end-to-end |
+| `pnpm worker:dev`   | Start the background worker                             |
+
+Architecture: API/service → `@project/queue` → BullMQ → Redis → worker → processor.
+
+Details: [docs/architecture/redis-and-queues.md](docs/architecture/redis-and-queues.md), [docs/development/redis-development.md](docs/development/redis-development.md).
+
 ## Development
 
 ```bash
@@ -112,10 +134,12 @@ pnpm install
 Copy-Item .env.example .env   # PowerShell
 pnpm infra:up
 pnpm infra:health
-pnpm db:check
 pnpm db:migrate
+pnpm redis:health
 pnpm dev
 ```
+
+`pnpm dev` starts web, admin, api, desktop, and worker. Start Docker infrastructure separately with `pnpm infra:up`.
 
 Start a single app:
 
@@ -123,11 +147,9 @@ Start a single app:
 pnpm --filter @project/api dev
 pnpm --filter @project/web dev
 pnpm --filter @project/admin dev
-pnpm --filter @project/worker dev
+pnpm worker:dev
 pnpm --filter @project/desktop dev
 ```
-
-Apps do not require Docker to start, but later milestones will use the local Postgres/Redis services.
 
 ## Quality commands
 
@@ -160,7 +182,10 @@ See `docs/development/local-development.md` and `docs/security/security-baseline
 - [Docker infrastructure decision](docs/decisions/0002-docker-local-infrastructure.md)
 - [Database architecture](docs/architecture/database.md)
 - [Database development](docs/development/database-development.md)
+- [Redis and queues](docs/architecture/redis-and-queues.md)
+- [Redis development](docs/development/redis-development.md)
+- [Redis/queue decision](docs/decisions/0006-redis-and-queue-architecture.md)
 
 ## Status
 
-M1 foundation, M2 Docker infrastructure, and M3 PostgreSQL/Drizzle database foundation are in place. Redis application integration begins in M4.
+M1–M4 are in place: monorepo foundation, Docker Postgres/Redis, Drizzle database access, and Redis/BullMQ background-job infrastructure.

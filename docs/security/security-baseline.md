@@ -55,6 +55,32 @@ Documented from day one. Advanced security systems arrive in later milestones.
 14. Future tenant/workspace boundaries must remain representable in the schema.
 15. `DB_LOG_QUERIES` defaults to false and is development-only diagnostics.
 
+## Redis (M4)
+
+1. `REDIS_URL` is server-only.
+2. Redis credentials are never committed.
+3. Redis credentials / `REDIS_URL` are never logged.
+4. Browser code never talks directly to Redis.
+5. Electron never talks directly to Redis.
+6. Queue payloads are validated before processing.
+7. Arbitrary module/function execution from job payloads is forbidden.
+8. Redis is not trusted as permanent business storage.
+9. Production Redis credentials are separate from local credentials.
+10. Raw Redis commands stay in infrastructure packages (`@project/redis` / `@project/queue`) where practical.
+11. Production errors must not expose Redis internals.
+12. Redis keys outside BullMQ use a project namespace; BullMQ uses its supported prefix mechanism.
+13. Tests must not run global destructive commands such as `FLUSHALL`.
+
+## Queues (M4)
+
+1. Job payloads are treated as untrusted input.
+2. Job types are allowlisted in the processor registry.
+3. Job IDs are not arbitrary executable code.
+4. Sensitive payloads are not logged by default.
+5. Retries must not cause unintended duplicate permanent business side effects (design for idempotency).
+6. Queue state is never treated as authoritative permanent business data.
+7. Unknown job types fail safely without crashing the worker process.
+
 ## Payment note
 
 Stripe/payment processing is intentionally postponed. Do not add payment credentials or SDK integration until the dedicated billing milestone.
