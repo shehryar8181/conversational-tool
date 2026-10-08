@@ -1,0 +1,49 @@
+# Dependencies
+node_modules
+
+# Build outputs
+dist
+build
+out
+.next
+.turbo
+coverage
+*.tsbuildinfo
+
+# Electron packaged output
+apps/desktop/release
+apps/desktop/dist
+apps/desktop/out
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Logs
+*.log
+logs
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
+
+# Temporary / generated
+tmp
+temp
+*.tmp
+.cache
+
+# Forbidden alternate lockfiles (keep only pnpm-lock.yaml)
+package-lock.json
+yarn.lock

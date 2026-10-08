@@ -1,0 +1,148 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { describe, expect, it } from 'vitest';
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
+const requiredApps = ['desktop', 'web', 'admin', 'api', 'worker'];
+const requiredPackages = [
+  'ui',
+  'types',
+  'validation',
+  'db',
+  'auth',
+  'ai',
+  'realtime',
+  'billing',
+  'config',
+  'telemetry',
+];
+
+const requiredRootFiles = [
+  'package.json',
+  'pnpm-workspace.yaml',
+  'turbo.json',
+  'tsconfig.json',
+  'tsconfig.base.json',
+  'eslint.config.js',
+  '.prettierrc',
+  '.prettierignore',
+  '.editorconfig',
+  '.gitignore',
+  '.nvmrc',
+  'README.md',
+  'LICENSE',
+  'pnpm-lock.yaml',
+];
+
+describe('repository structure', () => {
+  it('has all required apps', () => {
+    for (const app of requiredApps) {
+      expect(existsSync(path.join(repoRoot, 'apps', app, 'package.json'))).toBe(true);
+    }
+  });
+
+  it('has all required packages', () => {
+    for (const pkg of requiredPackages) {
+      expect(existsSync(path.join(repoRoot, 'packages', pkg, 'package.json'))).toBe(true);
+    }
+  });
+
+  it('has required root configuration files', () => {
+    for (const file of requiredRootFiles) {
+      expect(existsSync(path.join(repoRoot, file))).toBe(true);
+    }
+  });
+
+  it('does not include forbidden alternate lockfiles', () => {
+    expect(existsSync(path.join(repoRoot, 'package-lock.json'))).toBe(false);
+    expect(existsSync(path.join(repoRoot, 'yarn.lock'))).toBe(false);
+  });
+});
+
+describe('dependency direction', () => {
+  it('shared packages do not depend on applications', () => {
+    for (const pkg of requiredPackages) {
+      const packageJsonPath = path.join(repoRoot, 'packages', pkg, 'package.json');
+      const packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf8')) as {
+        dependencies?: Record<string, string>;
+        devDependencies?: Record<string, string>;
+        peerDependencies?: Record<string, string>;
+      };
+
+      const allDeps = {
+        ...packageJson.dependencies,
+        ...packageJson.devDependencies,
+        ...packageJson.peerDependencies,
+      };
+
+      for (const dependencyName of Object.keys(allDeps)) {
+        expect(dependencyName.startsWith('@project/api')).toBe(false);
+        expect(dependencyName.startsWith('@project/web')).toBe(false);
+        expect(dependencyName.startsWith('@project/admin')).toBe(false);
+        expect(dependencyName.startsWith('@project/desktop')).toBe(false);
+        expect(dependencyName.startsWith('@project/worker')).toBe(false);
+      }
+    }
+  });
+
+  it('workspace packages resolve with the @project scope', () => {
+    const rootPackageJson = JSON.parse(
+      readFileSync(path.join(repoRoot, 'package.json'), 'utf8'),
+    ) as { packageManager?: string };
+
+    expect(rootPackageJson.packageManager?.startsWith('pnpm@')).toBe(true);
+
+    for (const pkg of requiredPackages) {
+      const packageJson = JSON.parse(
+        readFileSync(path.join(repoRoot, 'packages', pkg, 'package.json'), 'utf8'),
+      ) as { name: string };
+      expect(packageJson.name).toBe(`@project/${pkg}`);
+    }
+  });
+});
+
+describe('circular shared-package dependencies', () => {
+  it('does not introduce cycles among shared packages', () => {
+    const graph = new Map<string, string[]>();
+
+    for (const pkg of requiredPackages) {
+      const packageJson = JSON.parse(
+        readFileSync(path.join(repoRoot, 'packages', pkg, 'package.json'), 'utf8'),
+      ) as {
+        name: string;
+        dependencies?: Record<string, string>;
+      };
+
+      const workspaceDeps = Object.keys(packageJson.dependencies ?? {}).filter((name) =>
+        name.startsWith('@project/'),
+      );
+      graph.set(packageJson.name, workspaceDeps);
+    }
+
+    const visiting = new Set<string>();
+    const visited = new Set<string>();
+
+    const visit = (node: string): void => {
+      if (visited.has(node)) {
+        return;
+      }
+      if (visiting.has(node)) {
+        throw new Error(`Circular dependency detected at ${node}`);
+      }
+
+      visiting.add(node);
+      for (const next of graph.get(node) ?? []) {
+        visit(next);
+      }
+      visiting.delete(node);
+      visited.add(node);
+    };
+
+    for (const node of graph.keys()) {
+      expect(() => visit(node)).not.toThrow();
+    }
+  });
+});

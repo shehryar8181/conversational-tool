@@ -1,0 +1,11 @@
+node_modules
+.turbo
+.next
+out
+dist
+coverage
+build
+release
+*.min.js
+pnpm-lock.yaml
+CHANGELOG.md

@@ -1,0 +1,9 @@
+appId: com.project.conversationaltool
+productName: Conversational Tool
+directories:
+  output: release
+files:
+  - dist/**/*
+  - package.json
+extraMetadata:
+  main: dist/main/index.js
