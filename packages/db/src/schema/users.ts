@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import { boolean, pgTable, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 
 import { userStatusEnum } from './enums.js';
 
@@ -10,6 +10,7 @@ export const users = pgTable(
     email: varchar('email', { length: 320 }).notNull(),
     displayName: varchar('display_name', { length: 120 }),
     avatarUrl: varchar('avatar_url', { length: 2048 }),
+    emailVerified: boolean('email_verified').notNull().default(false),
     status: userStatusEnum('status').notNull().default('ACTIVE'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull(),

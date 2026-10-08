@@ -17,7 +17,7 @@ describe('API CORS policy', () => {
     await bundle.close();
   });
 
-  it('allows configured web origin', async () => {
+  it('allows configured web origin with credentials', async () => {
     const response = await bundle.app.inject({
       method: 'GET',
       url: '/health/live',
@@ -25,6 +25,7 @@ describe('API CORS policy', () => {
     });
     expect(response.statusCode).toBe(200);
     expect(response.headers['access-control-allow-origin']).toBe('http://localhost:3000');
+    expect(response.headers['access-control-allow-credentials']).toBe('true');
   });
 
   it('allows configured admin origin', async () => {

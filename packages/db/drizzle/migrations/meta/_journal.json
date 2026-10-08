@@ -8,6 +8,13 @@
       "when": 1791494623658,
       "tag": "0000_mushy_baron_zemo",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791499696870,
+      "tag": "0001_complex_mantis",
+      "breakpoints": true
     }
   ]
 }

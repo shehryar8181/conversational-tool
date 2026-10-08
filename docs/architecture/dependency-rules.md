@@ -79,6 +79,24 @@ Not allowed:
 - `@project/types` must not import Fastify, React/Next.js, or database clients.
 - Shared packages must not depend on `apps/api`.
 
+## Authentication direction (M6)
+
+```text
+apps/api
+  ↓
+@project/auth
+  ↓
+@project/db
+  ↓
+@project/config
+```
+
+- `@project/auth` may depend on `@project/db`, `@project/config`, `@project/types`.
+- `@project/auth` must not depend on `apps/*`, `@project/ui`, or browser bundles.
+- `@project/db` must not import `@project/auth` (no cycles).
+- Web/admin/desktop must not import server auth secrets or database clients.
+- Do not initialize a second Better Auth server outside `@project/auth` / `apps/api`.
+
 ## Package-to-package rules
 
 - Prefer depending on lower-level contracts (`@project/types`) from higher-level packages.

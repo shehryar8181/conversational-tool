@@ -2,6 +2,7 @@ import './load-test-env.js';
 
 import type { FastifyInstance } from 'fastify';
 
+import { FakeEmailSender, type AuthEmailSender, type AuthInstance } from '@project/auth';
 import { createDatabase, type DatabaseHandle } from '@project/db';
 
 import { buildApp } from '../../src/bootstrap/build-app.js';
@@ -15,6 +16,7 @@ export interface TestAppBundle {
   database: DatabaseHandle;
   redisService: ApiRedisService;
   queueService: ApiQueueService;
+  emailSender: AuthEmailSender;
   close(): Promise<void>;
 }
 
@@ -26,11 +28,16 @@ export interface BuildTestAppOptions {
   connectInfrastructure?: boolean;
   docsEnabled?: boolean;
   environment?: ApiConfig['environment'];
+  emailSender?: AuthEmailSender;
+  auth?: AuthInstance;
+  authConfig?: Partial<ApiConfig['auth']>;
 }
 
 export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<TestAppBundle> {
   const base = loadApiConfig();
-  const environment = options.environment ?? options.config?.environment ?? base.environment;
+  const environment = options.environment ?? options.config?.environment ?? 'test';
+  const emailSender = options.emailSender ?? new FakeEmailSender();
+
   const config: ApiConfig = {
     ...base,
     ...options.config,
@@ -39,6 +46,20 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
       options.docsEnabled ??
       options.config?.docsEnabled ??
       (environment === 'production' ? false : base.docsEnabled),
+    auth: {
+      ...base.auth,
+      ...options.config?.auth,
+      ...options.authConfig,
+      // Non-production tests default to verification off; production-mode tests must satisfy policy.
+      requireEmailVerification:
+        options.authConfig?.requireEmailVerification ??
+        options.config?.auth?.requireEmailVerification ??
+        environment === 'production',
+      emailDeliveryEnabled:
+        options.authConfig?.emailDeliveryEnabled ??
+        options.config?.auth?.emailDeliveryEnabled ??
+        (environment === 'production' || emailSender.name === 'fake'),
+    },
   };
 
   const database = options.database ?? createDatabase(config.database);
@@ -60,7 +81,13 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
     redisService,
     queueService,
     enableHttpLogger: false,
+    emailSender,
+    auth: options.auth,
   });
+
+  const ownsDatabase = !options.database;
+  const ownsRedis = !options.redisService;
+  const ownsQueue = !options.queueService;
 
   return {
     app,
@@ -68,11 +95,18 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
     database,
     redisService,
     queueService,
+    emailSender,
     async close() {
       await app.close();
-      await queueService.close().catch(() => undefined);
-      await redisService.close().catch(() => undefined);
-      await database.close().catch(() => undefined);
+      if (ownsQueue) {
+        await queueService.close().catch(() => undefined);
+      }
+      if (ownsRedis) {
+        await redisService.close().catch(() => undefined);
+      }
+      if (ownsDatabase) {
+        await database.close().catch(() => undefined);
+      }
     },
   };
 }

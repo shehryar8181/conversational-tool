@@ -1,10 +1,12 @@
 import {
   loadApiHttpConfig,
+  loadAuthConfig,
   loadDatabaseConfig,
   loadQueueConfig,
   loadRedisConfig,
   loadRuntimeConfig,
   type ApiHttpConfig,
+  type AuthConfig,
   type DatabaseConfig,
   type QueueConfig,
   type RedisConfig,
@@ -22,11 +24,16 @@ export interface ApiConfig {
   database: DatabaseConfig;
   redis: RedisConfig;
   queue: QueueConfig;
+  auth: AuthConfig;
 }
 
 export function loadApiConfig(): ApiConfig {
   const runtime = loadRuntimeConfig('api');
   const http = loadApiHttpConfig({ environment: runtime.environment });
+  const auth = loadAuthConfig({
+    environment: runtime.environment,
+    corsOrigins: http.corsOrigins,
+  });
 
   return {
     environment: runtime.environment,
@@ -40,5 +47,6 @@ export function loadApiConfig(): ApiConfig {
     database: loadDatabaseConfig(),
     redis: loadRedisConfig(),
     queue: loadQueueConfig(),
+    auth,
   };
 }

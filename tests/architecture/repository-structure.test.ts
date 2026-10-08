@@ -141,6 +141,30 @@ describe('repository structure', () => {
     expect(rootPackageJson.scripts?.['queue:test']).toBeTruthy();
     expect(rootPackageJson.scripts?.['worker:dev']).toBeTruthy();
   });
+
+  it('defines authentication foundation boundaries', () => {
+    expect(existsSync(path.join(repoRoot, 'packages/auth/src/server/create-auth.ts'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'packages/db/src/schema/auth-sessions.ts'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'docs/architecture/authentication.md'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'docs/development/authentication-development.md'))).toBe(
+      true,
+    );
+    expect(existsSync(path.join(repoRoot, 'docs/decisions/0008-authentication-framework.md'))).toBe(
+      true,
+    );
+
+    const authPackageJson = JSON.parse(
+      readFileSync(path.join(repoRoot, 'packages/auth/package.json'), 'utf8'),
+    ) as { dependencies?: Record<string, string> };
+    expect(authPackageJson.dependencies?.['better-auth']).toBeTruthy();
+    expect(authPackageJson.dependencies?.['@project/db']).toBeTruthy();
+    expect(authPackageJson.dependencies?.['@project/config']).toBeTruthy();
+
+    const apiPackageJson = JSON.parse(
+      readFileSync(path.join(repoRoot, 'apps/api/package.json'), 'utf8'),
+    ) as { dependencies?: Record<string, string> };
+    expect(apiPackageJson.dependencies?.['@project/auth']).toBeTruthy();
+  });
 });
 
 describe('dependency direction', () => {

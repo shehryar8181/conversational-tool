@@ -5,7 +5,8 @@ import type { ApiConfig } from '../config/api-config.js';
 import { REQUEST_ID_HEADER } from './request-context.js';
 
 export async function registerCors(app: FastifyInstance, config: ApiConfig): Promise<void> {
-  const allowlist = new Set(config.corsOrigins);
+  // Credentialed CORS is limited to the explicit allowlist (never '*').
+  const allowlist = new Set([...config.corsOrigins, ...config.auth.trustedOrigins]);
 
   await app.register(cors, {
     origin(origin, callback) {
@@ -18,8 +19,8 @@ export async function registerCors(app: FastifyInstance, config: ApiConfig): Pro
     },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', REQUEST_ID_HEADER],
-    exposedHeaders: [REQUEST_ID_HEADER],
-    credentials: false,
+    exposedHeaders: [REQUEST_ID_HEADER, 'X-Retry-After'],
+    credentials: true,
     maxAge: 600,
   });
 }

@@ -1,12 +1,13 @@
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
+import { AuthError } from '@project/auth';
 import { apiErrorResponseSchema } from '@project/validation';
 
 import { ApiError, isApiError } from '../errors/api-error.js';
 import { SAFE_ERROR_MESSAGES } from '../errors/error-codes.js';
 
 const SENSITIVE_PATTERN =
-  /FAKE_DATABASE_PASSWORD|FAKE_REDIS_PASSWORD|FAKE_API_SECRET|DATABASE_URL|REDIS_URL|password|secret|token|api[_-]?key/i;
+  /FAKE_DATABASE_PASSWORD|FAKE_REDIS_PASSWORD|FAKE_API_SECRET|FAKE_AUTH_SECRET|FAKE_PASSWORD|FAKE_SESSION_TOKEN|FAKE_RESET_TOKEN|DATABASE_URL|REDIS_URL|password|secret|token|api[_-]?key/i;
 
 function sanitizeLogMessage(message: string): string {
   return SENSITIVE_PATTERN.test(message) ? 'An unexpected error occurred.' : message;
@@ -54,13 +55,39 @@ function sendApiError(reply: FastifyReply, request: FastifyRequest, error: ApiEr
   void reply.status(error.statusCode).send(payload);
 }
 
+function mapAuthError(error: AuthError): ApiError {
+  switch (error.code) {
+    case 'UNAUTHENTICATED':
+      return new ApiError('UNAUTHENTICATED', error.message);
+    case 'FORBIDDEN':
+    case 'ACCOUNT_DISABLED':
+    case 'ACCOUNT_DELETED':
+      return new ApiError('FORBIDDEN', error.message);
+    case 'EMAIL_UNAVAILABLE':
+      return new ApiError('DEPENDENCY_UNAVAILABLE', error.message);
+    case 'RATE_LIMITED':
+      return new ApiError('RATE_LIMITED', error.message);
+    case 'BAD_REQUEST':
+      return new ApiError('BAD_REQUEST', error.message);
+    default:
+      return new ApiError('INTERNAL_ERROR');
+  }
+}
+
 export function registerErrorHandler(app: FastifyInstance): void {
   app.setNotFoundHandler((request, reply) => {
     sendApiError(reply, request, new ApiError('NOT_FOUND'));
   });
 
   app.setErrorHandler((error, request, reply) => {
-    const apiError = isApiError(error) ? error : mapFastifyError(error as FastifyError);
+    let apiError: ApiError;
+    if (isApiError(error)) {
+      apiError = error;
+    } else if (error instanceof AuthError) {
+      apiError = mapAuthError(error);
+    } else {
+      apiError = mapFastifyError(error as FastifyError);
+    }
 
     if (apiError.statusCode >= 500) {
       const rawMessage = error instanceof Error ? error.message : 'Unknown error';

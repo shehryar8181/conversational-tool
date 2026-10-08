@@ -34,7 +34,7 @@ tests/          Cross-cutting architecture validation
 | `@project/db`         | Drizzle schema, migrations, repositories        |
 | `@project/redis`      | ioredis client factory and Redis health         |
 | `@project/queue`      | BullMQ queues, jobs, processors, worker runtime |
-| `@project/auth`       | Auth interfaces and types                       |
+| `@project/auth`       | Better Auth server, sessions, email abstraction |
 | `@project/ai`         | AI provider abstractions                        |
 | `@project/realtime`   | Realtime event contracts                        |
 | `@project/billing`    | Plans/entitlements abstractions (no Stripe yet) |
@@ -117,17 +117,20 @@ The API listens on `API_HOST`/`API_PORT` (default `127.0.0.1:3001`).
 | `GET /health/live`    | Process liveness (no dependency checks)  |
 | `GET /health/ready`   | PostgreSQL + Redis readiness             |
 | `/api/v1`             | Versioned customer API boundary          |
+| `/api/v1/auth/*`      | Better Auth (email/password, sessions)   |
 | `/documentation`      | Swagger UI (dev/test; off in production) |
 | `/documentation/json` | OpenAPI document                         |
 
-Request correlation uses `x-request-id`. Configuration lives in root `.env` / `@project/config`.
+Authentication backend is available (`@project/auth` + `/api/v1/auth`). Complete web/admin sign-in UI and Electron auth integration are subsequent milestones. Production onboarding also requires the future transactional email provider.
+
+Request correlation uses `x-request-id`. Configuration lives in root `.env` / `@project/config`. Generate `BETTER_AUTH_SECRET` locally (`openssl rand -base64 32`).
 
 ```bash
 pnpm --filter @project/api dev
 pnpm api:test
 ```
 
-Details: [docs/architecture/api-architecture.md](docs/architecture/api-architecture.md), [docs/development/api-development.md](docs/development/api-development.md).
+Details: [docs/architecture/api-architecture.md](docs/architecture/api-architecture.md), [docs/architecture/authentication.md](docs/architecture/authentication.md), [docs/development/authentication-development.md](docs/development/authentication-development.md).
 
 ## Redis and background jobs
 

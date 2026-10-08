@@ -101,6 +101,7 @@ Expected readiness shape:
 ```
 
 OpenAPI (development): http://127.0.0.1:3001/documentation  
+Auth endpoints: `/api/v1/auth/*` (see [authentication-development.md](./authentication-development.md))  
 API tests (no listen port): `pnpm api:test`  
 Details: [api-development.md](./api-development.md).
 
@@ -143,7 +144,9 @@ Unit/architecture tests may not need infrastructure. Redis/queue integration tes
 | `QUEUE_PREFIX`             | api, worker  | No           |
 | `QUEUE_TEST_PREFIX`        | tests        | No           |
 | `WORKER_CONCURRENCY`       | worker       | No           |
-| `AUTH_SECRET`              | api          | No           |
+| `BETTER_AUTH_SECRET`       | api          | No           |
+| `BETTER_AUTH_URL`          | api          | No           |
+| `AUTH_TRUSTED_ORIGINS`     | api          | No           |
 | `OPENAI_API_KEY`           | api, worker  | No           |
 | `GEMINI_API_KEY`           | api, worker  | No           |
 | `STRIPE_SECRET_KEY`        | api          | No           |

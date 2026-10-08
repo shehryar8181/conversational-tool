@@ -4,6 +4,7 @@ export {
   type ApiHttpConfig,
   type ApiLogLevel,
 } from './api-http-config.js';
+export { loadAuthConfig, type AuthConfig } from './auth-config.js';
 export {
   loadDatabaseConfig,
   resolveTestDatabaseUrl,

@@ -9,6 +9,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server/create-auth.d.ts",
+      "import": "./dist/server/create-auth.js"
     }
   },
   "scripts": {
@@ -19,7 +23,11 @@
     "clean": "rimraf dist"
   },
   "dependencies": {
-    "@project/types": "workspace:*"
+    "@better-auth/drizzle-adapter": "1.7.7",
+    "@project/config": "workspace:*",
+    "@project/db": "workspace:*",
+    "@project/types": "workspace:*",
+    "better-auth": "1.7.7"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

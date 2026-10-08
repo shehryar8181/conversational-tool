@@ -1,5 +1,12 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 
+import {
+  createAuth,
+  setAuthInstance,
+  UnavailableEmailSender,
+  type AuthEmailSender,
+  type AuthInstance,
+} from '@project/auth';
 import { createConsoleLogger, type Logger } from '@project/telemetry';
 import type { DatabaseHandle } from '@project/db';
 
@@ -25,6 +32,7 @@ const REDACT_PATHS = [
   '*.api_key',
   '*.DATABASE_URL',
   '*.REDIS_URL',
+  '*.BETTER_AUTH_SECRET',
   '*.OPENAI_API_KEY',
   '*.GEMINI_API_KEY',
   '*.STRIPE_SECRET_KEY',
@@ -39,6 +47,10 @@ export interface BuildAppOptions {
   logger?: Logger;
   /** When false, disable Fastify's Pino logger (useful for quiet unit tests). */
   enableHttpLogger?: boolean;
+  /** Injectable auth email sender (tests use FakeEmailSender). */
+  emailSender?: AuthEmailSender;
+  /** Pre-built auth instance (tests). */
+  auth?: AuthInstance;
 }
 
 /**
@@ -48,6 +60,17 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const { config, database, redisService, queueService } = options;
   const logger = options.logger ?? createConsoleLogger(config.serviceName);
   const enableHttpLogger = options.enableHttpLogger ?? config.environment !== 'test';
+
+  const emailSender = options.emailSender ?? new UnavailableEmailSender();
+  const auth =
+    options.auth ??
+    createAuth({
+      db: database.db,
+      config: config.auth,
+      emailSender,
+      environment: config.environment,
+    });
+  setAuthInstance(auth);
 
   const app = Fastify({
     genReqId: createGenReqId(),
@@ -83,9 +106,11 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     redisService,
     queueService,
     healthService,
+    auth,
   };
 
   app.decorate('appContext', context);
+  app.decorate('auth', auth);
 
   await registerPlugins(app, config);
   await registerRoutes(app);

@@ -34,7 +34,7 @@ describe('@project/db integration', () => {
 
   beforeEach(async () => {
     await truncateAllTables(handle);
-  });
+  }, 60_000);
 
   it('connects to PostgreSQL', async () => {
     const result = await handle.pool.query('SELECT 1 AS value');
@@ -204,8 +204,11 @@ describe('@project/db integration', () => {
 
     const tables = await handle.pool.query<{ count: string }>(
       `SELECT COUNT(*)::text AS count FROM information_schema.tables
-       WHERE table_schema = 'public' AND table_name IN ('users','workspaces','workspace_members')`,
+       WHERE table_schema = 'public' AND table_name IN (
+         'users','workspaces','workspace_members',
+         'auth_sessions','auth_accounts','auth_verifications','auth_rate_limits'
+       )`,
     );
-    expect(tables.rows[0]?.count).toBe('3');
+    expect(tables.rows[0]?.count).toBe('7');
   }, 120_000);
 });

@@ -39,6 +39,7 @@ export class UsersRepository {
           email,
           displayName: input.displayName ?? null,
           avatarUrl: input.avatarUrl ?? null,
+          emailVerified: false,
           status: input.status ?? 'ACTIVE',
           createdAt: now,
           updatedAt: now,

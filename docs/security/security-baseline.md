@@ -101,6 +101,30 @@ Documented from day one. Advanced security systems arrive in later milestones.
 16. Admin APIs must receive stricter authorization boundaries when implemented.
 17. Sensitive data must not be included in request IDs, logs, or URLs.
 
+## Authentication (M6)
+
+1. Passwords are processed by Better Auth (framework-managed hashing).
+2. Passwords are never logged or stored in plaintext.
+3. Authentication secrets (`BETTER_AUTH_SECRET`) are server-only.
+4. Session cookies are HttpOnly.
+5. Production cookies are Secure.
+6. Trusted origins are explicit (`AUTH_TRUSTED_ORIGINS` / CORS allowlist).
+7. CORS is not authentication.
+8. Session validity is determined by the server (PostgreSQL-backed sessions).
+9. User-provided IDs cannot establish identity.
+10. Disabled/deleted accounts cannot authenticate.
+11. Authentication endpoints are rate-limited (database-backed).
+12. Reset and verification tokens are not logged.
+13. Account-existence information must be minimized in public responses.
+14. Email verification is required for production onboarding.
+15. Development shortcuts (disabled verification / unavailable email) are not permitted in production.
+16. Authentication handlers are not copied separately into each application — Fastify + `@project/auth` is authoritative.
+17. Electron must not receive server secrets.
+18. Browser clients must not receive password hashes or session secrets.
+19. Administrative permissions are separate from ordinary authentication.
+20. Real transactional email delivery must be integrated before production account onboarding.
+21. Authentication schema changes must use committed Drizzle migrations.
+
 ## Payment note
 
 Stripe/payment processing is intentionally postponed. Do not add payment credentials or SDK integration until the dedicated billing milestone.

@@ -1,3 +1,4 @@
+import type { AuthInstance } from '@project/auth';
 import type { Logger } from '@project/telemetry';
 import type { DatabaseHandle } from '@project/db';
 
@@ -17,4 +18,5 @@ export interface AppContext {
   redisService: ApiRedisService;
   queueService: ApiQueueService;
   healthService: HealthService;
+  auth: AuthInstance;
 }

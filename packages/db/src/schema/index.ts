@@ -1,4 +1,16 @@
 export { userStatusEnum, workspaceMemberRoleEnum, workspaceTypeEnum } from './enums.js';
+export { authAccounts, type AuthAccountRow, type NewAuthAccountRow } from './auth-accounts.js';
+export {
+  authRateLimits,
+  type AuthRateLimitRow,
+  type NewAuthRateLimitRow,
+} from './auth-rate-limits.js';
+export { authSessions, type AuthSessionRow, type NewAuthSessionRow } from './auth-sessions.js';
+export {
+  authVerifications,
+  type AuthVerificationRow,
+  type NewAuthVerificationRow,
+} from './auth-verifications.js';
 export { users, type NewUserRow, type UserRow } from './users.js';
 export {
   workspaceMembers,

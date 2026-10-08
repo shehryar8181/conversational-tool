@@ -28,6 +28,11 @@ export {
   type CreateUserWithPersonalWorkspaceResult,
 } from './repositories/onboarding.js';
 export {
+  findUserAuthStatusByEmail,
+  findUserAuthStatusById,
+  type UserAuthStatusRow,
+} from './repositories/auth-user-lookup.js';
+export {
   UsersRepository,
   type CreateUserInput,
   type UpdateUserInput,
@@ -42,3 +47,8 @@ export {
   type UpdateWorkspaceInput,
 } from './repositories/workspaces-repository.js';
 export * from './schema/index.js';
+export {
+  ensureMigratedTestDatabase,
+  resetTestDatabaseSchema,
+  truncateAllTables,
+} from './testing/test-database.js';
