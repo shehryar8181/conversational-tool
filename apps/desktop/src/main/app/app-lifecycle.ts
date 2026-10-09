@@ -1,0 +1,136 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { app, type BrowserWindow } from 'electron';
+
+import { registerIpcHandlers } from '../ipc/register-ipc-handlers.js';
+import { attachWindowStateEmitters } from '../ipc/window-handlers.js';
+import { DESKTOP_EVENT_WINDOW_STATE_CHANGED } from '../../shared/types/desktop-events.js';
+import { mainLogger } from '../lib/logger.js';
+import { applyDefaultDenyPermissionPolicy } from '../security/permission-policy.js';
+import { createMainWindow } from '../windows/create-main-window.js';
+import { installApplicationMenu } from './app-menu.js';
+
+const currentDir = path.dirname(fileURLToPath(import.meta.url));
+
+export interface DesktopRuntimePaths {
+  readonly preloadPath: string;
+  readonly rendererFilePath: string;
+  readonly rendererDevUrl?: string;
+}
+
+let primaryWindow: BrowserWindow | null = null;
+let detachStateEmitters: (() => void) | null = null;
+
+export function getPrimaryWindow(): BrowserWindow | null {
+  return primaryWindow && !primaryWindow.isDestroyed() ? primaryWindow : null;
+}
+
+export function resolveDesktopRuntimePaths(): DesktopRuntimePaths {
+  const preloadPath = path.join(currentDir, '../../preload/index.js');
+  const rendererFilePath = path.join(currentDir, '../../renderer/index.html');
+  const rendererDevUrl = app.isPackaged ? undefined : process.env.VITE_DEV_SERVER_URL;
+
+  return {
+    preloadPath,
+    rendererFilePath,
+    rendererDevUrl,
+  };
+}
+
+export async function startDesktopApplication(): Promise<void> {
+  await app.whenReady();
+
+  applyDefaultDenyPermissionPolicy();
+
+  registerIpcHandlers({
+    getPrimaryWindow,
+    getSenderTrustContext: () => {
+      const paths = resolveDesktopRuntimePaths();
+      let devServerOrigin: string | undefined;
+      if (paths.rendererDevUrl) {
+        try {
+          devServerOrigin = new URL(paths.rendererDevUrl).origin;
+        } catch {
+          devServerOrigin = undefined;
+        }
+      }
+      return {
+        isPackaged: app.isPackaged,
+        primaryWebContentsId: getPrimaryWindow()?.webContents.id ?? null,
+        devServerOrigin,
+      };
+    },
+    userDataPath: app.getPath('userData'),
+  });
+
+  installApplicationMenu({
+    isPackaged: app.isPackaged,
+    getPrimaryWindow,
+  });
+
+  createOrFocusPrimaryWindow();
+
+  app.on('activate', () => {
+    if (getPrimaryWindow() === null) {
+      createOrFocusPrimaryWindow();
+    } else {
+      getPrimaryWindow()?.show();
+    }
+  });
+
+  mainLogger.info('Desktop application ready', {
+    packaged: app.isPackaged,
+  });
+}
+
+export function createOrFocusPrimaryWindow(): BrowserWindow {
+  const existing = getPrimaryWindow();
+  if (existing) {
+    if (existing.isMinimized()) {
+      existing.restore();
+    }
+    existing.show();
+    existing.focus();
+    return existing;
+  }
+
+  const paths = resolveDesktopRuntimePaths();
+  const window = createMainWindow({
+    preloadPath: paths.preloadPath,
+    rendererDevUrl: paths.rendererDevUrl,
+    rendererFilePath: paths.rendererFilePath,
+    userDataPath: app.getPath('userData'),
+    isPackaged: app.isPackaged,
+  });
+
+  primaryWindow = window;
+  detachStateEmitters?.();
+  detachStateEmitters = attachWindowStateEmitters(window, (state) => {
+    if (!window.isDestroyed()) {
+      window.webContents.send(DESKTOP_EVENT_WINDOW_STATE_CHANGED, state);
+    }
+  });
+
+  window.on('closed', () => {
+    detachStateEmitters?.();
+    detachStateEmitters = null;
+    if (primaryWindow === window) {
+      primaryWindow = null;
+    }
+  });
+
+  return window;
+}
+
+export function registerProcessLifecycleHandlers(): void {
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') {
+      app.quit();
+    }
+  });
+
+  app.on('before-quit', () => {
+    mainLogger.info('Desktop application shutting down');
+  });
+}

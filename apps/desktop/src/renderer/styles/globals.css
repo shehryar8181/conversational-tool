@@ -2,3 +2,35 @@
 
 @source "../../../../../packages/ui/src/**/*.{ts,tsx}";
 @source "../**/*.{ts,tsx}";
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    user-select: none;
+  }
+
+  .assistant-shell main,
+  .assistant-shell main * {
+    user-select: text;
+  }
+}
+
+@layer components {
+  .assistant-header {
+    -webkit-app-region: drag;
+  }
+
+  .window-controls,
+  .window-controls * {
+    -webkit-app-region: no-drag;
+  }
+}

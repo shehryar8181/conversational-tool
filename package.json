@@ -37,11 +37,15 @@
     "web:test": "pnpm --filter @project/web test",
     "web:test:e2e": "pnpm --filter @project/web test:e2e",
     "admin:bootstrap": "pnpm --filter @project/db admin-bootstrap",
-    "admin:test": "pnpm --filter @project/admin test"
+    "admin:test": "pnpm --filter @project/admin test",
+    "desktop:test": "pnpm --filter @project/desktop test",
+    "desktop:package": "pnpm --filter @project/desktop package",
+    "desktop:package:inspect": "pnpm --filter @project/desktop package:inspect"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
       "electron",
+      "electron-winstaller",
       "esbuild",
       "@esbuild/win32-x64"
     ]

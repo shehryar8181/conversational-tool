@@ -8,9 +8,11 @@ This repository is a pnpm + Turborepo monorepo. Applications own runtime boundar
 
 Native desktop shell with three layers:
 
-1. **Main** — OS capabilities, windows, IPC, future capture/audio services
-2. **Preload** — explicitly exposed safe APIs only
-3. **Renderer** — UI only; no Node.js integration
+1. **Main** — OS capabilities, windows, IPC, security policy, future capture/audio services
+2. **Preload** — explicitly exposed safe APIs only (`window.desktopAPI`)
+3. **Renderer** — floating assistant UI via Tailwind/shadcn/`@project/ui`; no Node.js integration
+
+M11 ships the secure floating shell and window controls only. Authentication, capture, transcription, AI, and realtime arrive in later milestones. See [electron-architecture.md](./electron-architecture.md).
 
 ### Next.js web (`apps/web`)
 

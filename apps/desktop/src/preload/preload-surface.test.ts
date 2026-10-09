@@ -1,0 +1,21 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { describe, expect, it } from 'vitest';
+
+describe('preload surface', () => {
+  it('exposes only desktopAPI through contextBridge', () => {
+    const preloadDir = path.dirname(fileURLToPath(import.meta.url));
+    const indexSource = readFileSync(path.join(preloadDir, 'index.ts'), 'utf8');
+    const apiSource = readFileSync(path.join(preloadDir, 'desktop-api.ts'), 'utf8');
+    const eventsSource = readFileSync(path.join(preloadDir, 'event-subscriptions.ts'), 'utf8');
+
+    expect(indexSource).toContain("exposeInMainWorld('desktopAPI'");
+    expect(indexSource).not.toContain("exposeInMainWorld('electron'");
+    expect(apiSource).not.toContain('ipcRenderer.send');
+    expect(apiSource).not.toContain('exposeInMainWorld');
+    expect(eventsSource).toContain('ALLOWED_EVENTS');
+    expect(eventsSource).toContain('removeListener');
+  });
+});

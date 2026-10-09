@@ -118,6 +118,29 @@ apps/desktop (renderer only)
 - Do not import Next.js navigation or Electron main/preload APIs into `@project/ui`.
 - Do not install Bootstrap or a competing component framework alongside Tailwind/shadcn.
 
+## Desktop direction (M11)
+
+```text
+apps/desktop main
+  ↓
+Electron native APIs + local main-process services
+
+apps/desktop preload
+  ↓
+contextBridge desktopAPI (allowlisted IPC)
+
+apps/desktop renderer
+  ↓
+React + Tailwind/shadcn + @project/ui
+  ↓
+optional @project/telemetry (presentation-safe logging only via main)
+```
+
+- Desktop may depend on `@project/ui`, `@project/telemetry`, and local shared types/validation inside `apps/desktop`.
+- Desktop must not depend on `@project/db`, `@project/redis`, `@project/queue`, or server-only `@project/auth`.
+- The renderer must not import Electron main modules, Node filesystem APIs, or unrestricted IPC helpers.
+- `@project/ui` must not import Electron main/preload or `apps/desktop` internals.
+
 ## Package-to-package rules
 
 - Prefer depending on lower-level contracts (`@project/types`) from higher-level packages.

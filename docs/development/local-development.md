@@ -70,13 +70,13 @@ Details: [infrastructure/docker/README.md](../../infrastructure/docker/README.md
 
 ## Start apps individually
 
-| Command                              | Default               |
-| ------------------------------------ | --------------------- |
-| `pnpm --filter @project/web dev`     | http://localhost:3000 |
-| `pnpm --filter @project/api dev`     | http://localhost:3001 |
-| `pnpm --filter @project/admin dev`   | http://localhost:3002 |
-| `pnpm --filter @project/worker dev`  | process log only      |
-| `pnpm --filter @project/desktop dev` | Electron window       |
+| Command                              | Default                                       |
+| ------------------------------------ | --------------------------------------------- |
+| `pnpm --filter @project/web dev`     | http://localhost:3000                         |
+| `pnpm --filter @project/api dev`     | http://localhost:3001                         |
+| `pnpm --filter @project/admin dev`   | http://localhost:3002                         |
+| `pnpm --filter @project/worker dev`  | process log only                              |
+| `pnpm --filter @project/desktop dev` | Electron floating shell (no backend required) |
 
 ### API health check
 

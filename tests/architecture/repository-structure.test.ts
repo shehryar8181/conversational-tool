@@ -246,6 +246,49 @@ describe('repository structure', () => {
     expect(adminPackageJson.dependencies?.['@project/db']).toBeUndefined();
     expect(adminPackageJson.dependencies?.['@project/auth']).toBeUndefined();
   });
+
+  it('defines electron desktop foundation boundaries', () => {
+    expect(existsSync(path.join(repoRoot, 'apps/desktop/src/main/index.ts'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'apps/desktop/src/preload/index.ts'))).toBe(true);
+    expect(
+      existsSync(
+        path.join(
+          repoRoot,
+          'apps/desktop/src/renderer/features/assistant-shell/components/assistant-shell.tsx',
+        ),
+      ),
+    ).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'apps/desktop/electron-builder.yml'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'docs/architecture/electron-architecture.md'))).toBe(
+      true,
+    );
+    expect(existsSync(path.join(repoRoot, 'docs/development/desktop-development.md'))).toBe(true);
+    expect(
+      existsSync(path.join(repoRoot, 'docs/decisions/0013-electron-desktop-foundation.md')),
+    ).toBe(true);
+
+    const rootPackageJson = JSON.parse(
+      readFileSync(path.join(repoRoot, 'package.json'), 'utf8'),
+    ) as { scripts?: Record<string, string> };
+    expect(rootPackageJson.scripts?.['desktop:test']).toBeTruthy();
+    expect(rootPackageJson.scripts?.['desktop:package']).toBeTruthy();
+
+    const desktopPackageJson = JSON.parse(
+      readFileSync(path.join(repoRoot, 'apps/desktop/package.json'), 'utf8'),
+    ) as { dependencies?: Record<string, string> };
+    expect(desktopPackageJson.dependencies?.['@project/ui']).toBeTruthy();
+    expect(desktopPackageJson.dependencies?.['@project/db']).toBeUndefined();
+    expect(desktopPackageJson.dependencies?.['@project/redis']).toBeUndefined();
+    expect(desktopPackageJson.dependencies?.['@project/queue']).toBeUndefined();
+    expect(desktopPackageJson.dependencies?.['@project/auth']).toBeUndefined();
+
+    const preloadSource = readFileSync(
+      path.join(repoRoot, 'apps/desktop/src/preload/index.ts'),
+      'utf8',
+    );
+    expect(preloadSource).toContain("exposeInMainWorld('desktopAPI'");
+    expect(preloadSource).not.toContain('ipcRenderer');
+  });
 });
 
 describe('dependency direction', () => {

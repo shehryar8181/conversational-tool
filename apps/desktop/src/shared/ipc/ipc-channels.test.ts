@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+
+import { IpcInvokeChannels, isAllowedIpcInvokeChannel } from './ipc-channels.js';
+
+describe('IPC channel registry', () => {
+  it('allowlists only the approved invoke channels', () => {
+    expect(Object.values(IpcInvokeChannels)).toEqual([
+      'desktop:application:get-info',
+      'desktop:window:minimize',
+      'desktop:window:close',
+      'desktop:window:set-always-on-top',
+      'desktop:window:get-state',
+    ]);
+  });
+
+  it('rejects unknown channels', () => {
+    expect(isAllowedIpcInvokeChannel('desktop:window:minimize')).toBe(true);
+    expect(isAllowedIpcInvokeChannel('desktop:auth:login')).toBe(false);
+    expect(isAllowedIpcInvokeChannel('arbitrary')).toBe(false);
+  });
+});

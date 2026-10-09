@@ -1,17 +1,9 @@
 import { contextBridge } from 'electron';
 
+import { createDesktopApi } from './desktop-api.js';
+
 /**
- * Minimal typed preload bridge.
- * Do not expose arbitrary IPC send/invoke channels.
+ * Exposes only the typed desktopAPI surface.
+ * Do not expose ipcRenderer, require, or arbitrary send/invoke helpers.
  */
-export interface DesktopBridge {
-  getAppName: () => string;
-  getFoundationStatus: () => 'ready';
-}
-
-const bridge: DesktopBridge = {
-  getAppName: () => 'Conversational Tool Desktop',
-  getFoundationStatus: () => 'ready',
-};
-
-contextBridge.exposeInMainWorld('desktopBridge', bridge);
+contextBridge.exposeInMainWorld('desktopAPI', createDesktopApi());

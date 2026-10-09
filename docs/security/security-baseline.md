@@ -15,13 +15,24 @@ Documented from day one. Advanced security systems arrive in later milestones.
 11. Production error responses must not expose stack traces.
 12. Dependency installation must use the committed lockfile (`pnpm-lock.yaml`).
 
-## Electron boundary (M1)
+## Electron boundary (M1 / M11)
 
 - `nodeIntegration` is disabled
 - remote module is not enabled
 - `contextIsolation` is enabled
 - sandboxing is enabled where compatible
-- renderer access uses a minimal named preload bridge only
+- `webSecurity` remains enabled
+- renderer access uses a minimal named preload bridge only (`window.desktopAPI`)
+- no generic IPC send/invoke API and no raw `ipcRenderer` exposure
+- privileged IPC channels are allowlisted and payload-validated
+- IPC sender validation requires the primary window WebContents and expected renderer origin (`http://localhost:5173` in development, `file:` when packaged)
+- navigation is restricted to the configured renderer entry; unexpected window creation is denied
+- Electron permissions default to deny (microphone, camera, screen capture, notifications, geolocation, unknown)
+- external links (if any) are opened only through main-process HTTPS validation
+- packaged builds load the local renderer and must not depend on a development server
+- packaged artifacts must not include `.env`, credentials, or secret material
+- desktop startup must not require PostgreSQL, Redis, API, auth secrets, or AI credentials
+- authentication, capture, and AI capabilities are deferred; do not pre-grant their permissions
 
 ## Local Docker infrastructure (M2)
 

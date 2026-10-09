@@ -248,6 +248,27 @@ pnpm --filter @project/web dev
 
 See [design system architecture](docs/architecture/design-system.md) and [UI component development](docs/development/ui-component-development.md).
 
+## Desktop development (Electron)
+
+The desktop app is a Windows-first Electron shell with a floating assistant UI. It starts **without** Docker, PostgreSQL, Redis, API, authentication, or AI credentials.
+
+```powershell
+pnpm --filter @project/desktop dev
+pnpm desktop:test
+pnpm --filter @project/desktop build
+pnpm desktop:package
+pnpm desktop:package:inspect
+```
+
+| Command                              | Behavior                                                |
+| ------------------------------------ | ------------------------------------------------------- |
+| `pnpm --filter @project/desktop dev` | Vite renderer + Electron with secure preload bridge     |
+| `pnpm desktop:test`                  | IPC, security, and renderer shell tests                 |
+| `pnpm desktop:package`               | Unsigned Windows unpacked artifact via electron-builder |
+| `pnpm desktop:package:inspect`       | Reject secret-like files / missing packaged resources   |
+
+Details: [Electron architecture](docs/architecture/electron-architecture.md), [desktop development](docs/development/desktop-development.md).
+
 ## Documentation
 
 - [Architecture overview](docs/architecture/overview.md)
@@ -271,7 +292,10 @@ See [design system architecture](docs/architecture/design-system.md) and [UI com
 - [Customer web portal decision](docs/decisions/0010-customer-web-auth-portal.md)
 - [Admin authorization decision](docs/decisions/0011-admin-authorization-foundation.md)
 - [Tailwind/shadcn design system decision](docs/decisions/0012-tailwind-shadcn-design-system.md)
+- [Electron architecture](docs/architecture/electron-architecture.md)
+- [Desktop development](docs/development/desktop-development.md)
+- [Electron desktop foundation decision](docs/decisions/0013-electron-desktop-foundation.md)
 
 ## Status
 
-M1–M10 are in place: monorepo, Docker Postgres/Redis, Drizzle, Redis/BullMQ jobs, Fastify HTTP API, Better Auth authentication, account/workspace/device/session APIs, the customer web authentication/account portal, the secure admin authorization foundation, and the Tailwind CSS + shadcn/ui shared design system (`@project/ui`).
+M1–M11 are in place: monorepo, Docker Postgres/Redis, Drizzle, Redis/BullMQ jobs, Fastify HTTP API, Better Auth authentication, account/workspace/device/session APIs, the customer web authentication/account portal, the secure admin authorization foundation, the Tailwind CSS + shadcn/ui shared design system (`@project/ui`), and the secure Electron floating desktop shell.
