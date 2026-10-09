@@ -35,7 +35,9 @@
     "worker:dev": "pnpm --filter @project/worker dev",
     "api:test": "pnpm --filter @project/api test",
     "web:test": "pnpm --filter @project/web test",
-    "web:test:e2e": "pnpm --filter @project/web test:e2e"
+    "web:test:e2e": "pnpm --filter @project/web test:e2e",
+    "admin:bootstrap": "pnpm --filter @project/db admin-bootstrap",
+    "admin:test": "pnpm --filter @project/admin test"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

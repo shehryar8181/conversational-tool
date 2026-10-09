@@ -155,6 +155,26 @@ Documented from day one. Advanced security systems arrive in later milestones.
 6. Credentialed requests and trusted-origin checks must not be weakened for frontend convenience.
 7. Authenticated account data must not be publicly cached/prerendered across users.
 
+## Administrative authorization (M9)
+
+1. Administrative access requires both an authenticated user and an active admin grant.
+2. Customer workspace roles do not grant platform-admin access.
+3. The browser cannot grant admin privileges to itself.
+4. Administrative role checks are performed server-side.
+5. Admin grants are stored in PostgreSQL (`admin_users`).
+6. Suspended administrators are denied immediately on subsequent authorization checks.
+7. Bootstrap is a controlled local/operator command (`pnpm admin:bootstrap`).
+8. No default administrator credentials exist.
+9. No public endpoint can grant the first `SUPER_ADMIN`.
+10. The initial admin grant and audit event commit atomically.
+11. Admin audit metadata is allowlisted and sanitized.
+12. Audit logs do not contain authentication secrets.
+13. Server secrets are never exposed to `apps/admin`.
+14. Admin API routes are separated under `/api/v1/admin`.
+15. Client-side route protection is not an authorization boundary.
+16. Production cannot use the development-only bootstrap verification override.
+17. A valid customer login does not imply administrative access.
+
 ## Payment note
 
 Stripe/payment processing is intentionally postponed. Do not add payment credentials or SDK integration until the dedicated billing milestone.

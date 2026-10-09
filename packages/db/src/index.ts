@@ -66,6 +66,29 @@ export {
   listUserWorkspaceMemberships,
   type UserWorkspaceMembership,
 } from './repositories/user-workspaces.js';
+export {
+  AdminUsersRepository,
+  type AdminRole,
+  type AdminStatus,
+  type CreateAdminUserInput,
+  type UpdateAdminUserStatusInput,
+} from './repositories/admin-users-repository.js';
+export {
+  AdminAuditRepository,
+  sanitizeAdminAuditMetadata,
+  type AdminAuditAction,
+  type AdminAuditTargetType,
+  type CreateAdminAuditLogInput,
+} from './repositories/admin-audit-repository.js';
+export {
+  bootstrapInitialAdmin,
+  isBootstrapError,
+  isDatabaseBootstrapFailure,
+  BootstrapError,
+  type BootstrapEnvironment,
+  type BootstrapInitialAdminInput,
+  type BootstrapInitialAdminResult,
+} from './admin/bootstrap-initial-admin.js';
 export * from './schema/index.js';
 export {
   ensureMigratedTestDatabase,

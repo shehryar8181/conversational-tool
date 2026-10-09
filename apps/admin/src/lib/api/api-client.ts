@@ -1,0 +1,87 @@
+import { buildApiV1Url } from '../config/public-config';
+import { ApiClientError, parseApiErrorPayload } from './api-error';
+
+export type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+
+export interface ApiRequestOptions {
+  method?: HttpMethod;
+  body?: unknown;
+  signal?: AbortSignal;
+  credentials?: RequestCredentials;
+  headers?: Record<string, string>;
+}
+
+export type FetchLike = typeof fetch;
+
+export interface ApiClientOptions {
+  fetchImpl?: FetchLike;
+}
+
+async function readJsonSafe(response: Response): Promise<unknown> {
+  const text = await response.text();
+  if (!text) {
+    return null;
+  }
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+export function createApiClient(options: ApiClientOptions = {}) {
+  const fetchImpl = options.fetchImpl ?? fetch;
+
+  async function request<T>(path: string, requestOptions: ApiRequestOptions = {}): Promise<T> {
+    const method = requestOptions.method ?? 'GET';
+    const headers: Record<string, string> = {
+      accept: 'application/json',
+      ...requestOptions.headers,
+    };
+
+    let body: string | undefined;
+    if (requestOptions.body !== undefined) {
+      headers['content-type'] = 'application/json';
+      body = JSON.stringify(requestOptions.body);
+    }
+
+    let response: Response;
+    try {
+      response = await fetchImpl(buildApiV1Url(path), {
+        method,
+        headers,
+        body,
+        signal: requestOptions.signal,
+        credentials: requestOptions.credentials ?? 'include',
+      });
+    } catch (error) {
+      if (
+        (error instanceof DOMException && error.name === 'AbortError') ||
+        (error instanceof Error && error.name === 'AbortError')
+      ) {
+        throw error;
+      }
+      throw new ApiClientError('NETWORK_ERROR', 'The API could not be reached.', {
+        cause: error,
+      });
+    }
+
+    const payload = await readJsonSafe(response);
+
+    if (!response.ok) {
+      throw parseApiErrorPayload(payload, response.status);
+    }
+
+    return payload as T;
+  }
+
+  return {
+    request,
+    get: <T>(path: string, options?: Omit<ApiRequestOptions, 'method' | 'body'>) =>
+      request<T>(path, { ...options, method: 'GET' }),
+  };
+}
+
+export type ApiClient = ReturnType<typeof createApiClient>;
+
+export const apiClient = createApiClient();

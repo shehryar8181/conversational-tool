@@ -1,13 +1,15 @@
 import type { FastifyInstance } from 'fastify';
 
 import { registerAccountRoutes } from '../../modules/account/index.js';
+import { registerAdminRoutes } from '../../modules/admin/index.js';
 import { registerDeviceRoutes } from '../../modules/devices/index.js';
 import { registerSessionRoutes } from '../../modules/sessions/index.js';
 import { registerWorkspaceRoutes } from '../../modules/workspaces/index.js';
 import { API_V1_PREFIX } from './route-context.js';
 
 /**
- * Versioned customer-facing API boundary.
+ * Versioned API boundary (customer + admin routes).
+ * Admin authorization is applied only under /admin — not globally.
  */
 export async function registerV1Routes(app: FastifyInstance): Promise<void> {
   await app.register(
@@ -49,6 +51,7 @@ export async function registerV1Routes(app: FastifyInstance): Promise<void> {
       await registerWorkspaceRoutes(v1);
       await registerSessionRoutes(v1);
       await registerDeviceRoutes(v1);
+      await registerAdminRoutes(v1);
     },
     { prefix: API_V1_PREFIX },
   );

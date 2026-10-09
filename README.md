@@ -122,18 +122,30 @@ The API listens on `API_HOST`/`API_PORT` (default `127.0.0.1:3001`).
 | `/api/v1/me/workspaces` | Authenticated workspace memberships              |
 | `/api/v1/me/sessions`   | Session list / revoke / revoke-others            |
 | `/api/v1/devices`       | Device registry (register/list/heartbeat/revoke) |
+| `/api/v1/admin/me`      | Administrator identity (auth + active grant)     |
 | `/documentation`        | Swagger UI (dev/test; off in production)         |
 | `/documentation/json`   | OpenAPI document                                 |
 
-The backend supports authenticated account/profile APIs, idempotent personal-workspace provisioning, session management, and a device registry for future Electron integration. The customer web app (`apps/web`) provides registration, sign-in, profile/workspace/device/session management against that backend. Admin UI, Electron auth binding, marketing site, team management, and billing remain later milestones. Production onboarding also requires the future transactional email provider.
+The backend supports authenticated account/profile APIs, idempotent personal-workspace provisioning, session management, a device registry, and a separate administrative authorization boundary. The customer web app (`apps/web`) provides registration, sign-in, and account management. The internal admin app (`apps/admin`) reuses Better Auth identity but requires an active `admin_users` grant. Electron auth binding, marketing site, team management, full admin operations, and billing remain later milestones. Production onboarding also requires the future transactional email provider.
 
-Request correlation uses `x-request-id`. Configuration lives in root `.env` / `@project/config`. Generate `BETTER_AUTH_SECRET` locally (`openssl rand -base64 32`). Set `NEXT_PUBLIC_API_URL=http://localhost:3001` for the web app.
+Request correlation uses `x-request-id`. Configuration lives in root `.env` / `@project/config`. Generate `BETTER_AUTH_SECRET` locally (`openssl rand -base64 32`). Set `NEXT_PUBLIC_API_URL=http://localhost:3001` for web and admin apps. Include `http://localhost:3002` in `API_CORS_ORIGINS` and `AUTH_TRUSTED_ORIGINS`.
 
 ```bash
 pnpm --filter @project/api dev
 pnpm --filter @project/web dev
+pnpm --filter @project/admin dev
 pnpm api:test
 ```
+
+### Admin bootstrap (operator CLI)
+
+Customer identity ≠ platform administrator. After creating an eligible account through normal registration:
+
+```powershell
+pnpm admin:bootstrap -- --email you@example.com --confirm --allow-unverified
+```
+
+`--allow-unverified` is development/test only. There is no default admin password and no public bootstrap HTTP route.
 
 ### Customer web routes
 
@@ -148,7 +160,16 @@ pnpm api:test
 | `/app/devices`                                         | Device registry                |
 | `/app/sessions`                                        | Session management             |
 
-Details: [docs/architecture/api-architecture.md](docs/architecture/api-architecture.md), [docs/architecture/authentication.md](docs/architecture/authentication.md), [docs/architecture/account-and-workspaces.md](docs/architecture/account-and-workspaces.md), [docs/architecture/device-management.md](docs/architecture/device-management.md), [docs/architecture/customer-web-application.md](docs/architecture/customer-web-application.md), [docs/development/authentication-development.md](docs/development/authentication-development.md), [docs/development/account-and-device-development.md](docs/development/account-and-device-development.md), [docs/development/web-development.md](docs/development/web-development.md).
+### Internal admin routes (`apps/admin`, port 3002)
+
+| Path             | Purpose                                      |
+| ---------------- | -------------------------------------------- |
+| `/`              | Admin entry                                  |
+| `/login`         | Administrator sign-in                        |
+| `/access-denied` | Authenticated non-admin / suspended denial   |
+| `/admin`         | Protected shell + verified identity overview |
+
+Details: [docs/architecture/api-architecture.md](docs/architecture/api-architecture.md), [docs/architecture/authentication.md](docs/architecture/authentication.md), [docs/architecture/account-and-workspaces.md](docs/architecture/account-and-workspaces.md), [docs/architecture/device-management.md](docs/architecture/device-management.md), [docs/architecture/customer-web-application.md](docs/architecture/customer-web-application.md), [docs/architecture/admin-authorization.md](docs/architecture/admin-authorization.md), [docs/architecture/admin-audit.md](docs/architecture/admin-audit.md), [docs/development/authentication-development.md](docs/development/authentication-development.md), [docs/development/account-and-device-development.md](docs/development/account-and-device-development.md), [docs/development/web-development.md](docs/development/web-development.md), [docs/development/admin-development.md](docs/development/admin-development.md).
 
 ## Redis and background jobs
 
@@ -234,7 +255,8 @@ See `docs/development/local-development.md` and `docs/security/security-baseline
 - [Authentication decision](docs/decisions/0008-authentication-framework.md)
 - [Account/workspace/device decision](docs/decisions/0009-account-workspace-device-management.md)
 - [Customer web portal decision](docs/decisions/0010-customer-web-auth-portal.md)
+- [Admin authorization decision](docs/decisions/0011-admin-authorization-foundation.md)
 
 ## Status
 
-M1–M8 are in place: monorepo, Docker Postgres/Redis, Drizzle, Redis/BullMQ jobs, Fastify HTTP API, Better Auth authentication, account/workspace/device/session APIs, and the customer web authentication/account portal.
+M1–M9 are in place: monorepo, Docker Postgres/Redis, Drizzle, Redis/BullMQ jobs, Fastify HTTP API, Better Auth authentication, account/workspace/device/session APIs, the customer web authentication/account portal, and the secure admin authorization foundation (`admin_users`, bootstrap CLI, `/api/v1/admin/me`, `apps/admin` shell).

@@ -213,6 +213,39 @@ describe('repository structure', () => {
     expect(webPackageJson.dependencies?.['@project/db']).toBeUndefined();
     expect(webPackageJson.dependencies?.['@project/auth']).toBeUndefined();
   });
+
+  it('defines admin authorization foundation boundaries', () => {
+    expect(existsSync(path.join(repoRoot, 'packages/db/src/schema/admin-users.ts'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'packages/db/src/schema/admin-audit-logs.ts'))).toBe(
+      true,
+    );
+    expect(existsSync(path.join(repoRoot, 'packages/db/src/cli/admin-bootstrap.ts'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'apps/api/src/modules/admin/admin-routes.ts'))).toBe(
+      true,
+    );
+    expect(existsSync(path.join(repoRoot, 'apps/admin/src/lib/auth/auth-client.ts'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'apps/admin/src/app/(protected)/admin/page.tsx'))).toBe(
+      true,
+    );
+    expect(existsSync(path.join(repoRoot, 'docs/architecture/admin-authorization.md'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'docs/architecture/admin-audit.md'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'docs/development/admin-development.md'))).toBe(true);
+    expect(
+      existsSync(path.join(repoRoot, 'docs/decisions/0011-admin-authorization-foundation.md')),
+    ).toBe(true);
+
+    const rootPackageJson = JSON.parse(
+      readFileSync(path.join(repoRoot, 'package.json'), 'utf8'),
+    ) as { scripts?: Record<string, string> };
+    expect(rootPackageJson.scripts?.['admin:bootstrap']).toBeTruthy();
+
+    const adminPackageJson = JSON.parse(
+      readFileSync(path.join(repoRoot, 'apps/admin/package.json'), 'utf8'),
+    ) as { dependencies?: Record<string, string> };
+    expect(adminPackageJson.dependencies?.['better-auth']).toBeTruthy();
+    expect(adminPackageJson.dependencies?.['@project/db']).toBeUndefined();
+    expect(adminPackageJson.dependencies?.['@project/auth']).toBeUndefined();
+  });
 });
 
 describe('dependency direction', () => {

@@ -21,7 +21,8 @@
     "migrate": "tsx src/migrate.ts",
     "check": "drizzle-kit check",
     "studio": "drizzle-kit studio",
-    "push": "drizzle-kit push"
+    "push": "drizzle-kit push",
+    "admin-bootstrap": "tsx src/cli/admin-bootstrap.ts"
   },
   "dependencies": {
     "@project/config": "workspace:*",

@@ -1,0 +1,68 @@
+import type { ApiErrorBody, ApiErrorCode, ApiErrorResponse } from '@project/types';
+
+export class ApiClientError extends Error {
+  readonly code: ApiErrorCode | 'NETWORK_ERROR' | 'INVALID_RESPONSE';
+  readonly statusCode: number;
+  readonly requestId?: string;
+  readonly details?: ApiErrorBody['details'];
+
+  constructor(
+    code: ApiErrorCode | 'NETWORK_ERROR' | 'INVALID_RESPONSE',
+    message: string,
+    options?: {
+      statusCode?: number;
+      requestId?: string;
+      details?: ApiErrorBody['details'];
+      cause?: unknown;
+    },
+  ) {
+    super(message, options?.cause !== undefined ? { cause: options.cause } : undefined);
+    this.name = 'ApiClientError';
+    this.code = code;
+    this.statusCode = options?.statusCode ?? 0;
+    this.requestId = options?.requestId;
+    this.details = options?.details;
+  }
+}
+
+export function isApiErrorResponse(value: unknown): value is ApiErrorResponse {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+  const error = (value as { error?: unknown }).error;
+  if (!error || typeof error !== 'object') {
+    return false;
+  }
+  const body = error as { code?: unknown; message?: unknown };
+  return typeof body.code === 'string' && typeof body.message === 'string';
+}
+
+export function parseApiErrorPayload(payload: unknown, statusCode: number): ApiClientError {
+  if (isApiErrorResponse(payload)) {
+    return new ApiClientError(payload.error.code, payload.error.message, {
+      statusCode,
+      requestId: payload.error.requestId,
+      details: payload.error.details,
+    });
+  }
+
+  return new ApiClientError('INVALID_RESPONSE', 'The API returned an unexpected error response.', {
+    statusCode,
+  });
+}
+
+export function toUserFacingApiMessage(error: unknown): string {
+  if (error instanceof ApiClientError) {
+    switch (error.code) {
+      case 'NETWORK_ERROR':
+        return 'The API could not be reached. Check that the backend is running.';
+      case 'UNAUTHENTICATED':
+        return 'Your session has expired. Please sign in again.';
+      case 'FORBIDDEN':
+        return 'This account is not authorized for internal administration.';
+      default:
+        return error.message || 'Something went wrong. Please try again.';
+    }
+  }
+  return 'Something went wrong. Please try again.';
+}

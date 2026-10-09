@@ -12,3 +12,9 @@ export const workspaceMemberRoleEnum = pgEnum('workspace_member_role', ['OWNER',
 
 /** Desktop client platforms for the device registry (M7). */
 export const devicePlatformEnum = pgEnum('device_platform', ['WINDOWS', 'MACOS', 'LINUX']);
+
+/** Platform administration roles (M9). Workspace OWNER is unrelated. */
+export const adminRoleEnum = pgEnum('admin_role', ['SUPER_ADMIN', 'ADMIN', 'SUPPORT', 'ANALYST']);
+
+/** Administrative grant lifecycle (M9). */
+export const adminStatusEnum = pgEnum('admin_status', ['ACTIVE', 'SUSPENDED']);

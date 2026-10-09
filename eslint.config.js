@@ -12,6 +12,7 @@ const consoleAllowedFiles = [
   '**/apps/worker/src/bootstrap/**/*.ts',
   '**/apps/desktop/src/main/**/*.ts',
   '**/packages/db/src/migrate.ts',
+  '**/packages/db/src/cli/**/*.ts',
   '**/packages/db/src/client/connection.ts',
   '**/packages/redis/src/cli/**/*.ts',
   '**/packages/queue/src/cli/**/*.ts',

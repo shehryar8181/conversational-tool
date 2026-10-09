@@ -1,9 +1,17 @@
 export {
+  adminRoleEnum,
+  adminStatusEnum,
   devicePlatformEnum,
   userStatusEnum,
   workspaceMemberRoleEnum,
   workspaceTypeEnum,
 } from './enums.js';
+export {
+  adminAuditLogs,
+  type AdminAuditLogRow,
+  type NewAdminAuditLogRow,
+} from './admin-audit-logs.js';
+export { adminUsers, type AdminUserRow, type NewAdminUserRow } from './admin-users.js';
 export { authAccounts, type AuthAccountRow, type NewAuthAccountRow } from './auth-accounts.js';
 export {
   authRateLimits,
