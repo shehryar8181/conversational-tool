@@ -1,7 +1,17 @@
 import { getOptionalEnv } from './runtime-config.js';
 
+/** Text-generation provider for assistance. Only `openai` is registered in M16. */
+export type AssistanceTextProviderId = 'openai';
+
+const SUPPORTED_TEXT_PROVIDERS = new Set<string>(['openai']);
+
 export interface AssistanceConfig {
   readonly enabled: boolean;
+  /**
+   * Configured text provider id (`AI_TEXT_PROVIDER`).
+   * Independent of TRANSCRIPTION provider selection.
+   */
+  readonly textProvider: AssistanceTextProviderId;
   /** Server-only OpenAI API key (shared with transcription). */
   readonly openaiApiKey: string | null;
   /**
@@ -47,17 +57,30 @@ function parseBool(value: string | undefined, fallback: boolean): boolean {
   throw new Error('ASSISTANCE_ENABLED must be true or false.');
 }
 
+function parseTextProvider(value: string | undefined): AssistanceTextProviderId {
+  const normalized = (value ?? 'openai').trim().toLowerCase();
+  if (!SUPPORTED_TEXT_PROVIDERS.has(normalized)) {
+    throw new Error(
+      'AI_TEXT_PROVIDER is unsupported. Supported values: openai. Do not set an unregistered provider.',
+    );
+  }
+  return normalized as AssistanceTextProviderId;
+}
+
 /**
  * Loads conversation-assistance settings. Credentials remain server-only.
  * Uses OPENAI_MODEL for text generation (not TRANSCRIPTION_MODEL).
+ * Provider selection via AI_TEXT_PROVIDER (default: openai).
  */
 export function loadAssistanceConfig(): AssistanceConfig {
   const openaiApiKey = getOptionalEnv('OPENAI_API_KEY')?.trim() || null;
   const enabled = parseBool(getOptionalEnv('ASSISTANCE_ENABLED'), true);
   const model = getOptionalEnv('OPENAI_MODEL')?.trim() || 'gpt-4.1-nano';
+  const textProvider = parseTextProvider(getOptionalEnv('AI_TEXT_PROVIDER'));
 
   return {
     enabled,
+    textProvider,
     openaiApiKey,
     model,
     requestTimeoutMs: parsePositiveInt(

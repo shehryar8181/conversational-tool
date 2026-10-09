@@ -124,6 +124,7 @@ describe('Realtime assistance (M15)', () => {
         },
         assistance: {
           enabled: true,
+          textProvider: 'openai',
           openaiApiKey: 'test-key',
           model: 'gpt-4.1-nano',
           requestTimeoutMs: 5_000,

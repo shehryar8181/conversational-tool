@@ -4,6 +4,7 @@ import { loadAssistanceConfig } from './assistance-config.js';
 
 const KEYS = [
   'ASSISTANCE_ENABLED',
+  'AI_TEXT_PROVIDER',
   'OPENAI_API_KEY',
   'OPENAI_MODEL',
   'ASSISTANCE_REQUEST_TIMEOUT_MS',
@@ -20,6 +21,7 @@ describe('loadAssistanceConfig', () => {
   it('defaults to gpt-4.1-nano and enabled without requiring a key', () => {
     const config = loadAssistanceConfig();
     expect(config.enabled).toBe(true);
+    expect(config.textProvider).toBe('openai');
     expect(config.model).toBe('gpt-4.1-nano');
     expect(config.openaiApiKey).toBeNull();
     expect(config.maxConcurrentPerStream).toBe(1);
@@ -31,5 +33,10 @@ describe('loadAssistanceConfig', () => {
     const config = loadAssistanceConfig();
     expect(config.openaiApiKey).toBe('test-key');
     expect(config.model).toBe('gpt-4.1-mini');
+  });
+
+  it('rejects unsupported AI_TEXT_PROVIDER without silent fallback', () => {
+    process.env.AI_TEXT_PROVIDER = 'gemini';
+    expect(() => loadAssistanceConfig()).toThrow(/AI_TEXT_PROVIDER is unsupported/);
   });
 });

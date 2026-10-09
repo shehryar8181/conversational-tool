@@ -7,15 +7,16 @@ Context-aware reply suggestions for the authenticated desktop shell, built on M1
 1. Desktop captures audio and receives `transcript.final` events (unchanged M14 path).
 2. The API keeps a **transient in-memory** bounded segment buffer per transcription stream.
 3. Assistance requests use the existing authenticated WebSocket (`/api/v1/realtime`).
-4. `@project/ai` calls the OpenAI **Responses API** with Structured Outputs (`json_schema`, `strict: true`).
+4. The assistance feature calls `TextModelProvider` (M16). The OpenAI adapter uses the **Responses API** with Structured Outputs (`json_schema`, `strict: true`).
 5. Validated suggestions return as `assistance.suggestion` (never as transcript text).
 
-Provider credentials (`OPENAI_API_KEY`) stay server-only. Electron never contacts OpenAI.
+Provider credentials (`OPENAI_API_KEY`) stay server-only. Electron never contacts OpenAI. See [ai-provider-abstraction.md](./ai-provider-abstraction.md).
 
 ## Models
 
 | Setting               | Purpose                         | Default               |
 | --------------------- | ------------------------------- | --------------------- |
+| `AI_TEXT_PROVIDER`    | Text provider id (M16)          | `openai`              |
 | `TRANSCRIPTION_MODEL` | Realtime transcription          | `gpt-live-transcribe` |
 | `OPENAI_MODEL`        | Text assistance (Responses API) | `gpt-4.1-nano`        |
 

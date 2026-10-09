@@ -142,6 +142,22 @@ optional @project/telemetry (presentation-safe logging only via main)
 - The renderer must not import Electron main modules, Node filesystem APIs, or unrestricted IPC helpers.
 - `@project/ui` must not import Electron main/preload or `apps/desktop` internals.
 
+## AI provider direction (M16)
+
+```text
+apps/api
+  ↓
+@project/ai (TextModelProvider + LiveTranscriptionProvider)
+  ↓
+provider adapters (OpenAI SDK / Realtime WebSocket)
+```
+
+- Application feature code depends on `@project/ai` contracts, not OpenAI SDK types.
+- Provider selection and credentials stay in server config / API wiring.
+- Desktop/web/admin must not import privileged AI clients or provider credentials.
+- `@project/ai` must not depend on `apps/*`, Electron, React, or Fastify application modules.
+- Text generation and realtime transcription remain separate capability interfaces.
+
 ## Package-to-package rules
 
 - Prefer depending on lower-level contracts (`@project/types`) from higher-level packages.

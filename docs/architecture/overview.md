@@ -60,7 +60,7 @@ Background consumer for BullMQ jobs via `@project/queue`. Reports readiness (`ST
 | PostgreSQL          | Local Docker in M2; app access via `@project/db` in M3 |
 | Redis / queues      | Local Docker in M2; `@project/redis` + BullMQ in M4    |
 | Object storage      | S3-compatible storage for later media/document needs   |
-| AI provider layer   | Interfaces live in `@project/ai`; providers later      |
+| AI provider layer   | `@project/ai` text + transcription adapters (M14–M16)  |
 | Realtime layer      | Contracts in `@project/realtime`; transport later      |
 | Billing abstraction | Concepts in `@project/billing`; Stripe at project end  |
 

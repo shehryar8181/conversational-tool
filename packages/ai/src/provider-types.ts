@@ -1,21 +1,20 @@
 /**
- * AI provider abstraction boundary.
- * No provider API calls or API keys in M1.
+ * Re-exports provider-neutral AI contracts.
+ * Implementation lives under `./provider/`.
  */
+export type {
+  AiCompletionRequest,
+  AiCompletionResponse,
+  AiProvider,
+  AiProviderId,
+  StructuredOutputSchema,
+  TextGenerationRequest,
+  TextGenerationResponse,
+  TextGenerationStatus,
+  TextModelProvider,
+  TextOutputFormat,
+  TextProviderId,
+  TextTokenUsage,
+} from './provider/types.js';
 
-export type AiProviderId = 'openai' | 'gemini' | 'claude' | 'custom';
-
-export interface AiCompletionRequest {
-  prompt: string;
-  model?: string;
-}
-
-export interface AiCompletionResponse {
-  provider: AiProviderId;
-  content: string;
-}
-
-export interface AiProvider {
-  readonly id: AiProviderId;
-  complete(request: AiCompletionRequest): Promise<AiCompletionResponse>;
-}
+export { TEXT_PROVIDER_IDS } from './provider/types.js';

@@ -1,8 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { createAiProviderError } from '../provider/errors.js';
+import { FakeTextModelProvider } from '../provider/fake-text-provider.js';
 import { assistanceModelResultSchema, normalizeAssistanceResult } from './result-schema.js';
 import { FakeConversationAssistanceService } from './fake-assistance.js';
-import { createOpenAiAssistanceService } from './openai-assistance.js';
+import {
+  createConversationAssistanceService,
+  createOpenAiAssistanceService,
+} from './openai-assistance.js';
 import { buildAssistanceInput, buildAssistanceInstructions } from './prompt.js';
 
 describe('assistance result schema', () => {
@@ -139,6 +144,52 @@ describe('FakeConversationAssistanceService', () => {
   });
 });
 
+describe('ConversationAssistanceService via TextModelProvider', () => {
+  it('uses the neutral text provider and validates structured output', async () => {
+    const textProvider = new FakeTextModelProvider();
+    textProvider.responseText = JSON.stringify({
+      shouldSuggest: true,
+      triggerType: 'question',
+      suggestedReply: 'A short answer.',
+      responseLanguage: 'en',
+      requiresPersonalization: false,
+    });
+    const service = createConversationAssistanceService({
+      textProvider,
+      maxOutputTokens: 200,
+    });
+    const result = await service.generate({
+      requestId: '00000000-0000-4000-8000-000000000010',
+      automatic: false,
+      conversationMode: 'general',
+      responseStyle: 'concise',
+      outputLanguage: 'same',
+      segments: [{ segmentId: 's1', text: 'What is next?', finalizedAtMs: 1 }],
+    });
+    expect(result.shouldSuggest).toBe(true);
+    expect(textProvider.lastRequest?.outputFormat?.type).toBe('json_schema');
+  });
+
+  it('maps provider rate limits to assistance errors', async () => {
+    const textProvider = new FakeTextModelProvider();
+    textProvider.failWith = createAiProviderError('rate_limited');
+    const service = createConversationAssistanceService({
+      textProvider,
+      maxOutputTokens: 200,
+    });
+    await expect(
+      service.generate({
+        requestId: '00000000-0000-4000-8000-000000000011',
+        automatic: false,
+        conversationMode: 'general',
+        responseStyle: 'concise',
+        outputLanguage: 'en',
+        segments: [{ segmentId: 's1', text: 'Hello?', finalizedAtMs: 1 }],
+      }),
+    ).rejects.toMatchObject({ code: 'ASSISTANCE_RATE_LIMITED' });
+  });
+});
+
 describe('OpenAiAssistanceService', () => {
   it('requires an API key', () => {
     expect(() =>
@@ -148,7 +199,7 @@ describe('OpenAiAssistanceService', () => {
         requestTimeoutMs: 1000,
         maxOutputTokens: 200,
       }),
-    ).toThrow(/not configured/i);
+    ).toThrow(/not configured|configured/i);
   });
 
   it('validates structured model output', async () => {

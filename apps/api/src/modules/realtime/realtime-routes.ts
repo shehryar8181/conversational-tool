@@ -1,7 +1,12 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import websocket from '@fastify/websocket';
 
-import { createOpenAiAssistanceService, type ConversationAssistanceService } from '@project/ai';
+import {
+  createConversationAssistanceService,
+  createTextModelProvider,
+  type ConversationAssistanceService,
+  type TextProviderId,
+} from '@project/ai';
 import { REALTIME_PATH } from '@project/realtime';
 
 import { AssistanceContextRegistry } from './assistance-context.js';
@@ -11,6 +16,7 @@ import { TranscriptionStreamRegistry } from './transcription-stream-registry.js'
 
 function defaultAssistanceFactory(
   enabled: boolean,
+  textProvider: TextProviderId,
   apiKey: string | null,
   model: string,
   requestTimeoutMs: number,
@@ -20,24 +26,23 @@ function defaultAssistanceFactory(
     if (!enabled || !apiKey) {
       return null;
     }
-    return createOpenAiAssistanceService({
+    const provider = createTextModelProvider({
+      provider: textProvider,
       apiKey,
       model,
       requestTimeoutMs,
+    });
+    return createConversationAssistanceService({
+      textProvider: provider,
       maxOutputTokens,
+      model,
     });
   };
 }
 
 export async function registerRealtimeRoutes(app: FastifyInstance): Promise<void> {
-  const {
-    config,
-    logger,
-    database,
-    auth,
-    transcriptionProviderFactory,
-    assistanceServiceFactory,
-  } = app.appContext;
+  const { config, logger, database, auth, transcriptionProviderFactory, assistanceServiceFactory } =
+    app.appContext;
   const registry = new RealtimeConnectionRegistry(config.realtime);
   const streams = new TranscriptionStreamRegistry(config.transcription);
   const assistance = new AssistanceContextRegistry(config.assistance);
@@ -73,6 +78,7 @@ export async function registerRealtimeRoutes(app: FastifyInstance): Promise<void
           assistanceServiceFactory ??
           defaultAssistanceFactory(
             config.assistance.enabled,
+            config.assistance.textProvider,
             config.assistance.openaiApiKey,
             config.assistance.model,
             config.assistance.requestTimeoutMs,

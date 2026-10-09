@@ -80,6 +80,7 @@ async function startServer(): Promise<void> {
   });
   logger.info('assistance-config', {
     enabled: config.assistance.enabled,
+    textProvider: config.assistance.textProvider,
     providerConfigured: Boolean(config.assistance.openaiApiKey),
     model: config.assistance.model,
   });
