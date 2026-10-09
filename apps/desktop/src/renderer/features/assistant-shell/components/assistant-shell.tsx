@@ -1,4 +1,5 @@
 import { getDesktopApi } from '../../../hooks/use-desktop-api.js';
+import { useDesktopAssistance } from '../../assistance/state/use-desktop-assistance.js';
 import { useDesktopAuth } from '../../auth/state/use-desktop-auth.js';
 import { useDesktopRealtime } from '../../realtime/state/use-desktop-realtime.js';
 import { useDesktopTranscription } from '../../transcription/state/use-desktop-transcription.js';
@@ -11,11 +12,18 @@ export function AssistantShell() {
   const { state, minimize, close, toggleAlwaysOnTop } = useAssistantShell();
   const { snapshot, signIn, signOut, openExternalPath, retryInitialization } = useDesktopAuth();
   const { snapshot: realtimeSnapshot } = useDesktopRealtime();
+  const authenticated =
+    Boolean(api) && (snapshot.phase === 'authenticated' || snapshot.phase === 'signing-out');
   const transcription = useDesktopTranscription({
     api,
-    authenticated:
-      Boolean(api) && (snapshot.phase === 'authenticated' || snapshot.phase === 'signing-out'),
+    authenticated,
     realtimeSnapshot,
+  });
+  const assistance = useDesktopAssistance({
+    api,
+    authenticated,
+    realtimeSnapshot,
+    transcriptionSnapshot: transcription.snapshot,
   });
   const productName = state.applicationInfo?.productName ?? 'Conversational Tool';
   const environmentLabel =
@@ -47,9 +55,13 @@ export function AssistantShell() {
         realtimeSnapshot={realtimeSnapshot}
         transcriptionSnapshot={transcription.snapshot}
         transcriptionStatusLabel={transcription.statusLabel}
+        assistanceSnapshot={assistance.snapshot}
+        assistanceStatusLabel={assistance.statusLabel}
+        assistanceShowDisclosure={assistance.showDisclosure}
         onSignIn={signIn}
         onSignOut={() => {
           void transcription.stopListening();
+          assistance.reset();
           void signOut();
         }}
         onOpenExternal={openExternalPath}
@@ -63,6 +75,33 @@ export function AssistantShell() {
           void transcription.stopListening();
         }}
         onClearTranscript={transcription.clearTranscript}
+        onToggleAutomatic={(enabled) => {
+          if (enabled) {
+            assistance.requestEnableAutomatic();
+          } else {
+            void assistance.disableAutomatic();
+          }
+        }}
+        onAcknowledgeDisclosure={() => {
+          void assistance.acknowledgeDisclosureAndEnable();
+        }}
+        onCancelDisclosure={assistance.cancelDisclosure}
+        onAssistanceModeChange={(mode) => {
+          void assistance.setConversationMode(mode);
+        }}
+        onAssistanceStyleChange={(style) => {
+          void assistance.setResponseStyle(style);
+        }}
+        onAssistanceLanguageChange={(language) => {
+          void assistance.setOutputLanguage(language);
+        }}
+        onSuggestResponse={() => {
+          void assistance.suggestResponse();
+        }}
+        onCopySuggestion={() => {
+          void assistance.copySuggestion();
+        }}
+        onDismissSuggestion={assistance.dismissSuggestion}
       />
     </div>
   );

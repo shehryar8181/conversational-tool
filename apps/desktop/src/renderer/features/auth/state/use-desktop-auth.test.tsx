@@ -67,6 +67,12 @@ function createAuthApi(overrides?: Partial<DesktopAPI['auth']>): DesktopAPI {
       stop: vi.fn(async () => ({ ok: true })),
       onProtocolMessage: vi.fn(() => () => undefined),
     },
+    assistance: {
+      configure: vi.fn(async () => ({ ok: true })),
+      request: vi.fn(async () => ({ ok: true })),
+      copyText: vi.fn(async () => ({ ok: true })),
+      onProtocolMessage: vi.fn(() => () => undefined),
+    },
   };
 }
 

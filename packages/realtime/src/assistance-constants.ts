@@ -1,0 +1,53 @@
+export const ASSISTANCE_CONVERSATION_MODES = [
+  'general',
+  'interview',
+  'meeting',
+  'client_call',
+  'language_support',
+] as const;
+
+export type AssistanceConversationMode = (typeof ASSISTANCE_CONVERSATION_MODES)[number];
+
+export const ASSISTANCE_RESPONSE_STYLES = ['concise', 'balanced', 'detailed'] as const;
+
+export type AssistanceResponseStyle = (typeof ASSISTANCE_RESPONSE_STYLES)[number];
+
+export const ASSISTANCE_TRIGGER_TYPES = [
+  'question',
+  'request',
+  'clarification',
+  'conversation_response',
+  'none',
+] as const;
+
+export type AssistanceTriggerType = (typeof ASSISTANCE_TRIGGER_TYPES)[number];
+
+export const ASSISTANCE_STATUS_PHASES = [
+  'idle',
+  'evaluating',
+  'generating',
+  'completed',
+  'skipped',
+  'error',
+] as const;
+
+export type AssistanceStatusPhase = (typeof ASSISTANCE_STATUS_PHASES)[number];
+
+/** Built-in response-language preferences (plus `same` and optional custom label). */
+export const ASSISTANCE_LANGUAGE_PRESETS = [
+  'same',
+  'en',
+  'ur',
+  'es',
+  'fr',
+  'de',
+  'ar',
+  'hi',
+  'zh',
+] as const;
+
+export type AssistanceLanguagePreset = (typeof ASSISTANCE_LANGUAGE_PRESETS)[number];
+
+export const ASSISTANCE_MAX_CUSTOM_LANGUAGE_LENGTH = 32;
+export const ASSISTANCE_MAX_SUGGESTION_LENGTH = 2_000;
+export const ASSISTANCE_MAX_SOURCE_SEGMENT_IDS = 16;

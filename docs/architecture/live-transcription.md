@@ -63,4 +63,4 @@ Live OpenAI smoke requires `OPENAI_API_KEY` and interactive microphone access; i
 
 ## Out of scope
 
-System audio, screen capture, AI answers, translation, transcript history persistence, billing.
+System audio, screen capture, automatic translation workflows, transcript history persistence, billing. Reply suggestions build on finalized transcripts — see `conversation-assistance.md` (M15).

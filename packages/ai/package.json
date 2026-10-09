@@ -20,7 +20,9 @@
   },
   "dependencies": {
     "@project/realtime": "workspace:*",
-    "ws": "^8.18.3"
+    "openai": "^7.32.0",
+    "ws": "^8.18.3",
+    "zod": "^4.6.5"
   },
   "devDependencies": {
     "@types/ws": "^8.18.1",

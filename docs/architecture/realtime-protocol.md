@@ -76,4 +76,4 @@ Additive protocol v1 message types for microphone transcription are documented i
 
 ## Out of scope (still)
 
-AI answer generation, screen capture, conversation sessions, Redis pub/sub presence, and cross-user messaging.
+Screen capture, persistent conversation sessions, Redis pub/sub presence, and cross-user messaging. Conversation assistance suggestions are covered in `conversation-assistance.md` (M15).

@@ -90,6 +90,12 @@ export {
 } from './protocol.js';
 
 export {
+  createAssistanceConfigureMessage,
+  createAssistanceErrorMessage,
+  createAssistanceRequestMessage,
+  createAssistanceSkippedMessage,
+  createAssistanceStatusMessage,
+  createAssistanceSuggestionMessage,
   createAudioChunkMessage,
   createConnectionCloseMessage,
   createConnectionErrorMessage,
@@ -128,3 +134,46 @@ export {
   safeTranscriptionErrorMessage,
   type TranscriptionErrorCode,
 } from './transcription-error-codes.js';
+
+export {
+  ASSISTANCE_CONVERSATION_MODES,
+  ASSISTANCE_LANGUAGE_PRESETS,
+  ASSISTANCE_MAX_CUSTOM_LANGUAGE_LENGTH,
+  ASSISTANCE_MAX_SOURCE_SEGMENT_IDS,
+  ASSISTANCE_MAX_SUGGESTION_LENGTH,
+  ASSISTANCE_RESPONSE_STYLES,
+  ASSISTANCE_STATUS_PHASES,
+  ASSISTANCE_TRIGGER_TYPES,
+  type AssistanceConversationMode,
+  type AssistanceLanguagePreset,
+  type AssistanceResponseStyle,
+  type AssistanceStatusPhase,
+  type AssistanceTriggerType,
+} from './assistance-constants.js';
+
+export {
+  ASSISTANCE_ERROR_CODES,
+  RECOVERABLE_ASSISTANCE_ERROR_CODES,
+  isRecoverableAssistanceError,
+  safeAssistanceErrorMessage,
+  type AssistanceErrorCode,
+} from './assistance-error-codes.js';
+
+export {
+  assistanceConfigureMessageSchema,
+  assistanceConfigurePayloadSchema,
+  assistanceErrorMessageSchema,
+  assistanceRequestMessageSchema,
+  assistanceRequestPayloadSchema,
+  assistanceSkippedMessageSchema,
+  assistanceStatusMessageSchema,
+  assistanceSuggestionMessageSchema,
+  type AssistanceConfigureMessage,
+  type AssistanceConfigurePayload,
+  type AssistanceErrorMessage,
+  type AssistanceRequestMessage,
+  type AssistanceRequestPayload,
+  type AssistanceSkippedMessage,
+  type AssistanceStatusMessage,
+  type AssistanceSuggestionMessage,
+} from './protocol.js';

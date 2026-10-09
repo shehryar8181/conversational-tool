@@ -21,6 +21,9 @@ describe('IPC channel registry', () => {
       'desktop:transcription:start',
       'desktop:transcription:send-audio-chunk',
       'desktop:transcription:stop',
+      'desktop:assistance:configure',
+      'desktop:assistance:request',
+      'desktop:assistance:copy-text',
     ]);
   });
 

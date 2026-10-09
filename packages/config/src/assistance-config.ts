@@ -1,0 +1,119 @@
+import { getOptionalEnv } from './runtime-config.js';
+
+export interface AssistanceConfig {
+  readonly enabled: boolean;
+  /** Server-only OpenAI API key (shared with transcription). */
+  readonly openaiApiKey: string | null;
+  /**
+   * Text-generation model for Responses API structured assistance.
+   * Kept separate from TRANSCRIPTION_MODEL. Default: gpt-4.1-nano.
+   */
+  readonly model: string;
+  readonly requestTimeoutMs: number;
+  readonly maxOutputTokens: number;
+  readonly maxContextSegments: number;
+  readonly maxSegmentChars: number;
+  readonly maxSuggestionChars: number;
+  readonly autoDebounceMs: number;
+  readonly autoCooldownMs: number;
+  readonly maxGenerationsPerWindow: number;
+  readonly generationWindowMs: number;
+  readonly maxConcurrentPerStream: number;
+  readonly maxGlobalConcurrent: number;
+}
+
+function parsePositiveInt(value: string | undefined, fallback: number, name: string): number {
+  if (value === undefined) {
+    return fallback;
+  }
+  const parsed = Number.parseInt(value, 10);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    throw new Error(`${name} is invalid.`);
+  }
+  return parsed;
+}
+
+function parseBool(value: string | undefined, fallback: boolean): boolean {
+  if (value === undefined) {
+    return fallback;
+  }
+  const normalized = value.trim().toLowerCase();
+  if (normalized === 'true' || normalized === '1') {
+    return true;
+  }
+  if (normalized === 'false' || normalized === '0') {
+    return false;
+  }
+  throw new Error('ASSISTANCE_ENABLED must be true or false.');
+}
+
+/**
+ * Loads conversation-assistance settings. Credentials remain server-only.
+ * Uses OPENAI_MODEL for text generation (not TRANSCRIPTION_MODEL).
+ */
+export function loadAssistanceConfig(): AssistanceConfig {
+  const openaiApiKey = getOptionalEnv('OPENAI_API_KEY')?.trim() || null;
+  const enabled = parseBool(getOptionalEnv('ASSISTANCE_ENABLED'), true);
+  const model = getOptionalEnv('OPENAI_MODEL')?.trim() || 'gpt-4.1-nano';
+
+  return {
+    enabled,
+    openaiApiKey,
+    model,
+    requestTimeoutMs: parsePositiveInt(
+      getOptionalEnv('ASSISTANCE_REQUEST_TIMEOUT_MS'),
+      20_000,
+      'ASSISTANCE_REQUEST_TIMEOUT_MS',
+    ),
+    maxOutputTokens: parsePositiveInt(
+      getOptionalEnv('ASSISTANCE_MAX_OUTPUT_TOKENS'),
+      400,
+      'ASSISTANCE_MAX_OUTPUT_TOKENS',
+    ),
+    maxContextSegments: parsePositiveInt(
+      getOptionalEnv('ASSISTANCE_MAX_CONTEXT_SEGMENTS'),
+      12,
+      'ASSISTANCE_MAX_CONTEXT_SEGMENTS',
+    ),
+    maxSegmentChars: parsePositiveInt(
+      getOptionalEnv('ASSISTANCE_MAX_SEGMENT_CHARS'),
+      1_500,
+      'ASSISTANCE_MAX_SEGMENT_CHARS',
+    ),
+    maxSuggestionChars: parsePositiveInt(
+      getOptionalEnv('ASSISTANCE_MAX_SUGGESTION_CHARS'),
+      2_000,
+      'ASSISTANCE_MAX_SUGGESTION_CHARS',
+    ),
+    autoDebounceMs: parsePositiveInt(
+      getOptionalEnv('ASSISTANCE_AUTO_DEBOUNCE_MS'),
+      700,
+      'ASSISTANCE_AUTO_DEBOUNCE_MS',
+    ),
+    autoCooldownMs: parsePositiveInt(
+      getOptionalEnv('ASSISTANCE_AUTO_COOLDOWN_MS'),
+      2_500,
+      'ASSISTANCE_AUTO_COOLDOWN_MS',
+    ),
+    maxGenerationsPerWindow: parsePositiveInt(
+      getOptionalEnv('ASSISTANCE_MAX_GENERATIONS_PER_WINDOW'),
+      20,
+      'ASSISTANCE_MAX_GENERATIONS_PER_WINDOW',
+    ),
+    generationWindowMs: parsePositiveInt(
+      getOptionalEnv('ASSISTANCE_GENERATION_WINDOW_MS'),
+      60_000,
+      'ASSISTANCE_GENERATION_WINDOW_MS',
+    ),
+    maxConcurrentPerStream: parsePositiveInt(
+      getOptionalEnv('ASSISTANCE_MAX_CONCURRENT_PER_STREAM'),
+      1,
+      'ASSISTANCE_MAX_CONCURRENT_PER_STREAM',
+    ),
+    maxGlobalConcurrent: parsePositiveInt(
+      getOptionalEnv('ASSISTANCE_MAX_GLOBAL_CONCURRENT'),
+      20,
+      'ASSISTANCE_MAX_GLOBAL_CONCURRENT',
+    ),
+  };
+}

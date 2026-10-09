@@ -10,6 +10,7 @@ function createMockApi(overrides?: {
   auth?: Partial<DesktopAPI['auth']>;
   realtime?: Partial<DesktopAPI['realtime']>;
   transcription?: Partial<DesktopAPI['transcription']>;
+  assistance?: Partial<DesktopAPI['assistance']>;
 }): DesktopAPI {
   const windowState = {
     isVisible: true,
@@ -73,6 +74,13 @@ function createMockApi(overrides?: {
       stop: vi.fn(async () => ({ ok: true })),
       onProtocolMessage: vi.fn(() => () => undefined),
       ...overrides?.transcription,
+    },
+    assistance: {
+      configure: vi.fn(async () => ({ ok: true })),
+      request: vi.fn(async () => ({ ok: true })),
+      copyText: vi.fn(async () => ({ ok: true })),
+      onProtocolMessage: vi.fn(() => () => undefined),
+      ...overrides?.assistance,
     },
   };
 }

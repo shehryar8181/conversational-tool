@@ -19,6 +19,9 @@ export const IpcInvokeChannels = {
   transcriptionStart: 'desktop:transcription:start',
   transcriptionSendAudioChunk: 'desktop:transcription:send-audio-chunk',
   transcriptionStop: 'desktop:transcription:stop',
+  assistanceConfigure: 'desktop:assistance:configure',
+  assistanceRequest: 'desktop:assistance:request',
+  assistanceCopyText: 'desktop:assistance:copy-text',
 } as const;
 
 export type IpcInvokeChannel = (typeof IpcInvokeChannels)[keyof typeof IpcInvokeChannels];

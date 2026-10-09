@@ -2,7 +2,7 @@ import './load-test-env.js';
 
 import type { FastifyInstance } from 'fastify';
 
-import type { LiveTranscriptionProvider } from '@project/ai';
+import type { ConversationAssistanceService, LiveTranscriptionProvider } from '@project/ai';
 import { FakeEmailSender, type AuthEmailSender, type AuthInstance } from '@project/auth';
 import { createDatabase, type DatabaseHandle } from '@project/db';
 
@@ -33,6 +33,7 @@ export interface BuildTestAppOptions {
   auth?: AuthInstance;
   authConfig?: Partial<ApiConfig['auth']>;
   transcriptionProviderFactory?: () => LiveTranscriptionProvider | null;
+  assistanceServiceFactory?: () => ConversationAssistanceService | null;
 }
 
 export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<TestAppBundle> {
@@ -86,6 +87,7 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
     emailSender,
     auth: options.auth,
     transcriptionProviderFactory: options.transcriptionProviderFactory,
+    assistanceServiceFactory: options.assistanceServiceFactory,
   });
 
   const ownsDatabase = !options.database;

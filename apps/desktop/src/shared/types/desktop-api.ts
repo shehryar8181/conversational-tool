@@ -7,11 +7,18 @@ import type {
   DesktopAuthSnapshot,
 } from './auth-types.js';
 import type {
+  AssistanceConfigureRequest,
+  AssistanceRequestRequest,
+} from './assistance-types.js';
+import type {
+  DesktopAssistanceProtocolMessage,
+  DesktopTranscriptionProtocolMessage,
+} from './desktop-events.js';
+import type {
   TranscriptionAudioChunkRequest,
   TranscriptionStartRequest,
   TranscriptionStopRequest,
 } from './transcription-types.js';
-import type { DesktopTranscriptionProtocolMessage } from './desktop-events.js';
 import type { WindowStateSnapshot } from './window-types.js';
 
 export type DesktopRuntimeEnvironment = 'development' | 'packaged';
@@ -55,12 +62,20 @@ export interface DesktopTranscriptionApi {
   onProtocolMessage(callback: (message: DesktopTranscriptionProtocolMessage) => void): () => void;
 }
 
+export interface DesktopAssistanceApi {
+  configure(request: AssistanceConfigureRequest): Promise<{ ok: boolean; message?: string }>;
+  request(request: AssistanceRequestRequest): Promise<{ ok: boolean; message?: string }>;
+  copyText(text: string): Promise<{ ok: boolean }>;
+  onProtocolMessage(callback: (message: DesktopAssistanceProtocolMessage) => void): () => void;
+}
+
 export interface DesktopAPI {
   getApplicationInfo(): Promise<ApplicationInfo>;
   windowControls: DesktopWindowControls;
   auth: DesktopAuthApi;
   realtime: DesktopRealtimeApi;
   transcription: DesktopTranscriptionApi;
+  assistance: DesktopAssistanceApi;
 }
 
 declare global {

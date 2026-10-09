@@ -150,7 +150,9 @@ Unit/architecture tests may not need infrastructure. Redis/queue integration tes
 | `DESKTOP_API_URL`          | desktop main | No (main)                                             |
 | `DESKTOP_WEB_URL`          | desktop main | No (main)                                             |
 | `DESKTOP_AUTH_ORIGIN`      | desktop main | No (main)                                             |
-| `OPENAI_API_KEY`           | api, worker  | No (root `.env`; required for live M14 transcription) |
+| `OPENAI_API_KEY`           | api, worker  | No (root `.env`; M14 transcription + M15 assistance)  |
+| `OPENAI_MODEL`             | api          | No (M15 Responses API text model; default gpt-4.1-nano) |
+| `ASSISTANCE_ENABLED`       | api          | No (M15 conversation assistance)                      |
 | `GEMINI_API_KEY`           | api, worker  | No                                                    |
 | `STRIPE_SECRET_KEY`        | api          | No                                                    |
 | `STRIPE_WEBHOOK_SECRET`    | api          | No                                                    |

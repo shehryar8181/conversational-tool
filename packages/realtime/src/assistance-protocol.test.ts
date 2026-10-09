@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  createAssistanceConfigureMessage,
+  createAssistanceErrorMessage,
+  createAssistanceRequestMessage,
+  createAssistanceSkippedMessage,
+  createAssistanceStatusMessage,
+  createAssistanceSuggestionMessage,
+  parseClientToServerMessage,
+  parseServerToClientMessage,
+  serializeRealtimeMessage,
+} from './serialize.js';
+
+const STREAM_ID = '11111111-1111-4111-8111-111111111111';
+const REQUEST_ID = '22222222-2222-4222-8222-222222222222';
+
+describe('assistance protocol', () => {
+  it('round-trips configure and request messages', () => {
+    const configure = createAssistanceConfigureMessage({
+      streamId: STREAM_ID,
+      automaticEnabled: true,
+      conversationMode: 'interview',
+      responseStyle: 'balanced',
+      outputLanguage: 'ur',
+      disclosureAcknowledged: true,
+    });
+    const request = createAssistanceRequestMessage({
+      streamId: STREAM_ID,
+      requestId: REQUEST_ID,
+    });
+    for (const message of [configure, request]) {
+      const parsed = parseClientToServerMessage(serializeRealtimeMessage(message));
+      expect(parsed.ok).toBe(true);
+    }
+  });
+
+  it('round-trips status, suggestion, skipped, and error messages', () => {
+    const messages = [
+      createAssistanceStatusMessage({
+        streamId: STREAM_ID,
+        requestId: REQUEST_ID,
+        phase: 'generating',
+      }),
+      createAssistanceSuggestionMessage({
+        streamId: STREAM_ID,
+        requestId: REQUEST_ID,
+        suggestionId: '33333333-3333-4333-8333-333333333333',
+        sourceSegmentIds: ['seg-1'],
+        suggestedReply: 'I can take that next.',
+        responseLanguage: 'en',
+        triggerType: 'request',
+        requiresPersonalization: false,
+        automatic: false,
+      }),
+      createAssistanceSkippedMessage({
+        streamId: STREAM_ID,
+        requestId: REQUEST_ID,
+        triggerType: 'none',
+        automatic: true,
+      }),
+      createAssistanceErrorMessage('ASSISTANCE_INSUFFICIENT_CONTEXT', {
+        streamId: STREAM_ID,
+        requestId: REQUEST_ID,
+      }),
+    ];
+    for (const message of messages) {
+      const parsed = parseServerToClientMessage(serializeRealtimeMessage(message));
+      expect(parsed.ok).toBe(true);
+    }
+  });
+
+  it('rejects unknown conversation modes', () => {
+    const raw = serializeRealtimeMessage(
+      createAssistanceConfigureMessage({
+        streamId: STREAM_ID,
+        automaticEnabled: false,
+        conversationMode: 'general',
+        responseStyle: 'concise',
+        outputLanguage: 'same',
+        disclosureAcknowledged: false,
+      }),
+    );
+    const tampered = raw.replace('"general"', '"espionage"');
+    const parsed = parseClientToServerMessage(tampered);
+    expect(parsed.ok).toBe(false);
+  });
+});

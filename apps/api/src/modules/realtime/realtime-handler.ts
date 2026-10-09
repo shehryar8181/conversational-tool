@@ -1,8 +1,8 @@
 import type { WebSocket } from 'ws';
 
-import type { LiveTranscriptionProvider } from '@project/ai';
+import type { ConversationAssistanceService, LiveTranscriptionProvider } from '@project/ai';
 import { getAuthSession, isAuthSessionActive, type AuthInstance } from '@project/auth';
-import type { RealtimeConfig, TranscriptionConfig } from '@project/config';
+import type { AssistanceConfig, RealtimeConfig, TranscriptionConfig } from '@project/config';
 import type { AppDatabase } from '@project/db';
 import {
   REALTIME_CLOSE_CODES,
@@ -16,6 +16,15 @@ import {
 } from '@project/realtime';
 import type { Logger } from '@project/telemetry';
 
+import type { AssistanceContextRegistry } from './assistance-context.js';
+import {
+  cleanupConnectionAssistance,
+  cleanupStreamAssistance,
+  handleAssistanceConfigure,
+  handleAssistanceRequest,
+  onAssistanceTranscriptFinal,
+  type AssistanceHandlerDeps,
+} from './assistance-handler.js';
 import {
   RealtimeConnectionRegistry,
   type RegisteredRealtimeConnection,
@@ -35,11 +44,14 @@ export interface RealtimeHandlerDeps {
   readonly db: AppDatabase;
   readonly config: RealtimeConfig;
   readonly transcription: TranscriptionConfig;
+  readonly assistance: AssistanceConfig;
   readonly trustedOrigins: readonly string[];
   readonly logger: Logger;
   readonly registry: RealtimeConnectionRegistry;
   readonly streams: TranscriptionStreamRegistry;
+  readonly assistanceContexts: AssistanceContextRegistry;
   readonly transcriptionProviderFactory?: () => LiveTranscriptionProvider | null;
+  readonly assistanceServiceFactory: () => ConversationAssistanceService | null;
 }
 
 function safeClose(socket: WebSocket, code: number, reason: string): void {
@@ -88,13 +100,38 @@ export async function acceptRealtimeConnection(
   headers: Record<string, string | string[] | undefined>,
   deps: RealtimeHandlerDeps,
 ): Promise<void> {
-  const { auth, db, config, trustedOrigins, logger, registry, streams, transcription } = deps;
+  const {
+    auth,
+    db,
+    config,
+    trustedOrigins,
+    logger,
+    registry,
+    streams,
+    transcription,
+    assistance,
+    assistanceContexts,
+  } = deps;
+
+  const assistanceDeps: AssistanceHandlerDeps = {
+    config: assistance,
+    logger,
+    streams,
+    assistance: assistanceContexts,
+    assistanceServiceFactory: deps.assistanceServiceFactory,
+  };
 
   const transcriptionDeps: TranscriptionHandlerDeps = {
     config: transcription,
     logger,
     streams,
     providerFactory: deps.transcriptionProviderFactory,
+    onFinalTranscript: (socket, connection, final) => {
+      onAssistanceTranscriptFinal(socket, connection, final, assistanceDeps);
+    },
+    onStreamStopped: (streamId) => {
+      cleanupStreamAssistance(streamId, assistanceDeps);
+    },
   };
 
   if (!isTrustedRealtimeOrigin(headers.origin, trustedOrigins)) {
@@ -139,6 +176,7 @@ export async function acceptRealtimeConnection(
     if (!registry.cleanup(entry.connectionId)) {
       return;
     }
+    cleanupConnectionAssistance(entry.connectionId, assistanceDeps);
     void cleanupConnectionTranscription(
       entry.connectionId,
       transcriptionDeps,
@@ -301,6 +339,16 @@ export async function acceptRealtimeConnection(
 
     if (parsed.message.type === 'transcription.stop') {
       void handleTranscriptionStop(socket, entry, parsed.message, transcriptionDeps);
+      return;
+    }
+
+    if (parsed.message.type === 'assistance.configure') {
+      handleAssistanceConfigure(socket, entry, parsed.message, assistanceDeps);
+      return;
+    }
+
+    if (parsed.message.type === 'assistance.request') {
+      handleAssistanceRequest(socket, entry, parsed.message, assistanceDeps);
     }
   });
 

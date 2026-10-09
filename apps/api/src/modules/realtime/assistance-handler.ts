@@ -1,0 +1,410 @@
+import { randomUUID } from 'node:crypto';
+
+import type { ConversationAssistanceService } from '@project/ai';
+import { isAssistanceServiceError } from '@project/ai';
+import type { AssistanceConfig } from '@project/config';
+import {
+  createAssistanceErrorMessage,
+  createAssistanceSkippedMessage,
+  createAssistanceStatusMessage,
+  createAssistanceSuggestionMessage,
+  serializeRealtimeMessage,
+  type AssistanceConfigureMessage,
+  type AssistanceErrorCode,
+  type AssistanceRequestMessage,
+} from '@project/realtime';
+import type { Logger } from '@project/telemetry';
+import type { WebSocket } from 'ws';
+
+import type { AssistanceContextRegistry } from './assistance-context.js';
+import type { RegisteredRealtimeConnection } from './connection-registry.js';
+import type { TranscriptionStreamRegistry } from './transcription-stream-registry.js';
+
+export interface AssistanceHandlerDeps {
+  readonly config: AssistanceConfig;
+  readonly logger: Logger;
+  readonly streams: TranscriptionStreamRegistry;
+  readonly assistance: AssistanceContextRegistry;
+  readonly assistanceServiceFactory: () => ConversationAssistanceService | null;
+}
+
+function send(socket: WebSocket, message: Parameters<typeof serializeRealtimeMessage>[0]): void {
+  if (socket.readyState !== socket.OPEN) {
+    return;
+  }
+  socket.send(serializeRealtimeMessage(message));
+}
+
+export function handleAssistanceConfigure(
+  socket: WebSocket,
+  connection: RegisteredRealtimeConnection,
+  message: AssistanceConfigureMessage,
+  deps: AssistanceHandlerDeps,
+): void {
+  const { streams, assistance, logger } = deps;
+  const stream = streams.get(message.payload.streamId);
+  if (!stream || stream.connectionId !== connection.connectionId) {
+    send(
+      socket,
+      createAssistanceErrorMessage('ASSISTANCE_STREAM_NOT_FOUND', {
+        streamId: message.payload.streamId,
+      }),
+    );
+    return;
+  }
+
+  assistance.ensure(stream.streamId, connection.connectionId, connection.userId);
+  const updated = assistance.applyConfigure(stream.streamId, message.payload);
+  if (!updated) {
+    send(
+      socket,
+      createAssistanceErrorMessage('ASSISTANCE_INVALID_SETTINGS', {
+        streamId: message.payload.streamId,
+      }),
+    );
+    return;
+  }
+
+  logger.info('assistance-configured', {
+    connectionId: connection.connectionId,
+    streamId: stream.streamId,
+    automaticEnabled: updated.settings.automaticEnabled,
+    conversationMode: updated.settings.conversationMode,
+    responseStyle: updated.settings.responseStyle,
+  });
+
+  send(
+    socket,
+    createAssistanceStatusMessage({
+      streamId: stream.streamId,
+      phase: 'idle',
+    }),
+  );
+}
+
+export function handleAssistanceRequest(
+  socket: WebSocket,
+  connection: RegisteredRealtimeConnection,
+  message: AssistanceRequestMessage,
+  deps: AssistanceHandlerDeps,
+): void {
+  void runAssistanceGeneration({
+    socket,
+    connection,
+    streamId: message.payload.streamId,
+    requestId: message.payload.requestId,
+    automatic: false,
+    deps,
+  });
+}
+
+export function onAssistanceTranscriptFinal(
+  socket: WebSocket,
+  connection: RegisteredRealtimeConnection,
+  input: {
+    streamId: string;
+    segmentId: string;
+    text: string;
+    language?: string;
+  },
+  deps: AssistanceHandlerDeps,
+): void {
+  const { assistance, config, logger } = deps;
+  const stream = deps.streams.get(input.streamId);
+  if (!stream || stream.connectionId !== connection.connectionId) {
+    return;
+  }
+
+  const ctx = assistance.ensure(stream.streamId, connection.connectionId, connection.userId);
+  assistance.appendFinalSegment(stream.streamId, {
+    segmentId: input.segmentId,
+    text: input.text,
+    language: input.language,
+    finalizedAtMs: Date.now(),
+  });
+
+  if (!ctx.settings.automaticEnabled || !ctx.settings.disclosureAcknowledged) {
+    return;
+  }
+  if (ctx.evaluatedSegmentIds.has(input.segmentId)) {
+    return;
+  }
+
+  ctx.pendingAutoSegmentId = input.segmentId;
+  if (ctx.debounceTimer) {
+    clearTimeout(ctx.debounceTimer);
+  }
+  ctx.debounceTimer = setTimeout(() => {
+    ctx.debounceTimer = null;
+    const segmentId = ctx.pendingAutoSegmentId;
+    ctx.pendingAutoSegmentId = null;
+    if (!segmentId || ctx.evaluatedSegmentIds.has(segmentId)) {
+      return;
+    }
+    if (Date.now() - ctx.lastAutoCompletedAtMs < config.autoCooldownMs) {
+      logger.info('assistance-auto-cooldown', {
+        connectionId: connection.connectionId,
+        streamId: input.streamId,
+      });
+      return;
+    }
+    void runAssistanceGeneration({
+      socket,
+      connection,
+      streamId: input.streamId,
+      requestId: randomUUID(),
+      automatic: true,
+      focusSegmentId: segmentId,
+      deps,
+    });
+  }, config.autoDebounceMs);
+}
+
+export function cleanupConnectionAssistance(
+  connectionId: string,
+  deps: Pick<AssistanceHandlerDeps, 'assistance' | 'logger'>,
+): void {
+  deps.assistance.clearByConnection(connectionId);
+  deps.logger.info('assistance-connection-cleanup', { connectionId });
+}
+
+export function cleanupStreamAssistance(
+  streamId: string,
+  deps: Pick<AssistanceHandlerDeps, 'assistance' | 'logger'>,
+): void {
+  deps.assistance.clear(streamId);
+  deps.logger.info('assistance-stream-cleanup', { streamId });
+}
+
+async function runAssistanceGeneration(options: {
+  socket: WebSocket;
+  connection: RegisteredRealtimeConnection;
+  streamId: string;
+  requestId: string;
+  automatic: boolean;
+  focusSegmentId?: string;
+  deps: AssistanceHandlerDeps;
+}): Promise<void> {
+  const { socket, connection, streamId, requestId, automatic, focusSegmentId, deps } = options;
+  const { config, assistance, streams, logger, assistanceServiceFactory } = deps;
+
+  const stream = streams.get(streamId);
+  if (!stream || stream.connectionId !== connection.connectionId) {
+    send(
+      socket,
+      createAssistanceErrorMessage('ASSISTANCE_STREAM_NOT_FOUND', {
+        streamId,
+        requestId,
+      }),
+    );
+    return;
+  }
+
+  if (!config.enabled) {
+    send(
+      socket,
+      createAssistanceErrorMessage('ASSISTANCE_NOT_CONFIGURED', {
+        streamId,
+        requestId,
+      }),
+    );
+    return;
+  }
+
+  const service = assistanceServiceFactory();
+  if (!service) {
+    send(
+      socket,
+      createAssistanceErrorMessage('ASSISTANCE_NOT_CONFIGURED', {
+        streamId,
+        requestId,
+        message: 'Assistance is not configured on the server. Set OPENAI_API_KEY and OPENAI_MODEL.',
+      }),
+    );
+    return;
+  }
+
+  const ctx = assistance.ensure(streamId, connection.connectionId, connection.userId);
+  if (ctx.segments.length === 0) {
+    send(
+      socket,
+      createAssistanceErrorMessage('ASSISTANCE_INSUFFICIENT_CONTEXT', {
+        streamId,
+        requestId,
+      }),
+    );
+    return;
+  }
+
+  const controller = assistance.beginGeneration(streamId, requestId);
+  if (!controller) {
+    const code: AssistanceErrorCode =
+      ctx.activeRequestId !== null ? 'ASSISTANCE_CONCURRENCY_LIMIT' : 'ASSISTANCE_RATE_LIMITED';
+    send(
+      socket,
+      createAssistanceErrorMessage(code, {
+        streamId,
+        requestId,
+      }),
+    );
+    return;
+  }
+
+  const generationSeq = ctx.generationSeq;
+  send(
+    socket,
+    createAssistanceStatusMessage({
+      streamId,
+      requestId,
+      phase: automatic ? 'evaluating' : 'generating',
+    }),
+  );
+
+  logger.info(automatic ? 'assistance-auto-started' : 'assistance-manual-started', {
+    connectionId: connection.connectionId,
+    streamId,
+    requestId,
+    segmentCount: ctx.segments.length,
+  });
+
+  const started = Date.now();
+  try {
+    if (!automatic) {
+      send(
+        socket,
+        createAssistanceStatusMessage({
+          streamId,
+          requestId,
+          phase: 'generating',
+        }),
+      );
+    }
+
+    const result = await service.generate({
+      requestId,
+      automatic,
+      conversationMode: ctx.settings.conversationMode,
+      responseStyle: ctx.settings.responseStyle,
+      outputLanguage: ctx.settings.outputLanguage,
+      segments: [...ctx.segments],
+      abortSignal: controller.signal,
+    });
+
+    if (ctx.generationSeq !== generationSeq || streams.get(streamId)?.cleanedUp) {
+      logger.info('assistance-stale-discarded', {
+        connectionId: connection.connectionId,
+        streamId,
+        requestId,
+      });
+      return;
+    }
+
+    if (focusSegmentId) {
+      ctx.evaluatedSegmentIds.add(focusSegmentId);
+    }
+
+    const durationMs = Date.now() - started;
+    if (!result.shouldSuggest) {
+      ctx.lastAutoCompletedAtMs = Date.now();
+      logger.info('assistance-skipped', {
+        connectionId: connection.connectionId,
+        streamId,
+        requestId,
+        automatic,
+        durationMs,
+      });
+      send(
+        socket,
+        createAssistanceSkippedMessage({
+          streamId,
+          requestId,
+          triggerType: 'none',
+          automatic,
+        }),
+      );
+      send(
+        socket,
+        createAssistanceStatusMessage({
+          streamId,
+          requestId,
+          phase: 'skipped',
+        }),
+      );
+      return;
+    }
+
+    const suggestionId = randomUUID();
+    const sourceSegmentIds = ctx.segments.map((segment) => segment.segmentId).slice(-8);
+    logger.info('assistance-suggestion-completed', {
+      connectionId: connection.connectionId,
+      streamId,
+      requestId,
+      suggestionId,
+      automatic,
+      triggerType: result.triggerType,
+      requiresPersonalization: result.requiresPersonalization,
+      replyLength: result.suggestedReply.length,
+      durationMs,
+    });
+
+    ctx.lastAutoCompletedAtMs = Date.now();
+    send(
+      socket,
+      createAssistanceSuggestionMessage({
+        streamId,
+        requestId,
+        suggestionId,
+        sourceSegmentIds,
+        suggestedReply: result.suggestedReply.slice(0, config.maxSuggestionChars),
+        responseLanguage: result.responseLanguage,
+        triggerType: result.triggerType,
+        requiresPersonalization: result.requiresPersonalization,
+        automatic,
+      }),
+    );
+    send(
+      socket,
+      createAssistanceStatusMessage({
+        streamId,
+        requestId,
+        phase: 'completed',
+      }),
+    );
+  } catch (error) {
+    if (controller.signal.aborted || streams.get(streamId)?.cleanedUp) {
+      logger.info('assistance-cancelled', {
+        connectionId: connection.connectionId,
+        streamId,
+        requestId,
+      });
+      return;
+    }
+    const code: AssistanceErrorCode = isAssistanceServiceError(error)
+      ? error.code
+      : 'ASSISTANCE_INTERNAL_ERROR';
+    logger.warn('assistance-generation-failed', {
+      connectionId: connection.connectionId,
+      streamId,
+      requestId,
+      code,
+      durationMs: Date.now() - started,
+    });
+    send(
+      socket,
+      createAssistanceErrorMessage(code, {
+        streamId,
+        requestId,
+      }),
+    );
+    send(
+      socket,
+      createAssistanceStatusMessage({
+        streamId,
+        requestId,
+        phase: 'error',
+      }),
+    );
+  } finally {
+    assistance.endGeneration(streamId, requestId);
+  }
+}

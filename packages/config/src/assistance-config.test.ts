@@ -1,0 +1,35 @@
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { loadAssistanceConfig } from './assistance-config.js';
+
+const KEYS = [
+  'ASSISTANCE_ENABLED',
+  'OPENAI_API_KEY',
+  'OPENAI_MODEL',
+  'ASSISTANCE_REQUEST_TIMEOUT_MS',
+  'ASSISTANCE_MAX_OUTPUT_TOKENS',
+] as const;
+
+describe('loadAssistanceConfig', () => {
+  afterEach(() => {
+    for (const key of KEYS) {
+      delete process.env[key];
+    }
+  });
+
+  it('defaults to gpt-4.1-nano and enabled without requiring a key', () => {
+    const config = loadAssistanceConfig();
+    expect(config.enabled).toBe(true);
+    expect(config.model).toBe('gpt-4.1-nano');
+    expect(config.openaiApiKey).toBeNull();
+    expect(config.maxConcurrentPerStream).toBe(1);
+  });
+
+  it('reads OPENAI_MODEL separately from transcription defaults', () => {
+    process.env.OPENAI_API_KEY = 'test-key';
+    process.env.OPENAI_MODEL = 'gpt-4.1-mini';
+    const config = loadAssistanceConfig();
+    expect(config.openaiApiKey).toBe('test-key');
+    expect(config.model).toBe('gpt-4.1-mini');
+  });
+});

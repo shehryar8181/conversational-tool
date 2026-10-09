@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron';
 
 import { createAuthHandlers, type AuthHandlerContext } from '../auth/auth-handlers.js';
+import { createAssistanceHandlers } from '../realtime/assistance-handlers.js';
 import { createRealtimeHandlers } from '../realtime/realtime-handlers.js';
 import { createTranscriptionHandlers } from '../realtime/transcription-handlers.js';
 import { mainLogger } from '../lib/logger.js';
@@ -21,6 +22,7 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
   const authHandlers = createAuthHandlers(context);
   const realtimeHandlers = createRealtimeHandlers(context);
   const transcriptionHandlers = createTranscriptionHandlers(context);
+  const assistanceHandlers = createAssistanceHandlers(context);
 
   ipcMain.handle(IpcInvokeChannels.applicationGetInfo, wrap(windowHandlers.getApplicationInfo));
   ipcMain.handle(IpcInvokeChannels.windowMinimize, wrap(windowHandlers.minimize));
@@ -44,6 +46,9 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
     wrap(transcriptionHandlers.sendAudioChunk),
   );
   ipcMain.handle(IpcInvokeChannels.transcriptionStop, wrap(transcriptionHandlers.stop));
+  ipcMain.handle(IpcInvokeChannels.assistanceConfigure, wrap(assistanceHandlers.configure));
+  ipcMain.handle(IpcInvokeChannels.assistanceRequest, wrap(assistanceHandlers.request));
+  ipcMain.handle(IpcInvokeChannels.assistanceCopyText, wrap(assistanceHandlers.copyText));
 
   registered = true;
   mainLogger.info('Registered desktop IPC handlers');

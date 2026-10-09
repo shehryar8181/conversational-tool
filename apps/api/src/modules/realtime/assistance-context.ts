@@ -1,0 +1,203 @@
+import type { AssistanceTranscriptSegment } from '@project/ai';
+import type { AssistanceConfig } from '@project/config';
+import type {
+  AssistanceConfigurePayload,
+  AssistanceConversationMode,
+  AssistanceResponseStyle,
+} from '@project/realtime';
+
+export interface AssistanceStreamSettings {
+  automaticEnabled: boolean;
+  disclosureAcknowledged: boolean;
+  conversationMode: AssistanceConversationMode;
+  responseStyle: AssistanceResponseStyle;
+  outputLanguage: string;
+}
+
+export interface AssistanceStreamContext {
+  readonly streamId: string;
+  readonly connectionId: string;
+  readonly userId: string;
+  settings: AssistanceStreamSettings;
+  readonly segments: AssistanceTranscriptSegment[];
+  evaluatedSegmentIds: Set<string>;
+  activeRequestId: string | null;
+  activeAbort: AbortController | null;
+  lastAutoCompletedAtMs: number;
+  generationTimestamps: number[];
+  debounceTimer: NodeJS.Timeout | null;
+  pendingAutoSegmentId: string | null;
+  generationSeq: number;
+}
+
+const DEFAULT_SETTINGS: AssistanceStreamSettings = {
+  automaticEnabled: false,
+  disclosureAcknowledged: false,
+  conversationMode: 'general',
+  responseStyle: 'concise',
+  outputLanguage: 'same',
+};
+
+export class AssistanceContextRegistry {
+  private readonly byStream = new Map<string, AssistanceStreamContext>();
+  private globalActive = 0;
+
+  constructor(private readonly config: AssistanceConfig) {}
+
+  ensure(streamId: string, connectionId: string, userId: string): AssistanceStreamContext {
+    const existing = this.byStream.get(streamId);
+    if (existing) {
+      return existing;
+    }
+    const created: AssistanceStreamContext = {
+      streamId,
+      connectionId,
+      userId,
+      settings: { ...DEFAULT_SETTINGS },
+      segments: [],
+      evaluatedSegmentIds: new Set(),
+      activeRequestId: null,
+      activeAbort: null,
+      lastAutoCompletedAtMs: 0,
+      generationTimestamps: [],
+      debounceTimer: null,
+      pendingAutoSegmentId: null,
+      generationSeq: 0,
+    };
+    this.byStream.set(streamId, created);
+    return created;
+  }
+
+  get(streamId: string): AssistanceStreamContext | undefined {
+    return this.byStream.get(streamId);
+  }
+
+  getByConnection(connectionId: string): AssistanceStreamContext | undefined {
+    for (const entry of this.byStream.values()) {
+      if (entry.connectionId === connectionId) {
+        return entry;
+      }
+    }
+    return undefined;
+  }
+
+  applyConfigure(
+    streamId: string,
+    payload: AssistanceConfigurePayload,
+  ): AssistanceStreamContext | null {
+    const entry = this.byStream.get(streamId);
+    if (!entry) {
+      return null;
+    }
+    if (payload.automaticEnabled && !payload.disclosureAcknowledged) {
+      return null;
+    }
+    entry.settings = {
+      automaticEnabled: payload.automaticEnabled,
+      disclosureAcknowledged: payload.disclosureAcknowledged,
+      conversationMode: payload.conversationMode,
+      responseStyle: payload.responseStyle,
+      outputLanguage: payload.outputLanguage,
+    };
+    return entry;
+  }
+
+  appendFinalSegment(
+    streamId: string,
+    segment: AssistanceTranscriptSegment,
+  ): AssistanceStreamContext | null {
+    const entry = this.byStream.get(streamId);
+    if (!entry) {
+      return null;
+    }
+    const text = segment.text.trim().slice(0, this.config.maxSegmentChars);
+    if (!text) {
+      return entry;
+    }
+    const existingIndex = entry.segments.findIndex((item) => item.segmentId === segment.segmentId);
+    const next: AssistanceTranscriptSegment = {
+      segmentId: segment.segmentId,
+      text,
+      language: segment.language,
+      finalizedAtMs: segment.finalizedAtMs,
+    };
+    if (existingIndex >= 0) {
+      entry.segments[existingIndex] = next;
+    } else {
+      entry.segments.push(next);
+    }
+    entry.segments.sort((a, b) => a.finalizedAtMs - b.finalizedAtMs);
+    while (entry.segments.length > this.config.maxContextSegments) {
+      entry.segments.shift();
+    }
+    return entry;
+  }
+
+  beginGeneration(streamId: string, requestId: string): AbortController | null {
+    const entry = this.byStream.get(streamId);
+    if (!entry) {
+      return null;
+    }
+    if (entry.activeRequestId) {
+      return null;
+    }
+    if (this.globalActive >= this.config.maxGlobalConcurrent) {
+      return null;
+    }
+    const now = Date.now();
+    entry.generationTimestamps = entry.generationTimestamps.filter(
+      (ts) => now - ts < this.config.generationWindowMs,
+    );
+    if (entry.generationTimestamps.length >= this.config.maxGenerationsPerWindow) {
+      return null;
+    }
+    const controller = new AbortController();
+    entry.activeRequestId = requestId;
+    entry.activeAbort = controller;
+    entry.generationTimestamps.push(now);
+    entry.generationSeq += 1;
+    this.globalActive += 1;
+    return controller;
+  }
+
+  endGeneration(streamId: string, requestId: string): void {
+    const entry = this.byStream.get(streamId);
+    if (!entry || entry.activeRequestId !== requestId) {
+      return;
+    }
+    entry.activeRequestId = null;
+    entry.activeAbort = null;
+    this.globalActive = Math.max(0, this.globalActive - 1);
+  }
+
+  cancelActive(streamId: string): void {
+    const entry = this.byStream.get(streamId);
+    if (!entry) {
+      return;
+    }
+    if (entry.debounceTimer) {
+      clearTimeout(entry.debounceTimer);
+      entry.debounceTimer = null;
+    }
+    entry.pendingAutoSegmentId = null;
+    if (entry.activeAbort) {
+      entry.activeAbort.abort();
+    }
+    if (entry.activeRequestId) {
+      this.endGeneration(streamId, entry.activeRequestId);
+    }
+  }
+
+  clear(streamId: string): void {
+    this.cancelActive(streamId);
+    this.byStream.delete(streamId);
+  }
+
+  clearByConnection(connectionId: string): void {
+    for (const entry of [...this.byStream.values()]) {
+      if (entry.connectionId === connectionId) {
+        this.clear(entry.streamId);
+      }
+    }
+  }
+}

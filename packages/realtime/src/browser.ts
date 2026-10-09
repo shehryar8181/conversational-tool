@@ -46,3 +46,21 @@ export {
   safeTranscriptionErrorMessage,
   type TranscriptionErrorCode,
 } from './transcription-error-codes.js';
+
+export {
+  ASSISTANCE_CONVERSATION_MODES,
+  ASSISTANCE_LANGUAGE_PRESETS,
+  ASSISTANCE_RESPONSE_STYLES,
+  ASSISTANCE_STATUS_PHASES,
+  ASSISTANCE_TRIGGER_TYPES,
+  type AssistanceConversationMode,
+  type AssistanceResponseStyle,
+  type AssistanceStatusPhase,
+  type AssistanceTriggerType,
+} from './assistance-constants.js';
+
+export {
+  ASSISTANCE_ERROR_CODES,
+  safeAssistanceErrorMessage,
+  type AssistanceErrorCode,
+} from './assistance-error-codes.js';

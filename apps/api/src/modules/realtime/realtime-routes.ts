@@ -1,16 +1,46 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import websocket from '@fastify/websocket';
 
+import { createOpenAiAssistanceService, type ConversationAssistanceService } from '@project/ai';
 import { REALTIME_PATH } from '@project/realtime';
 
+import { AssistanceContextRegistry } from './assistance-context.js';
 import { RealtimeConnectionRegistry } from './connection-registry.js';
 import { acceptRealtimeConnection, shutdownRealtimeConnections } from './realtime-handler.js';
 import { TranscriptionStreamRegistry } from './transcription-stream-registry.js';
 
+function defaultAssistanceFactory(
+  enabled: boolean,
+  apiKey: string | null,
+  model: string,
+  requestTimeoutMs: number,
+  maxOutputTokens: number,
+): () => ConversationAssistanceService | null {
+  return () => {
+    if (!enabled || !apiKey) {
+      return null;
+    }
+    return createOpenAiAssistanceService({
+      apiKey,
+      model,
+      requestTimeoutMs,
+      maxOutputTokens,
+    });
+  };
+}
+
 export async function registerRealtimeRoutes(app: FastifyInstance): Promise<void> {
-  const { config, logger, database, auth, transcriptionProviderFactory } = app.appContext;
+  const {
+    config,
+    logger,
+    database,
+    auth,
+    transcriptionProviderFactory,
+    assistanceServiceFactory,
+  } = app.appContext;
   const registry = new RealtimeConnectionRegistry(config.realtime);
   const streams = new TranscriptionStreamRegistry(config.transcription);
+  const assistance = new AssistanceContextRegistry(config.assistance);
 
   await app.register(websocket, {
     options: {
@@ -32,11 +62,22 @@ export async function registerRealtimeRoutes(app: FastifyInstance): Promise<void
         db: database.db,
         config: config.realtime,
         transcription: config.transcription,
+        assistance: config.assistance,
         trustedOrigins: config.auth.trustedOrigins,
         logger,
         registry,
         streams,
+        assistanceContexts: assistance,
         transcriptionProviderFactory,
+        assistanceServiceFactory:
+          assistanceServiceFactory ??
+          defaultAssistanceFactory(
+            config.assistance.enabled,
+            config.assistance.openaiApiKey,
+            config.assistance.model,
+            config.assistance.requestTimeoutMs,
+            config.assistance.maxOutputTokens,
+          ),
       });
     },
   );

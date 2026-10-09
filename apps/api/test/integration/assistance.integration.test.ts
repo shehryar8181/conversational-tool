@@ -1,0 +1,310 @@
+import { randomUUID } from 'node:crypto';
+
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import WebSocket from 'ws';
+
+import { FakeConversationAssistanceService, FakeLiveTranscriptionProvider } from '@project/ai';
+import { AUTH_BASE_PATH, FakeEmailSender } from '@project/auth';
+import { ensureMigratedTestDatabase, truncateAllTables, type DatabaseHandle } from '@project/db';
+import {
+  TRANSCRIPTION_AUDIO_ENCODING,
+  TRANSCRIPTION_CHANNEL_COUNT,
+  TRANSCRIPTION_SAMPLE_RATE_HZ,
+  createAssistanceConfigureMessage,
+  createAssistanceRequestMessage,
+  createAudioChunkMessage,
+  createTranscriptionStartMessage,
+  parseServerToClientMessage,
+  serializeRealtimeMessage,
+} from '@project/realtime';
+
+import {
+  buildTestApp,
+  stubQueue,
+  stubRedis,
+  type TestAppBundle,
+} from '../helpers/build-test-app.js';
+
+const PASSWORD = 'FAKE_PASSWORD_ok12';
+
+function cookieHeader(setCookie: string | string[] | undefined): string {
+  const values = Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : [];
+  return values.map((entry) => entry.split(';')[0]).join('; ');
+}
+
+function waitForOpen(socket: WebSocket): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('WebSocket open timeout')), 10_000);
+    socket.once('open', () => {
+      clearTimeout(timer);
+      resolve();
+    });
+    socket.once('error', (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+  });
+}
+
+async function waitForType(
+  socket: WebSocket,
+  type: string,
+  timeoutMs = 10_000,
+): Promise<ReturnType<typeof parseServerToClientMessage>> {
+  return await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`Timeout waiting for ${type}`)), timeoutMs);
+    const onMessage = (data: WebSocket.RawData) => {
+      const text = typeof data === 'string' ? data : data.toString('utf8');
+      const parsed = parseServerToClientMessage(text);
+      if (parsed.ok && parsed.message.type === type) {
+        clearTimeout(timer);
+        socket.off('message', onMessage);
+        resolve(parsed);
+      }
+    };
+    socket.on('message', onMessage);
+  });
+}
+
+describe('Realtime assistance (M15)', () => {
+  let database: DatabaseHandle;
+  let bundle: TestAppBundle | undefined;
+  let emailSender: FakeEmailSender;
+  let unique = 0;
+  let port = 0;
+  let transcriptionProvider: FakeLiveTranscriptionProvider;
+  let assistanceService: FakeConversationAssistanceService;
+
+  beforeAll(async () => {
+    const migrated = await ensureMigratedTestDatabase();
+    database = migrated.handle;
+  }, 120_000);
+
+  beforeEach(async () => {
+    if (bundle) {
+      await bundle.close();
+      bundle = undefined;
+    }
+    await truncateAllTables(database);
+    emailSender = new FakeEmailSender();
+    transcriptionProvider = new FakeLiveTranscriptionProvider();
+    assistanceService = new FakeConversationAssistanceService();
+    unique += 1;
+    bundle = await buildTestApp({
+      database,
+      redisService: stubRedis(),
+      queueService: stubQueue(),
+      connectInfrastructure: false,
+      emailSender,
+      authConfig: {
+        emailDeliveryEnabled: true,
+        requireEmailVerification: false,
+        rateLimitEnabled: false,
+        trustedOrigins: ['http://localhost:3000', 'http://localhost:5173'],
+      },
+      transcriptionProviderFactory: () => transcriptionProvider,
+      assistanceServiceFactory: () => assistanceService,
+      config: {
+        transcription: {
+          enabled: true,
+          provider: 'openai-realtime',
+          openaiApiKey: 'test-key',
+          openaiRealtimeUrl: 'wss://example.test/v1/realtime?intent=transcription',
+          model: 'gpt-4o-mini-transcribe',
+          maxStreamsPerUser: 1,
+          maxGlobalStreams: 10,
+          maxStreamDurationMs: 60_000,
+          maxAudioBytesPerStream: 1_000_000,
+          maxChunksPerWindow: 120,
+          chunkRateWindowMs: 10_000,
+          providerConnectTimeoutMs: 5_000,
+          providerShutdownTimeoutMs: 1_000,
+          maxPendingProviderBytes: 64_000,
+          commitSilenceMs: 700,
+        },
+        assistance: {
+          enabled: true,
+          openaiApiKey: 'test-key',
+          model: 'gpt-4.1-nano',
+          requestTimeoutMs: 5_000,
+          maxOutputTokens: 200,
+          maxContextSegments: 12,
+          maxSegmentChars: 1_500,
+          maxSuggestionChars: 2_000,
+          autoDebounceMs: 20,
+          autoCooldownMs: 10,
+          maxGenerationsPerWindow: 20,
+          generationWindowMs: 60_000,
+          maxConcurrentPerStream: 1,
+          maxGlobalConcurrent: 10,
+        },
+      },
+    });
+
+    await bundle.app.listen({ host: '127.0.0.1', port: 0 });
+    const address = bundle.app.server.address();
+    if (!address || typeof address === 'string') {
+      throw new Error('Expected TCP address');
+    }
+    port = address.port;
+  }, 60_000);
+
+  afterAll(async () => {
+    if (bundle) {
+      await bundle.close();
+    }
+    await database.close().catch(() => undefined);
+  });
+
+  async function signIn(): Promise<string> {
+    const email = `m15-${unique}@example.com`;
+    const signUp = await bundle!.app.inject({
+      method: 'POST',
+      url: `${AUTH_BASE_PATH}/sign-up/email`,
+      headers: { origin: 'http://localhost:5173' },
+      payload: { email, password: PASSWORD, name: 'M15 User' },
+    });
+    expect(signUp.statusCode).toBeLessThan(400);
+    return cookieHeader(signUp.headers['set-cookie']);
+  }
+
+  async function openAuthedSocket(): Promise<WebSocket> {
+    const cookie = await signIn();
+    const socket = new WebSocket(`ws://127.0.0.1:${port}/api/v1/realtime`, {
+      headers: {
+        Origin: 'http://localhost:5173',
+        Cookie: cookie,
+      },
+    });
+    await waitForOpen(socket);
+    await waitForType(socket, 'connection.ready');
+    return socket;
+  }
+
+  async function startWithFinal(socket: WebSocket): Promise<string> {
+    const streamId = randomUUID();
+    socket.send(
+      serializeRealtimeMessage(
+        createTranscriptionStartMessage({
+          streamId,
+          audioFormat: {
+            encoding: TRANSCRIPTION_AUDIO_ENCODING,
+            sampleRateHz: TRANSCRIPTION_SAMPLE_RATE_HZ,
+            channelCount: TRANSCRIPTION_CHANNEL_COUNT,
+          },
+        }),
+      ),
+    );
+    await waitForType(socket, 'transcription.ready');
+    socket.send(
+      serializeRealtimeMessage(
+        createAudioChunkMessage({
+          streamId,
+          sequence: 0,
+          encoding: TRANSCRIPTION_AUDIO_ENCODING,
+          sampleRateHz: TRANSCRIPTION_SAMPLE_RATE_HZ,
+          channelCount: TRANSCRIPTION_CHANNEL_COUNT,
+          audioBase64: Buffer.alloc(200).toString('base64'),
+        }),
+      ),
+    );
+    await waitForType(socket, 'transcript.final');
+    return streamId;
+  }
+
+  it('rejects unauthenticated assistance and supports manual suggestions', async () => {
+    const unauth = new WebSocket(`ws://127.0.0.1:${port}/api/v1/realtime`, {
+      headers: { Origin: 'http://localhost:5173' },
+    });
+    const unauthClosed = await new Promise<number>((resolve) => {
+      unauth.once('close', (code) => resolve(code));
+      unauth.once('open', () => undefined);
+    });
+    expect(unauthClosed).toBe(4401);
+
+    const socket = await openAuthedSocket();
+    const streamId = await startWithFinal(socket);
+
+    socket.send(
+      serializeRealtimeMessage(
+        createAssistanceConfigureMessage({
+          streamId,
+          automaticEnabled: false,
+          conversationMode: 'general',
+          responseStyle: 'concise',
+          outputLanguage: 'en',
+          disclosureAcknowledged: false,
+        }),
+      ),
+    );
+    await waitForType(socket, 'assistance.status');
+
+    socket.send(
+      serializeRealtimeMessage(
+        createAssistanceRequestMessage({
+          streamId,
+          requestId: randomUUID(),
+        }),
+      ),
+    );
+    const suggestion = await waitForType(socket, 'assistance.suggestion');
+    expect(suggestion.ok).toBe(true);
+    if (suggestion.ok && suggestion.message.type === 'assistance.suggestion') {
+      expect(suggestion.message.payload.suggestedReply.length).toBeGreaterThan(0);
+      expect(suggestion.message.payload.automatic).toBe(false);
+    }
+    socket.close();
+  }, 60_000);
+
+  it('keeps automatic suggestions off until disclosure is acknowledged', async () => {
+    const socket = await openAuthedSocket();
+    const streamId = await startWithFinal(socket);
+    const seen: string[] = [];
+    socket.on('message', (data) => {
+      const text = typeof data === 'string' ? data : data.toString('utf8');
+      const parsed = parseServerToClientMessage(text);
+      if (parsed.ok) {
+        seen.push(parsed.message.type);
+      }
+    });
+
+    // Without configure/disclosure, finalized audio must not create suggestions.
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(seen.includes('assistance.suggestion')).toBe(false);
+    expect(seen.includes('assistance.skipped')).toBe(false);
+
+    // Disclosure required: automaticEnabled without acknowledgement is rejected.
+    socket.send(
+      serializeRealtimeMessage(
+        createAssistanceConfigureMessage({
+          streamId,
+          automaticEnabled: true,
+          conversationMode: 'general',
+          responseStyle: 'concise',
+          outputLanguage: 'same',
+          disclosureAcknowledged: false,
+        }),
+      ),
+    );
+    const invalid = await waitForType(socket, 'assistance.error');
+    expect(invalid.ok).toBe(true);
+    if (invalid.ok && invalid.message.type === 'assistance.error') {
+      expect(invalid.message.payload.code).toBe('ASSISTANCE_INVALID_SETTINGS');
+    }
+
+    socket.send(
+      serializeRealtimeMessage(
+        createAssistanceConfigureMessage({
+          streamId,
+          automaticEnabled: true,
+          conversationMode: 'general',
+          responseStyle: 'concise',
+          outputLanguage: 'same',
+          disclosureAcknowledged: true,
+        }),
+      ),
+    );
+    await waitForType(socket, 'assistance.status');
+    socket.close();
+  }, 60_000);
+});

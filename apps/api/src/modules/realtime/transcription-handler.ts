@@ -35,6 +35,17 @@ export interface TranscriptionHandlerDeps {
   readonly logger: Logger;
   readonly streams: TranscriptionStreamRegistry;
   readonly providerFactory?: () => LiveTranscriptionProvider | null;
+  readonly onFinalTranscript?: (
+    socket: WebSocket,
+    connection: RegisteredRealtimeConnection,
+    final: {
+      streamId: string;
+      segmentId: string;
+      text: string;
+      language?: string;
+    },
+  ) => void;
+  readonly onStreamStopped?: (streamId: string) => void;
 }
 
 function sendJson(
@@ -230,6 +241,12 @@ export async function handleTranscriptionStart(
               language: event.language,
             }),
           );
+          deps.onFinalTranscript?.(socket, connection, {
+            streamId: entry.streamId,
+            segmentId: event.segmentId,
+            text: event.text,
+            language: event.language,
+          });
           return;
         }
         if (event.kind === 'error') {
@@ -484,6 +501,7 @@ export async function handleTranscriptionStop(
       incomplete,
     }),
   );
+  deps.onStreamStopped?.(entry.streamId);
   await streams.cleanup(entry.streamId);
 }
 

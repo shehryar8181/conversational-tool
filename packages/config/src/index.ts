@@ -19,3 +19,4 @@ export {
   type TranscriptionConfig,
   type TranscriptionProviderId,
 } from './transcription-config.js';
+export { loadAssistanceConfig, type AssistanceConfig } from './assistance-config.js';

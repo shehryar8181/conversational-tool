@@ -8,8 +8,39 @@ import {
   TRANSCRIPTION_SAMPLE_RATE_HZ,
 } from './audio-constants.js';
 import { REALTIME_MAX_STRING_LENGTH, REALTIME_PROTOCOL_VERSION } from './constants.js';
+import {
+  assistanceConfigureMessageSchema,
+  assistanceErrorMessageSchema,
+  assistanceRequestMessageSchema,
+  assistanceSkippedMessageSchema,
+  assistanceStatusMessageSchema,
+  assistanceSuggestionMessageSchema,
+} from './assistance-protocol.js';
 import { REALTIME_ERROR_CODES } from './error-codes.js';
 import { TRANSCRIPTION_ERROR_CODES } from './transcription-error-codes.js';
+
+export {
+  assistanceConfigureMessageSchema,
+  assistanceConfigurePayloadSchema,
+  assistanceErrorMessageSchema,
+  assistanceErrorPayloadSchema,
+  assistanceRequestMessageSchema,
+  assistanceRequestPayloadSchema,
+  assistanceSkippedMessageSchema,
+  assistanceSkippedPayloadSchema,
+  assistanceStatusMessageSchema,
+  assistanceStatusPayloadSchema,
+  assistanceSuggestionMessageSchema,
+  assistanceSuggestionPayloadSchema,
+  type AssistanceConfigureMessage,
+  type AssistanceConfigurePayload,
+  type AssistanceErrorMessage,
+  type AssistanceRequestMessage,
+  type AssistanceRequestPayload,
+  type AssistanceSkippedMessage,
+  type AssistanceStatusMessage,
+  type AssistanceSuggestionMessage,
+} from './assistance-protocol.js';
 
 const messageIdSchema = z
   .string()
@@ -266,6 +297,8 @@ export const clientToServerMessageSchema = z.discriminatedUnion('type', [
   transcriptionStartMessageSchema,
   audioChunkMessageSchema,
   transcriptionStopMessageSchema,
+  assistanceConfigureMessageSchema,
+  assistanceRequestMessageSchema,
 ]);
 
 export const serverToClientMessageSchema = z.discriminatedUnion('type', [
@@ -277,6 +310,10 @@ export const serverToClientMessageSchema = z.discriminatedUnion('type', [
   transcriptFinalMessageSchema,
   transcriptionStoppedMessageSchema,
   transcriptionErrorMessageSchema,
+  assistanceStatusMessageSchema,
+  assistanceSuggestionMessageSchema,
+  assistanceSkippedMessageSchema,
+  assistanceErrorMessageSchema,
 ]);
 
 export const realtimeMessageSchema = z.union([
@@ -313,6 +350,8 @@ export const CLIENT_TO_SERVER_MESSAGE_TYPES = [
   'transcription.start',
   'audio.chunk',
   'transcription.stop',
+  'assistance.configure',
+  'assistance.request',
 ] as const satisfies readonly ClientToServerMessageType[];
 
 export const SERVER_TO_CLIENT_MESSAGE_TYPES = [
@@ -324,6 +363,10 @@ export const SERVER_TO_CLIENT_MESSAGE_TYPES = [
   'transcript.final',
   'transcription.stopped',
   'transcription.error',
+  'assistance.status',
+  'assistance.suggestion',
+  'assistance.skipped',
+  'assistance.error',
 ] as const satisfies readonly ServerToClientMessageType[];
 
 /**

@@ -1,4 +1,4 @@
-import type { LiveTranscriptionProvider } from '@project/ai';
+import type { ConversationAssistanceService, LiveTranscriptionProvider } from '@project/ai';
 import type { AuthInstance } from '@project/auth';
 import type { Logger } from '@project/telemetry';
 import type { DatabaseHandle } from '@project/db';
@@ -22,4 +22,6 @@ export interface AppContext {
   auth: AuthInstance;
   /** Optional test override for live transcription providers. */
   transcriptionProviderFactory?: () => LiveTranscriptionProvider | null;
+  /** Optional test override for conversation assistance. */
+  assistanceServiceFactory?: () => ConversationAssistanceService | null;
 }

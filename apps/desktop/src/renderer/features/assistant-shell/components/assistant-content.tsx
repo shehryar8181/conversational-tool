@@ -1,9 +1,11 @@
 import type { RealtimeClientSnapshot } from '@project/realtime/browser';
 import { Alert, AlertDescription, AlertTitle, Button, Card, CardContent, Stack } from '@project/ui';
 
+import { LiveAssistancePanel } from '../../assistance/components/live-assistance-panel.js';
 import { AuthenticatedSessionPanel } from '../../auth/components/authenticated-session-panel.js';
 import { SignInForm } from '../../auth/components/sign-in-form.js';
 import { LiveTranscriptionPanel } from '../../transcription/components/live-transcription-panel.js';
+import type { DesktopAssistanceSnapshot } from '../../../../shared/types/assistance-types.js';
 import type { DesktopAuthSnapshot } from '../../../../shared/types/auth-types.js';
 import type { DesktopTranscriptionSnapshot } from '../../../../shared/types/transcription-types.js';
 import type { AssistantShellState } from '../types/shell-state.js';
@@ -14,6 +16,9 @@ export interface AssistantContentProps {
   readonly realtimeSnapshot: RealtimeClientSnapshot;
   readonly transcriptionSnapshot: DesktopTranscriptionSnapshot;
   readonly transcriptionStatusLabel: string;
+  readonly assistanceSnapshot: DesktopAssistanceSnapshot;
+  readonly assistanceStatusLabel: string;
+  readonly assistanceShowDisclosure: boolean;
   readonly onSignIn: (input: {
     email: string;
     password: string;
@@ -24,6 +29,15 @@ export interface AssistantContentProps {
   readonly onStartListening: () => void;
   readonly onStopListening: () => void;
   readonly onClearTranscript: () => void;
+  readonly onToggleAutomatic: (enabled: boolean) => void;
+  readonly onAcknowledgeDisclosure: () => void;
+  readonly onCancelDisclosure: () => void;
+  readonly onAssistanceModeChange: (mode: DesktopAssistanceSnapshot['conversationMode']) => void;
+  readonly onAssistanceStyleChange: (style: DesktopAssistanceSnapshot['responseStyle']) => void;
+  readonly onAssistanceLanguageChange: (language: string) => void;
+  readonly onSuggestResponse: () => void;
+  readonly onCopySuggestion: () => void;
+  readonly onDismissSuggestion: () => void;
 }
 
 export function AssistantContent({
@@ -32,6 +46,9 @@ export function AssistantContent({
   realtimeSnapshot,
   transcriptionSnapshot,
   transcriptionStatusLabel,
+  assistanceSnapshot,
+  assistanceStatusLabel,
+  assistanceShowDisclosure,
   onSignIn,
   onSignOut,
   onOpenExternal,
@@ -39,6 +56,15 @@ export function AssistantContent({
   onStartListening,
   onStopListening,
   onClearTranscript,
+  onToggleAutomatic,
+  onAcknowledgeDisclosure,
+  onCancelDisclosure,
+  onAssistanceModeChange,
+  onAssistanceStyleChange,
+  onAssistanceLanguageChange,
+  onSuggestResponse,
+  onCopySuggestion,
+  onDismissSuggestion,
 }: AssistantContentProps) {
   return (
     <main className="flex flex-1 flex-col gap-3 overflow-auto p-3">
@@ -104,6 +130,25 @@ export function AssistantContent({
                 onStart={onStartListening}
                 onStop={onStopListening}
                 onClear={onClearTranscript}
+              />
+              <LiveAssistancePanel
+                assistance={assistanceSnapshot}
+                transcription={transcriptionSnapshot}
+                statusLabel={assistanceStatusLabel}
+                showDisclosure={assistanceShowDisclosure}
+                busy={
+                  assistanceSnapshot.phase === 'evaluating' ||
+                  assistanceSnapshot.phase === 'generating'
+                }
+                onToggleAutomatic={onToggleAutomatic}
+                onAcknowledgeDisclosure={onAcknowledgeDisclosure}
+                onCancelDisclosure={onCancelDisclosure}
+                onModeChange={onAssistanceModeChange}
+                onStyleChange={onAssistanceStyleChange}
+                onLanguageChange={onAssistanceLanguageChange}
+                onSuggest={onSuggestResponse}
+                onCopy={onCopySuggestion}
+                onDismiss={onDismissSuggestion}
               />
             </>
           )

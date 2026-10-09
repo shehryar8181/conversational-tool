@@ -10,7 +10,7 @@ import {
 import { createConsoleLogger, type Logger } from '@project/telemetry';
 import type { DatabaseHandle } from '@project/db';
 
-import type { LiveTranscriptionProvider } from '@project/ai';
+import type { ConversationAssistanceService, LiveTranscriptionProvider } from '@project/ai';
 
 import type { ApiConfig } from '../config/api-config.js';
 import type { AppContext } from '../context/app-context.js';
@@ -55,6 +55,8 @@ export interface BuildAppOptions {
   auth?: AuthInstance;
   /** Optional transcription provider factory (tests). */
   transcriptionProviderFactory?: () => LiveTranscriptionProvider | null;
+  /** Optional assistance service factory (tests). */
+  assistanceServiceFactory?: () => ConversationAssistanceService | null;
 }
 
 /**
@@ -112,6 +114,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     healthService,
     auth,
     transcriptionProviderFactory: options.transcriptionProviderFactory,
+    assistanceServiceFactory: options.assistanceServiceFactory,
   };
 
   app.decorate('appContext', context);

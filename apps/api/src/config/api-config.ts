@@ -1,5 +1,6 @@
 import {
   loadApiHttpConfig,
+  loadAssistanceConfig,
   loadAuthConfig,
   loadDatabaseConfig,
   loadQueueConfig,
@@ -8,6 +9,7 @@ import {
   loadRuntimeConfig,
   loadTranscriptionConfig,
   type ApiHttpConfig,
+  type AssistanceConfig,
   type AuthConfig,
   type DatabaseConfig,
   type QueueConfig,
@@ -31,6 +33,7 @@ export interface ApiConfig {
   auth: AuthConfig;
   realtime: RealtimeConfig;
   transcription: TranscriptionConfig;
+  assistance: AssistanceConfig;
 }
 
 export function loadApiConfig(): ApiConfig {
@@ -56,5 +59,6 @@ export function loadApiConfig(): ApiConfig {
     auth,
     realtime: loadRealtimeConfig(),
     transcription: loadTranscriptionConfig(),
+    assistance: loadAssistanceConfig(),
   };
 }

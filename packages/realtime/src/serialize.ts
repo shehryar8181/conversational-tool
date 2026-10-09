@@ -1,3 +1,8 @@
+import {
+  isRecoverableAssistanceError,
+  safeAssistanceErrorMessage,
+  type AssistanceErrorCode,
+} from './assistance-error-codes.js';
 import { REALTIME_MAX_MESSAGE_BYTES, REALTIME_PROTOCOL_VERSION } from './constants.js';
 import {
   isTerminalRealtimeError,
@@ -9,6 +14,14 @@ import {
   SERVER_TO_CLIENT_MESSAGE_TYPES,
   clientToServerMessageSchema,
   serverToClientMessageSchema,
+  type AssistanceConfigureMessage,
+  type AssistanceConfigurePayload,
+  type AssistanceErrorMessage,
+  type AssistanceRequestMessage,
+  type AssistanceRequestPayload,
+  type AssistanceSkippedMessage,
+  type AssistanceStatusMessage,
+  type AssistanceSuggestionMessage,
   type AudioChunkMessage,
   type ClientToServerMessage,
   type ConnectionCloseMessage,
@@ -338,6 +351,90 @@ export function createTranscriptionErrorMessage(
       code,
       message: options?.message ?? safeTranscriptionErrorMessage(code),
       recoverable: options?.recoverable ?? isRecoverableTranscriptionError(code),
+    },
+  };
+}
+
+export function createAssistanceConfigureMessage(
+  payload: AssistanceConfigurePayload,
+): AssistanceConfigureMessage {
+  return {
+    protocolVersion: REALTIME_PROTOCOL_VERSION,
+    messageId: createMessageId(),
+    type: 'assistance.configure',
+    timestamp: nowIsoTimestamp(),
+    payload,
+  };
+}
+
+export function createAssistanceRequestMessage(
+  payload: AssistanceRequestPayload,
+): AssistanceRequestMessage {
+  return {
+    protocolVersion: REALTIME_PROTOCOL_VERSION,
+    messageId: createMessageId(),
+    type: 'assistance.request',
+    timestamp: nowIsoTimestamp(),
+    payload,
+  };
+}
+
+export function createAssistanceStatusMessage(
+  payload: AssistanceStatusMessage['payload'],
+): AssistanceStatusMessage {
+  return {
+    protocolVersion: REALTIME_PROTOCOL_VERSION,
+    messageId: createMessageId(),
+    type: 'assistance.status',
+    timestamp: nowIsoTimestamp(),
+    payload,
+  };
+}
+
+export function createAssistanceSuggestionMessage(
+  payload: AssistanceSuggestionMessage['payload'],
+): AssistanceSuggestionMessage {
+  return {
+    protocolVersion: REALTIME_PROTOCOL_VERSION,
+    messageId: createMessageId(),
+    type: 'assistance.suggestion',
+    timestamp: nowIsoTimestamp(),
+    payload,
+  };
+}
+
+export function createAssistanceSkippedMessage(
+  payload: AssistanceSkippedMessage['payload'],
+): AssistanceSkippedMessage {
+  return {
+    protocolVersion: REALTIME_PROTOCOL_VERSION,
+    messageId: createMessageId(),
+    type: 'assistance.skipped',
+    timestamp: nowIsoTimestamp(),
+    payload,
+  };
+}
+
+export function createAssistanceErrorMessage(
+  code: AssistanceErrorCode,
+  options?: {
+    streamId?: string;
+    requestId?: string;
+    message?: string;
+    recoverable?: boolean;
+  },
+): AssistanceErrorMessage {
+  return {
+    protocolVersion: REALTIME_PROTOCOL_VERSION,
+    messageId: createMessageId(),
+    type: 'assistance.error',
+    timestamp: nowIsoTimestamp(),
+    payload: {
+      streamId: options?.streamId,
+      requestId: options?.requestId,
+      code,
+      message: options?.message ?? safeAssistanceErrorMessage(code),
+      recoverable: options?.recoverable ?? isRecoverableAssistanceError(code),
     },
   };
 }

@@ -78,6 +78,11 @@ async function startServer(): Promise<void> {
     model: config.transcription.model,
     provider: config.transcription.provider,
   });
+  logger.info('assistance-config', {
+    enabled: config.assistance.enabled,
+    providerConfigured: Boolean(config.assistance.openaiApiKey),
+    model: config.assistance.model,
+  });
   if (config.transcription.enabled && !config.transcription.openaiApiKey) {
     logger.warn('transcription-missing-openai-api-key', {
       hint: 'Set OPENAI_API_KEY in the monorepo root .env (server-only) and restart the API.',

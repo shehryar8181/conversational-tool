@@ -5,10 +5,15 @@ import type { RealtimeClientSnapshot } from '@project/realtime';
 import type {
   ApplicationInfo,
   DesktopAPI,
+  DesktopAssistanceApi,
   DesktopAuthApi,
   DesktopRealtimeApi,
   DesktopTranscriptionApi,
 } from '../shared/types/desktop-api.js';
+import type {
+  AssistanceConfigureRequest,
+  AssistanceRequestRequest,
+} from '../shared/types/assistance-types.js';
 import type { DesktopAuthResult, DesktopSignInRequest } from '../shared/types/auth-types.js';
 import type { WindowStateSnapshot } from '../shared/types/window-types.js';
 import type {
@@ -19,6 +24,7 @@ import type {
 import { IpcInvokeChannels } from '../shared/ipc/ipc-channels.js';
 import { subscribeToDesktopEvent } from './event-subscriptions.js';
 import {
+  DESKTOP_EVENT_ASSISTANCE_MESSAGE,
   DESKTOP_EVENT_AUTH_STATE_CHANGED,
   DESKTOP_EVENT_REALTIME_STATE_CHANGED,
   DESKTOP_EVENT_TRANSCRIPTION_MESSAGE,
@@ -82,6 +88,25 @@ function createTranscriptionApi(): DesktopTranscriptionApi {
   };
 }
 
+function createAssistanceApi(): DesktopAssistanceApi {
+  return {
+    configure: (request: AssistanceConfigureRequest) =>
+      ipcRenderer.invoke(IpcInvokeChannels.assistanceConfigure, request) as Promise<{
+        ok: boolean;
+        message?: string;
+      }>,
+    request: (request: AssistanceRequestRequest) =>
+      ipcRenderer.invoke(IpcInvokeChannels.assistanceRequest, request) as Promise<{
+        ok: boolean;
+        message?: string;
+      }>,
+    copyText: (text: string) =>
+      ipcRenderer.invoke(IpcInvokeChannels.assistanceCopyText, text) as Promise<{ ok: boolean }>,
+    onProtocolMessage: (callback) =>
+      subscribeToDesktopEvent(DESKTOP_EVENT_ASSISTANCE_MESSAGE, callback),
+  };
+}
+
 export function createDesktopApi(): DesktopAPI {
   return {
     getApplicationInfo: () =>
@@ -101,5 +126,6 @@ export function createDesktopApi(): DesktopAPI {
     auth: createAuthApi(),
     realtime: createRealtimeApi(),
     transcription: createTranscriptionApi(),
+    assistance: createAssistanceApi(),
   };
 }
