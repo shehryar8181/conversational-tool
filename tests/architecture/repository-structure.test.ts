@@ -191,6 +191,28 @@ describe('repository structure', () => {
       existsSync(path.join(repoRoot, 'docs/decisions/0009-account-workspace-device-management.md')),
     ).toBe(true);
   });
+
+  it('defines customer web application boundaries', () => {
+    expect(existsSync(path.join(repoRoot, 'apps/web/src/lib/auth/auth-client.ts'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'apps/web/src/lib/api/api-client.ts'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'apps/web/src/app/(application)/app/page.tsx'))).toBe(
+      true,
+    );
+    expect(existsSync(path.join(repoRoot, 'docs/architecture/customer-web-application.md'))).toBe(
+      true,
+    );
+    expect(existsSync(path.join(repoRoot, 'docs/development/web-development.md'))).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'docs/decisions/0010-customer-web-auth-portal.md'))).toBe(
+      true,
+    );
+
+    const webPackageJson = JSON.parse(
+      readFileSync(path.join(repoRoot, 'apps/web/package.json'), 'utf8'),
+    ) as { dependencies?: Record<string, string> };
+    expect(webPackageJson.dependencies?.['better-auth']).toBeTruthy();
+    expect(webPackageJson.dependencies?.['@project/db']).toBeUndefined();
+    expect(webPackageJson.dependencies?.['@project/auth']).toBeUndefined();
+  });
 });
 
 describe('dependency direction', () => {

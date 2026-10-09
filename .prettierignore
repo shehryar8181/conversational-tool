@@ -9,3 +9,6 @@ release
 *.min.js
 pnpm-lock.yaml
 CHANGELOG.md
+test-results
+playwright-report
+blob-report

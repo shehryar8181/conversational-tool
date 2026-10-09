@@ -145,6 +145,16 @@ Documented from day one. Advanced security systems arrive in later milestones.
 16. Authentication/session ownership is enforced through the authoritative Better Auth integration.
 17. Account deletion is not considered complete until the future privacy milestone defines all associated data cleanup.
 
+## Customer web application (M8)
+
+1. The Next.js web app is a client of Fastify + Better Auth; it does not host a second auth server.
+2. Browser bundles may include only public API origin configuration (`NEXT_PUBLIC_API_URL`).
+3. Passwords and session secrets are never stored in `localStorage`.
+4. Protected UI guards are UX only; API authorization remains authoritative.
+5. Return/redirect paths are validated to prevent open redirects.
+6. Credentialed requests and trusted-origin checks must not be weakened for frontend convenience.
+7. Authenticated account data must not be publicly cached/prerendered across users.
+
 ## Payment note
 
 Stripe/payment processing is intentionally postponed. Do not add payment credentials or SDK integration until the dedicated billing milestone.

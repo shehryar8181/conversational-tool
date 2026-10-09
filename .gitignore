@@ -43,6 +43,9 @@ tmp
 temp
 *.tmp
 .cache
+test-results
+playwright-report
+blob-report
 
 # Forbidden alternate lockfiles (keep only pnpm-lock.yaml)
 package-lock.json

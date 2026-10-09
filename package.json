@@ -33,7 +33,9 @@
     "redis:health": "pnpm --filter @project/redis health",
     "queue:test": "pnpm --filter @project/queue queue-test",
     "worker:dev": "pnpm --filter @project/worker dev",
-    "api:test": "pnpm --filter @project/api test"
+    "api:test": "pnpm --filter @project/api test",
+    "web:test": "pnpm --filter @project/web test",
+    "web:test:e2e": "pnpm --filter @project/web test:e2e"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

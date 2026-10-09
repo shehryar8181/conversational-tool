@@ -125,16 +125,30 @@ The API listens on `API_HOST`/`API_PORT` (default `127.0.0.1:3001`).
 | `/documentation`        | Swagger UI (dev/test; off in production)         |
 | `/documentation/json`   | OpenAPI document                                 |
 
-The backend supports authenticated account/profile APIs, idempotent personal-workspace provisioning, session management, and a device registry for future Electron integration. Complete web/admin sign-in UI, Electron auth binding, team management, and billing remain later milestones. Production onboarding also requires the future transactional email provider.
+The backend supports authenticated account/profile APIs, idempotent personal-workspace provisioning, session management, and a device registry for future Electron integration. The customer web app (`apps/web`) provides registration, sign-in, profile/workspace/device/session management against that backend. Admin UI, Electron auth binding, marketing site, team management, and billing remain later milestones. Production onboarding also requires the future transactional email provider.
 
-Request correlation uses `x-request-id`. Configuration lives in root `.env` / `@project/config`. Generate `BETTER_AUTH_SECRET` locally (`openssl rand -base64 32`).
+Request correlation uses `x-request-id`. Configuration lives in root `.env` / `@project/config`. Generate `BETTER_AUTH_SECRET` locally (`openssl rand -base64 32`). Set `NEXT_PUBLIC_API_URL=http://localhost:3001` for the web app.
 
 ```bash
 pnpm --filter @project/api dev
+pnpm --filter @project/web dev
 pnpm api:test
 ```
 
-Details: [docs/architecture/api-architecture.md](docs/architecture/api-architecture.md), [docs/architecture/authentication.md](docs/architecture/authentication.md), [docs/architecture/account-and-workspaces.md](docs/architecture/account-and-workspaces.md), [docs/architecture/device-management.md](docs/architecture/device-management.md), [docs/development/authentication-development.md](docs/development/authentication-development.md), [docs/development/account-and-device-development.md](docs/development/account-and-device-development.md).
+### Customer web routes
+
+| Path                                                   | Purpose                        |
+| ------------------------------------------------------ | ------------------------------ |
+| `/`                                                    | Application entry              |
+| `/login`, `/register`                                  | Authentication                 |
+| `/forgot-password`, `/reset-password`, `/verify-email` | Recovery / verification        |
+| `/app`                                                 | Customer dashboard             |
+| `/app/account`                                         | Profile settings               |
+| `/app/workspaces`                                      | Personal workspace memberships |
+| `/app/devices`                                         | Device registry                |
+| `/app/sessions`                                        | Session management             |
+
+Details: [docs/architecture/api-architecture.md](docs/architecture/api-architecture.md), [docs/architecture/authentication.md](docs/architecture/authentication.md), [docs/architecture/account-and-workspaces.md](docs/architecture/account-and-workspaces.md), [docs/architecture/device-management.md](docs/architecture/device-management.md), [docs/architecture/customer-web-application.md](docs/architecture/customer-web-application.md), [docs/development/authentication-development.md](docs/development/authentication-development.md), [docs/development/account-and-device-development.md](docs/development/account-and-device-development.md), [docs/development/web-development.md](docs/development/web-development.md).
 
 ## Redis and background jobs
 
@@ -219,7 +233,8 @@ See `docs/development/local-development.md` and `docs/security/security-baseline
 - [API architecture decision](docs/decisions/0007-api-architecture.md)
 - [Authentication decision](docs/decisions/0008-authentication-framework.md)
 - [Account/workspace/device decision](docs/decisions/0009-account-workspace-device-management.md)
+- [Customer web portal decision](docs/decisions/0010-customer-web-auth-portal.md)
 
 ## Status
 
-M1–M7 are in place: monorepo, Docker Postgres/Redis, Drizzle, Redis/BullMQ jobs, Fastify HTTP API, Better Auth authentication, account/profile APIs, personal-workspace provisioning, session management, and device registry.
+M1–M8 are in place: monorepo, Docker Postgres/Redis, Drizzle, Redis/BullMQ jobs, Fastify HTTP API, Better Auth authentication, account/workspace/device/session APIs, and the customer web authentication/account portal.
