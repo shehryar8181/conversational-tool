@@ -1,3 +1,4 @@
+/* global AudioWorkletProcessor, registerProcessor, sampleRate */
 /**
  * AudioWorklet processor: posts Float32 mono frames to the main renderer thread.
  * Resampling / PCM16 encoding happens outside the worklet for testability.

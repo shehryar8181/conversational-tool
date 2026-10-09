@@ -11,13 +11,16 @@ export type {
   LiveTranscriptionProvider,
   LiveTranscriptionProviderEvent,
   LiveTranscriptionSession,
+  LiveTranscriptionSessionDiagnostics,
   LiveTranscriptionSessionOptions,
 } from './transcription/types.js';
 
 export {
   OpenAiRealtimeTranscriptionProvider,
+  classifyProviderError,
   createOpenAiRealtimeTranscriptionProvider,
   type OpenAiRealtimeTranscriptionConfig,
+  type ProviderFailureCategory,
 } from './transcription/openai-realtime-transcription.js';
 
 export { FakeLiveTranscriptionProvider } from './transcription/fake-transcription-provider.js';

@@ -10,7 +10,14 @@ export type MicrophoneCaptureListener = (event: MicrophoneCaptureEvent) => void;
 export type MicrophoneCaptureEvent =
   | { readonly type: 'phase'; readonly phase: CapturePhase }
   | { readonly type: 'chunk'; readonly pcm16le: ArrayBuffer; readonly sequence: number }
-  | { readonly type: 'error'; readonly phase: CapturePhase; readonly message: string };
+  | { readonly type: 'error'; readonly phase: CapturePhase; readonly message: string }
+  | {
+      readonly type: 'diagnostics';
+      readonly captureSampleRateHz: number;
+      readonly outputSampleRateHz: number;
+      readonly framesEmitted: number;
+      readonly bytesEmitted: number;
+    };
 
 export interface MicrophoneCaptureOptions {
   readonly getUserMedia?: typeof navigator.mediaDevices.getUserMedia;
@@ -30,8 +37,12 @@ export class MicrophoneCapture {
   private audioContext: AudioContext | null = null;
   private workletNode: AudioWorkletNode | null = null;
   private sourceNode: MediaStreamAudioSourceNode | null = null;
+  private silentGain: GainNode | null = null;
   private pendingPcm = new Uint8Array(0);
   private sequence = 0;
+  private framesEmitted = 0;
+  private bytesEmitted = 0;
+  private captureSampleRateHz = 0;
   private stopped = false;
 
   constructor(private readonly options: MicrophoneCaptureOptions = {}) {}
@@ -62,6 +73,9 @@ export class MicrophoneCapture {
 
     const generation = ++this.generation;
     this.sequence = 0;
+    this.framesEmitted = 0;
+    this.bytesEmitted = 0;
+    this.captureSampleRateHz = 0;
     this.pendingPcm = new Uint8Array(0);
     this.setPhase('requesting-permission');
 
@@ -127,7 +141,13 @@ export class MicrophoneCapture {
       const AudioContextImpl = this.options.audioContextFactory ?? AudioContext;
       const context = new AudioContextImpl();
       this.audioContext = context;
-      const workletUrl = this.options.workletUrl ?? './pcm16-worklet.js';
+
+      // Chromium/Electron often starts contexts suspended until explicitly resumed.
+      if (context.state === 'suspended') {
+        await context.resume();
+      }
+
+      const workletUrl = resolveWorkletUrl(this.options.workletUrl);
       await context.audioWorklet.addModule(workletUrl);
       if (generation !== this.generation || this.stopped) {
         await this.teardownInternal();
@@ -136,8 +156,13 @@ export class MicrophoneCapture {
 
       const source = context.createMediaStreamSource(stream);
       const worklet = new AudioWorkletNode(context, 'pcm16-capture-processor');
+      // Keep the worklet in the running audio graph without audible feedback.
+      const silentGain = context.createGain();
+      silentGain.gain.value = 0;
       this.sourceNode = source;
       this.workletNode = worklet;
+      this.silentGain = silentGain;
+      this.captureSampleRateHz = context.sampleRate;
 
       worklet.port.onmessage = (event: MessageEvent) => {
         if (generation !== this.generation || this.phase !== 'recording') {
@@ -147,6 +172,7 @@ export class MicrophoneCapture {
         if (!data.samples || typeof data.sampleRate !== 'number') {
           return;
         }
+        this.captureSampleRateHz = data.sampleRate;
         const pcm = encodePcm16Chunk({
           samples: data.samples,
           sampleRateHz: data.sampleRate,
@@ -155,10 +181,7 @@ export class MicrophoneCapture {
         const split = splitPcm16Frames(this.pendingPcm, pcm, TRANSCRIPTION_BYTES_PER_CHUNK);
         this.pendingPcm = new Uint8Array(split.remainder);
         for (const frame of split.frames) {
-          const sequence = this.sequence;
-          this.sequence += 1;
-          const copy = Uint8Array.from(frame).buffer;
-          this.emit({ type: 'chunk', pcm16le: copy, sequence });
+          this.emitChunk(frame);
         }
       };
 
@@ -178,24 +201,44 @@ export class MicrophoneCapture {
       });
 
       source.connect(worklet);
-      // Do not connect to destination — avoid playback feedback.
+      worklet.connect(silentGain);
+      silentGain.connect(context.destination);
+
+      if (context.state === 'suspended') {
+        await context.resume();
+      }
+
       this.setPhase('recording');
-    } catch {
+      this.emitDiagnostics();
+    } catch (error) {
       if (generation !== this.generation) {
         return;
       }
       await this.teardownInternal();
       this.setPhase('error');
+      const detail =
+        error instanceof Error && /worklet|addModule|fetch|load/i.test(error.message)
+          ? 'Microphone audio processor failed to load.'
+          : 'Microphone capture failed.';
       this.emit({
         type: 'error',
         phase: 'error',
-        message: 'Microphone capture failed.',
+        message: detail,
       });
     }
   }
 
   async stop(): Promise<void> {
     this.generation += 1;
+    if (this.phase === 'recording' && this.pendingPcm.length >= 2) {
+      // Flush complete PCM16 sample pairs so trailing speech is not discarded.
+      const usable = this.pendingPcm.length - (this.pendingPcm.length % 2);
+      if (usable > 0) {
+        this.emitChunk(this.pendingPcm.subarray(0, usable));
+      }
+      this.pendingPcm = new Uint8Array(0);
+      this.emitDiagnostics();
+    }
     if (this.phase === 'idle' || this.phase === 'stopping') {
       await this.teardownInternal();
       this.setPhase('idle');
@@ -214,6 +257,28 @@ export class MicrophoneCapture {
     this.phase = 'idle';
   }
 
+  private emitChunk(frame: Uint8Array): void {
+    const sequence = this.sequence;
+    this.sequence += 1;
+    this.framesEmitted += 1;
+    this.bytesEmitted += frame.byteLength;
+    const copy = Uint8Array.from(frame);
+    this.emit({ type: 'chunk', pcm16le: copy.buffer, sequence });
+    if (this.framesEmitted === 1 || this.framesEmitted % 50 === 0) {
+      this.emitDiagnostics();
+    }
+  }
+
+  private emitDiagnostics(): void {
+    this.emit({
+      type: 'diagnostics',
+      captureSampleRateHz: this.captureSampleRateHz,
+      outputSampleRateHz: 24_000,
+      framesEmitted: this.framesEmitted,
+      bytesEmitted: this.bytesEmitted,
+    });
+  }
+
   private async teardownInternal(): Promise<void> {
     this.pendingPcm = new Uint8Array(0);
     if (this.workletNode) {
@@ -224,6 +289,14 @@ export class MicrophoneCapture {
         // ignore
       }
       this.workletNode = null;
+    }
+    if (this.silentGain) {
+      try {
+        this.silentGain.disconnect();
+      } catch {
+        // ignore
+      }
+      this.silentGain = null;
     }
     if (this.sourceNode) {
       try {
@@ -257,6 +330,20 @@ export class MicrophoneCapture {
       listener(event);
     }
   }
+}
+
+export function resolveWorkletUrl(override?: string): string {
+  if (override) {
+    return override;
+  }
+  if (typeof window !== 'undefined' && window.location?.href) {
+    try {
+      return new URL('pcm16-worklet.js', window.location.href).href;
+    } catch {
+      // Fall through to relative path.
+    }
+  }
+  return './pcm16-worklet.js';
 }
 
 function stopTracks(stream: MediaStream): void {

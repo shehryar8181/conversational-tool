@@ -136,25 +136,25 @@ Unit/architecture tests may not need infrastructure. Redis/queue integration tes
 
 ## Environment ownership
 
-| Variable                   | Owner        | Client-safe? |
-| -------------------------- | ------------ | ------------ |
-| `POSTGRES_*`               | Docker infra | No           |
-| `DATABASE_URL`             | api, worker  | No           |
-| `REDIS_URL`                | api, worker  | No           |
-| `QUEUE_PREFIX`             | api, worker  | No           |
-| `QUEUE_TEST_PREFIX`        | tests        | No           |
-| `WORKER_CONCURRENCY`       | worker       | No           |
-| `BETTER_AUTH_SECRET`       | api          | No           |
-| `BETTER_AUTH_URL`          | api          | No           |
-| `AUTH_TRUSTED_ORIGINS`     | api          | No           |
-| `DESKTOP_API_URL`          | desktop main | No (main)    |
-| `DESKTOP_WEB_URL`          | desktop main | No (main)    |
-| `DESKTOP_AUTH_ORIGIN`      | desktop main | No (main)    |
-| `OPENAI_API_KEY`           | api, worker  | No           |
-| `GEMINI_API_KEY`           | api, worker  | No           |
-| `STRIPE_SECRET_KEY`        | api          | No           |
-| `STRIPE_WEBHOOK_SECRET`    | api          | No           |
-| `S3_*`                     | api, worker  | No           |
-| `NEXT_PUBLIC_API_BASE_URL` | web, admin   | Yes          |
+| Variable                   | Owner        | Client-safe?                                          |
+| -------------------------- | ------------ | ----------------------------------------------------- |
+| `POSTGRES_*`               | Docker infra | No                                                    |
+| `DATABASE_URL`             | api, worker  | No                                                    |
+| `REDIS_URL`                | api, worker  | No                                                    |
+| `QUEUE_PREFIX`             | api, worker  | No                                                    |
+| `QUEUE_TEST_PREFIX`        | tests        | No                                                    |
+| `WORKER_CONCURRENCY`       | worker       | No                                                    |
+| `BETTER_AUTH_SECRET`       | api          | No                                                    |
+| `BETTER_AUTH_URL`          | api          | No                                                    |
+| `AUTH_TRUSTED_ORIGINS`     | api          | No                                                    |
+| `DESKTOP_API_URL`          | desktop main | No (main)                                             |
+| `DESKTOP_WEB_URL`          | desktop main | No (main)                                             |
+| `DESKTOP_AUTH_ORIGIN`      | desktop main | No (main)                                             |
+| `OPENAI_API_KEY`           | api, worker  | No (root `.env`; required for live M14 transcription) |
+| `GEMINI_API_KEY`           | api, worker  | No                                                    |
+| `STRIPE_SECRET_KEY`        | api          | No                                                    |
+| `STRIPE_WEBHOOK_SECRET`    | api          | No                                                    |
+| `S3_*`                     | api, worker  | No                                                    |
+| `NEXT_PUBLIC_API_BASE_URL` | web, admin   | Yes                                                   |
 
 Never expose server-only secrets to Next.js client bundles or Electron renderer code. Desktop auth configuration stays in the Electron main process — see [desktop-development.md](./desktop-development.md).

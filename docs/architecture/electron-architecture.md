@@ -100,7 +100,7 @@ Unexpected frames, child windows, and foreign origins are rejected.
 CSP is applied by the main process:
 
 - **Packaged:** scripts/connect restricted to `'self'`
-- **Development:** additionally allows the Vite HTTP origin and HMR websocket
+- **Development:** additionally allows the Vite HTTP origin, HMR websocket, and `script-src 'unsafe-inline'` (required for Vite’s React Refresh preamble; without it the renderer fails to mount)
 - `style-src` includes `'unsafe-inline'` for Tailwind/shadcn CSS variables
 
 ## Shared UI

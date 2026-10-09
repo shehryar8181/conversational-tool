@@ -128,15 +128,25 @@ export async function handleTranscriptionStart(
 
   const provider = createProvider(deps);
   if (!provider) {
+    const missingKey = !config.openaiApiKey;
     logger.warn('transcription-provider-unavailable', {
       connectionId: connection.connectionId,
+      category: missingKey ? 'missing_configuration' : 'disabled',
+      enabled: config.enabled,
+      providerConfigured: Boolean(config.openaiApiKey),
     });
     sendJson(
       socket,
-      createTranscriptionErrorMessage('TRANSCRIPTION_PROVIDER_UNAVAILABLE', {
-        streamId: message.payload.streamId,
-        recoverable: true,
-      }),
+      createTranscriptionErrorMessage(
+        missingKey ? 'TRANSCRIPTION_PROVIDER_REJECTED' : 'TRANSCRIPTION_PROVIDER_UNAVAILABLE',
+        {
+          streamId: message.payload.streamId,
+          message: missingKey
+            ? 'Transcription is not configured on the server. Set OPENAI_API_KEY in the API environment.'
+            : undefined,
+          recoverable: !missingKey,
+        },
+      ),
     );
     return;
   }
@@ -223,6 +233,20 @@ export async function handleTranscriptionStart(
           return;
         }
         if (event.kind === 'error') {
+          // While stopping/finalizing, prefer a clean stopped state over a scary provider error.
+          if (current.state === 'stopping') {
+            logger.warn('transcription-finalize-soft-error', {
+              connectionId: connection.connectionId,
+              streamId: entry.streamId,
+              code: event.code,
+            });
+            return;
+          }
+          logger.warn('transcription-provider-stream-error', {
+            connectionId: connection.connectionId,
+            streamId: entry.streamId,
+            code: event.code,
+          });
           sendJson(
             socket,
             createTranscriptionErrorMessage(event.code, {
@@ -259,6 +283,10 @@ export async function handleTranscriptionStart(
       error && typeof error === 'object' && 'code' in error
         ? String((error as { code: unknown }).code)
         : 'TRANSCRIPTION_PROVIDER_UNAVAILABLE';
+    const category =
+      error && typeof error === 'object' && 'category' in error
+        ? String((error as { category: unknown }).category)
+        : 'provider_unavailable';
     const mapped =
       code === 'TRANSCRIPTION_PROVIDER_TIMEOUT'
         ? 'TRANSCRIPTION_PROVIDER_TIMEOUT'
@@ -269,6 +297,7 @@ export async function handleTranscriptionStart(
       connectionId: connection.connectionId,
       streamId: entry.streamId,
       code: mapped,
+      category,
     });
     sendJson(
       socket,
@@ -365,6 +394,14 @@ export function handleAudioChunk(
 
   try {
     entry.providerSession.appendAudio(decoded.bytes);
+    if (entry.expectedSequence === 1 || entry.expectedSequence % 50 === 0) {
+      deps.logger.info('transcription-audio-progress', {
+        connectionId: connection.connectionId,
+        streamId: entry.streamId,
+        chunksAccepted: entry.expectedSequence,
+        audioBytesReceived: entry.audioBytesReceived,
+      });
+    }
   } catch {
     sendJson(
       socket,
@@ -382,31 +419,60 @@ export async function handleTranscriptionStop(
   message: TranscriptionStopMessage,
   deps: TranscriptionHandlerDeps,
 ): Promise<void> {
-  const { streams, logger } = deps;
+  const { streams, logger, config } = deps;
   const entry = streams.get(message.payload.streamId);
   if (!entry || entry.connectionId !== connection.connectionId) {
-    sendJson(
-      socket,
-      createTranscriptionErrorMessage('TRANSCRIPTION_STREAM_NOT_FOUND', {
-        streamId: message.payload.streamId,
-      }),
-    );
+    // Idempotent: repeated stop after cleanup is a no-op (not a provider/auth failure).
+    logger.info('transcription-stop-ignored-missing', {
+      connectionId: connection.connectionId,
+      streamId: message.payload.streamId,
+    });
+    return;
+  }
+
+  if (entry.state === 'stopping' || entry.state === 'stopped') {
+    // Idempotent stop: a finalize is already in progress or finished.
+    logger.info('transcription-stop-ignored-duplicate', {
+      connectionId: connection.connectionId,
+      streamId: entry.streamId,
+      state: entry.state,
+    });
     return;
   }
 
   streams.markStopping(entry.streamId);
   const provider: LiveTranscriptionSession | null = entry.providerSession;
+  let incomplete = false;
   if (provider) {
     try {
-      provider.commit();
+      // close() commits only when uncommitted audio remains, then waits for finals.
+      await provider.close({ timeoutMs: config.providerShutdownTimeoutMs });
+      const diagnostics = provider.getDiagnostics?.();
+      logger.info('transcription-provider-finalize', {
+        connectionId: connection.connectionId,
+        streamId: entry.streamId,
+        appendCount: diagnostics?.appendCount ?? null,
+        appendBytes: diagnostics?.appendBytes ?? null,
+        commitCount: diagnostics?.commitCount ?? null,
+        uncommittedBytes: diagnostics?.uncommittedBytes ?? null,
+        partialEventCount: diagnostics?.partialEventCount ?? null,
+        finalEventCount: diagnostics?.finalEventCount ?? null,
+      });
+      incomplete = Boolean(
+        diagnostics && diagnostics.finalEventCount === 0 && entry.audioBytesReceived > 0,
+      );
     } catch {
-      // ignore
+      incomplete = true;
     }
+    entry.providerSession = null;
   }
 
   logger.info('transcription-stopped', {
     connectionId: connection.connectionId,
     streamId: entry.streamId,
+    chunksAccepted: entry.expectedSequence,
+    audioBytesReceived: entry.audioBytesReceived,
+    incomplete,
   });
 
   sendJson(
@@ -415,7 +481,7 @@ export async function handleTranscriptionStop(
       streamId: entry.streamId,
       requestId: message.payload.requestId,
       reason: 'client-stop',
-      incomplete: false,
+      incomplete,
     }),
   );
   await streams.cleanup(entry.streamId);

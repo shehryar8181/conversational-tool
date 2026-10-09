@@ -14,11 +14,24 @@ import {
 } from '../../../../shared/types/transcription-types.js';
 import { randomUUID } from '../../../lib/random-uuid.js';
 import { MicrophoneCapture } from '../audio/microphone-capture.js';
+import { drainPendingSends } from './drain-pending-sends.js';
 
 export interface UseDesktopTranscriptionOptions {
   readonly api: DesktopAPI | null;
   readonly authenticated: boolean;
   readonly realtimeSnapshot: RealtimeClientSnapshot;
+}
+
+/** Keep accepting transcript events briefly after stop so finals are not dropped. */
+const STOPPING_ACCEPT_MS = 3_500;
+
+function debugTranscription(event: string, details: Record<string, number | string | null>): void {
+  if (!import.meta.env.DEV) {
+    return;
+  }
+  // Development-only lifecycle counters (never includes audio/transcript content).
+  // eslint-disable-next-line no-console -- intentional bounded desktop diagnostics
+  console.info(`[desktop-transcription] ${event}`, details);
 }
 
 export function useDesktopTranscription({
@@ -31,9 +44,16 @@ export function useDesktopTranscription({
   );
   const captureRef = useRef<MicrophoneCapture | null>(null);
   const streamIdRef = useRef<string | null>(null);
+  const acceptingStreamIdRef = useRef<string | null>(null);
+  const acceptingUntilRef = useRef(0);
   const generationRef = useRef(0);
   const segmentsRef = useRef<TranscriptSegmentView[]>([]);
   const partialRef = useRef<{ segmentId: string; text: string; revision: number } | null>(null);
+  const chunksSentRef = useRef(0);
+  const bytesSentRef = useRef(0);
+  const chunksRejectedRef = useRef(0);
+  const pendingSendsRef = useRef<Promise<unknown>[]>([]);
+  const stopInFlightRef = useRef(false);
 
   const publish = useCallback((patch: Partial<DesktopTranscriptionSnapshot>) => {
     setSnapshot((prev) => ({
@@ -43,6 +63,24 @@ export function useDesktopTranscription({
       partialText:
         patch.partialText !== undefined ? patch.partialText : (partialRef.current?.text ?? null),
     }));
+  }, []);
+
+  const isAcceptingStream = useCallback((streamId: string | undefined | null): boolean => {
+    if (!streamId) {
+      return false;
+    }
+    if (streamIdRef.current === streamId) {
+      return true;
+    }
+    return acceptingStreamIdRef.current === streamId && Date.now() <= acceptingUntilRef.current;
+  }, []);
+
+  const beginAcceptingStoppedStream = useCallback((streamId: string | null) => {
+    if (!streamId) {
+      return;
+    }
+    acceptingStreamIdRef.current = streamId;
+    acceptingUntilRef.current = Date.now() + STOPPING_ACCEPT_MS;
   }, []);
 
   const resetTranscriptState = useCallback(() => {
@@ -59,27 +97,52 @@ export function useDesktopTranscription({
       if (!api) {
         return;
       }
-      generationRef.current += 1;
-      const streamId = streamIdRef.current;
-      streamIdRef.current = null;
-      await captureRef.current?.stop();
-      captureRef.current?.dispose();
-      captureRef.current = null;
-      await api.transcription.setMicrophoneAllowed(false);
-      if (options?.notifyServer !== false && streamId) {
-        await api.transcription.stop({
-          streamId,
-          requestId: randomUUID(),
-        });
+      if (stopInFlightRef.current) {
+        return;
       }
-      publish({
-        capturePhase: 'idle',
-        streamPhase: 'stopped',
-        streamId: null,
-        recording: false,
-      });
+      stopInFlightRef.current = true;
+      try {
+        const streamId = streamIdRef.current;
+        beginAcceptingStoppedStream(streamId);
+
+        // Flush trailing PCM while the stream ID is still active so chunks are sent.
+        await captureRef.current?.stop();
+        const pending = pendingSendsRef.current;
+        pendingSendsRef.current = [];
+        await drainPendingSends(pending);
+
+        generationRef.current += 1;
+        streamIdRef.current = null;
+        captureRef.current?.dispose();
+        captureRef.current = null;
+        await api.transcription.setMicrophoneAllowed(false);
+
+        if (options?.notifyServer !== false && streamId) {
+          await api.transcription.stop({
+            streamId,
+            requestId: randomUUID(),
+          });
+        }
+
+        debugTranscription('stop', {
+          chunksSent: chunksSentRef.current,
+          bytesSent: bytesSentRef.current,
+          chunksRejected: chunksRejectedRef.current,
+        });
+
+        publish({
+          capturePhase: 'idle',
+          streamPhase: 'stopped',
+          streamId: null,
+          recording: false,
+          errorCode: null,
+          errorMessage: null,
+        });
+      } finally {
+        stopInFlightRef.current = false;
+      }
     },
-    [api, publish],
+    [api, beginAcceptingStoppedStream, publish],
   );
 
   useEffect(() => {
@@ -87,19 +150,23 @@ export function useDesktopTranscription({
       return;
     }
     const unsubscribe = api.transcription.onProtocolMessage((message) => {
-      const activeStreamId = streamIdRef.current;
-      if (!activeStreamId) {
+      const payloadStreamId =
+        'payload' in message && message.payload && typeof message.payload === 'object'
+          ? (message.payload as { streamId?: string }).streamId
+          : undefined;
+
+      if (payloadStreamId && !isAcceptingStream(payloadStreamId)) {
         return;
       }
-      if ('payload' in message && 'streamId' in message.payload) {
-        const payloadStreamId = (message.payload as { streamId?: string }).streamId;
-        if (payloadStreamId && payloadStreamId !== activeStreamId) {
-          return;
-        }
+      if (!payloadStreamId && !streamIdRef.current && !acceptingStreamIdRef.current) {
+        return;
       }
 
       if (message.type === 'transcription.ready') {
         const generation = generationRef.current;
+        chunksSentRef.current = 0;
+        bytesSentRef.current = 0;
+        chunksRejectedRef.current = 0;
         publish({
           streamPhase: 'ready',
           streamId: message.payload.streamId,
@@ -124,6 +191,17 @@ export function useDesktopTranscription({
               });
               return;
             }
+            if (event.type === 'diagnostics') {
+              if (event.framesEmitted === 1 || event.framesEmitted % 50 === 0) {
+                debugTranscription('capture', {
+                  captureSampleRateHz: event.captureSampleRateHz,
+                  outputSampleRateHz: event.outputSampleRateHz,
+                  framesEmitted: event.framesEmitted,
+                  bytesEmitted: event.bytesEmitted,
+                });
+              }
+              return;
+            }
             if (event.type === 'error') {
               publish({
                 capturePhase: event.phase,
@@ -141,11 +219,31 @@ export function useDesktopTranscription({
               return;
             }
             if (event.type === 'chunk' && streamIdRef.current) {
-              void api.transcription.sendAudioChunk({
-                streamId: streamIdRef.current,
-                sequence: event.sequence,
-                audioBase64: bytesToBase64(new Uint8Array(event.pcm16le)),
-              });
+              const audioBytes = new Uint8Array(event.pcm16le);
+              const sendPromise = api.transcription
+                .sendAudioChunk({
+                  streamId: streamIdRef.current,
+                  sequence: event.sequence,
+                  audioBase64: bytesToBase64(audioBytes),
+                })
+                .then((result) => {
+                  if (result.ok) {
+                    chunksSentRef.current += 1;
+                    bytesSentRef.current += audioBytes.byteLength;
+                  } else {
+                    chunksRejectedRef.current += 1;
+                    if (chunksRejectedRef.current <= 3) {
+                      debugTranscription('chunk-rejected', {
+                        category: 'transport',
+                        sequence: event.sequence,
+                      });
+                    }
+                  }
+                })
+                .catch(() => {
+                  chunksRejectedRef.current += 1;
+                });
+              pendingSendsRef.current.push(sendPromise);
             }
           });
           await capture.start();
@@ -184,6 +282,7 @@ export function useDesktopTranscription({
       }
 
       if (message.type === 'transcription.stopped') {
+        beginAcceptingStoppedStream(message.payload.streamId);
         void stopCaptureAndStream({ notifyServer: false });
         publish({
           streamPhase: 'stopped',
@@ -195,6 +294,19 @@ export function useDesktopTranscription({
       }
 
       if (message.type === 'transcription.error') {
+        // Incomplete/empty finalization is a normal stop outcome, not a credentials failure.
+        if (message.payload.code === 'TRANSCRIPTION_INCOMPLETE') {
+          void stopCaptureAndStream({ notifyServer: false });
+          publish({
+            streamPhase: 'stopped',
+            recording: false,
+            capturePhase: 'idle',
+            streamId: null,
+            errorCode: null,
+            errorMessage: null,
+          });
+          return;
+        }
         publish({
           streamPhase: 'error',
           recording: false,
@@ -205,7 +317,7 @@ export function useDesktopTranscription({
       }
     });
     return unsubscribe;
-  }, [api, publish, stopCaptureAndStream]);
+  }, [api, beginAcceptingStoppedStream, isAcceptingStream, publish, stopCaptureAndStream]);
 
   useEffect(() => {
     if (!authenticated) {
@@ -265,6 +377,8 @@ export function useDesktopTranscription({
     generationRef.current += 1;
     const streamId = randomUUID();
     streamIdRef.current = streamId;
+    acceptingStreamIdRef.current = streamId;
+    acceptingUntilRef.current = Number.POSITIVE_INFINITY;
     publish({
       streamPhase: 'starting',
       streamId,
@@ -277,6 +391,7 @@ export function useDesktopTranscription({
     const result = await api.transcription.start({ streamId });
     if (!result.ok) {
       streamIdRef.current = null;
+      acceptingStreamIdRef.current = null;
       publish({
         streamPhase: 'error',
         streamId: null,

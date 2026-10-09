@@ -11,6 +11,8 @@ export interface ContentSecurityPolicyOptions {
  * Development allows the Vite origin (and HMR websocket).
  * Packaged builds restrict scripts and connections to 'self'.
  * `style-src 'unsafe-inline'` is required for Tailwind/shadcn CSS variables.
+ * Development also allows `script-src 'unsafe-inline'` so Vite's React Refresh
+ * preamble can run; without it the renderer throws and the window stays blank.
  */
 export function applyContentSecurityPolicy(options: ContentSecurityPolicyOptions): void {
   const policy = buildContentSecurityPolicy(options);
@@ -27,6 +29,7 @@ export function buildContentSecurityPolicy(options: ContentSecurityPolicyOptions
     return [
       "default-src 'self'",
       "script-src 'self'",
+      "worker-src 'self' blob:",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data:",
       "font-src 'self' data:",
@@ -50,7 +53,10 @@ export function buildContentSecurityPolicy(options: ContentSecurityPolicyOptions
 
   return [
     "default-src 'self'",
-    `script-src 'self' ${origin}`,
+    // Vite injects an inline React Refresh preamble; blocking it crashes mount.
+    `script-src 'self' 'unsafe-inline' ${origin}`,
+    // AudioWorklet modules are governed by worker-src in Chromium/Electron.
+    `worker-src 'self' blob: ${origin}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self' data:",

@@ -24,9 +24,17 @@ Canonical schemas live in `@project/realtime`. Binary frames remain rejected.
 - Package: `@project/ai` (`OpenAiRealtimeTranscriptionProvider`)
 - URL: `wss://api.openai.com/v1/realtime?intent=transcription` (no `model` query param)
 - Session: `session.update` with `session.type: "transcription"`
-- Default model: `gpt-4o-mini-transcribe` with server VAD when supported
-- Credentials: `OPENAI_API_KEY` (server-only)
+- Default model: `gpt-live-transcribe` (`turn_detection: null`; commit turns from the client/silence path)
+- GA Realtime WebSocket only — do not send the retired `OpenAI-Beta: realtime=v1` header
+- Credentials: `OPENAI_API_KEY` (server-only, root `.env` / API process env)
 - Language: optional hint on `transcription.start`; omit for automatic detection when the provider supports it. `gpt-transcribe` can return detected `languages` on finals; `gpt-live-transcribe` uses `languages` hints and does not return detected-language predictions.
+
+## Capture notes
+
+- Renderer resumes `AudioContext` (Electron often starts suspended) and mute-connects the AudioWorklet into the destination graph so processors actually run.
+- Worklet asset: `pcm16-worklet.js` (Vite `public/` / packaged renderer root). CSP allows `worker-src` for worklet modules.
+- `gpt-live-transcribe` requires client-side turn finalization via `input_audio_buffer.commit` (silence heuristic and/or Stop listening). Closing the provider socket alone is not treated as an implicit commit.
+- Commit only when the provider buffer still has uncommitted audio. Committing an empty buffer is treated as a benign lifecycle case (stop without speech / already committed), not a credentials failure.
 
 ## Desktop security
 

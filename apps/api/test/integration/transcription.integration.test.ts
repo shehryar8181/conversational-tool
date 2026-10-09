@@ -65,6 +65,36 @@ async function waitForType(
   });
 }
 
+async function waitForTypes(
+  socket: WebSocket,
+  types: readonly string[],
+  timeoutMs = 10_000,
+): Promise<Map<string, ReturnType<typeof parseServerToClientMessage>>> {
+  const remaining = new Set(types);
+  const found = new Map<string, ReturnType<typeof parseServerToClientMessage>>();
+  return await new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error(`Timeout waiting for ${[...remaining].join(', ')}`)),
+      timeoutMs,
+    );
+    const onMessage = (data: WebSocket.RawData) => {
+      const text = typeof data === 'string' ? data : data.toString('utf8');
+      const parsed = parseServerToClientMessage(text);
+      if (!parsed.ok || !remaining.has(parsed.message.type)) {
+        return;
+      }
+      remaining.delete(parsed.message.type);
+      found.set(parsed.message.type, parsed);
+      if (remaining.size === 0) {
+        clearTimeout(timer);
+        socket.off('message', onMessage);
+        resolve(found);
+      }
+    };
+    socket.on('message', onMessage);
+  });
+}
+
 describe('Realtime transcription (M14)', () => {
   let database: DatabaseHandle;
   let bundle: TestAppBundle | undefined;
@@ -184,6 +214,7 @@ describe('Realtime transcription (M14)', () => {
 
     await waitForType(socket, 'transcription.ready');
 
+    const transcriptWait = waitForTypes(socket, ['transcript.partial', 'transcript.final']);
     socket.send(
       serializeRealtimeMessage(
         createAudioChunkMessage({
@@ -197,10 +228,9 @@ describe('Realtime transcription (M14)', () => {
       ),
     );
 
-    const partial = await waitForType(socket, 'transcript.partial');
-    expect(partial.ok).toBe(true);
-    const final = await waitForType(socket, 'transcript.final');
-    expect(final.ok).toBe(true);
+    const transcripts = await transcriptWait;
+    expect(transcripts.get('transcript.partial')?.ok).toBe(true);
+    expect(transcripts.get('transcript.final')?.ok).toBe(true);
 
     socket.send(
       serializeRealtimeMessage(
@@ -212,5 +242,172 @@ describe('Realtime transcription (M14)', () => {
     );
     await waitForType(socket, 'transcription.stopped');
     socket.close();
+  }, 60_000);
+
+  it('stops cleanly with an empty audio buffer and ignores duplicate stops', async () => {
+    const cookie = await signIn();
+    const socket = new WebSocket(`ws://127.0.0.1:${port}/api/v1/realtime`, {
+      headers: {
+        Origin: 'http://localhost:5173',
+        Cookie: cookie,
+      },
+    });
+    await waitForOpen(socket);
+    await waitForType(socket, 'connection.ready');
+
+    const streamId = randomUUID();
+    socket.send(
+      serializeRealtimeMessage(
+        createTranscriptionStartMessage({
+          streamId,
+          audioFormat: {
+            encoding: TRANSCRIPTION_AUDIO_ENCODING,
+            sampleRateHz: TRANSCRIPTION_SAMPLE_RATE_HZ,
+            channelCount: TRANSCRIPTION_CHANNEL_COUNT,
+          },
+        }),
+      ),
+    );
+    await waitForType(socket, 'transcription.ready');
+
+    const errors: string[] = [];
+    socket.on('message', (data) => {
+      const text = typeof data === 'string' ? data : data.toString('utf8');
+      const parsed = parseServerToClientMessage(text);
+      if (parsed.ok && parsed.message.type === 'transcription.error') {
+        errors.push(parsed.message.payload.code);
+      }
+    });
+
+    const requestId = randomUUID();
+    socket.send(
+      serializeRealtimeMessage(
+        createTranscriptionStopMessage({
+          streamId,
+          requestId,
+        }),
+      ),
+    );
+    const stopped = await waitForType(socket, 'transcription.stopped');
+    expect(stopped.ok).toBe(true);
+    if (stopped.ok && stopped.message.type === 'transcription.stopped') {
+      expect(stopped.message.payload.incomplete).toBe(false);
+    }
+    expect(errors).toEqual([]);
+
+    // Duplicate stop after cleanup must be a silent no-op.
+    socket.send(
+      serializeRealtimeMessage(
+        createTranscriptionStopMessage({
+          streamId,
+          requestId: randomUUID(),
+        }),
+      ),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(errors).toEqual([]);
+    expect(provider.sessions).toHaveLength(1);
+    expect(provider.sessions[0]?.getDiagnostics?.()?.commitCount).toBe(0);
+    socket.close();
+  }, 60_000);
+
+  it('soft-fails provider commit errors during stop finalization', async () => {
+    provider.errorOnCommit = {
+      code: 'TRANSCRIPTION_PROVIDER_REJECTED',
+      message: 'commit rejected',
+      recoverable: false,
+    };
+    provider.autoRespond = false;
+
+    const cookie = await signIn();
+    const socket = new WebSocket(`ws://127.0.0.1:${port}/api/v1/realtime`, {
+      headers: {
+        Origin: 'http://localhost:5173',
+        Cookie: cookie,
+      },
+    });
+    await waitForOpen(socket);
+    await waitForType(socket, 'connection.ready');
+
+    const streamId = randomUUID();
+    socket.send(
+      serializeRealtimeMessage(
+        createTranscriptionStartMessage({
+          streamId,
+          audioFormat: {
+            encoding: TRANSCRIPTION_AUDIO_ENCODING,
+            sampleRateHz: TRANSCRIPTION_SAMPLE_RATE_HZ,
+            channelCount: TRANSCRIPTION_CHANNEL_COUNT,
+          },
+        }),
+      ),
+    );
+    await waitForType(socket, 'transcription.ready');
+
+    const errors: string[] = [];
+    socket.on('message', (data) => {
+      const text = typeof data === 'string' ? data : data.toString('utf8');
+      const parsed = parseServerToClientMessage(text);
+      if (parsed.ok && parsed.message.type === 'transcription.error') {
+        errors.push(parsed.message.payload.code);
+      }
+    });
+
+    socket.send(
+      serializeRealtimeMessage(
+        createAudioChunkMessage({
+          streamId,
+          sequence: 0,
+          encoding: TRANSCRIPTION_AUDIO_ENCODING,
+          sampleRateHz: TRANSCRIPTION_SAMPLE_RATE_HZ,
+          channelCount: TRANSCRIPTION_CHANNEL_COUNT,
+          audioBase64: Buffer.alloc(200).toString('base64'),
+        }),
+      ),
+    );
+
+    socket.send(
+      serializeRealtimeMessage(
+        createTranscriptionStopMessage({
+          streamId,
+          requestId: randomUUID(),
+        }),
+      ),
+    );
+    await waitForType(socket, 'transcription.stopped');
+    expect(errors).toEqual([]);
+    socket.close();
+  }, 60_000);
+
+  it('cleans up the provider session when the socket closes during capture', async () => {
+    const cookie = await signIn();
+    const socket = new WebSocket(`ws://127.0.0.1:${port}/api/v1/realtime`, {
+      headers: {
+        Origin: 'http://localhost:5173',
+        Cookie: cookie,
+      },
+    });
+    await waitForOpen(socket);
+    await waitForType(socket, 'connection.ready');
+
+    const streamId = randomUUID();
+    socket.send(
+      serializeRealtimeMessage(
+        createTranscriptionStartMessage({
+          streamId,
+          audioFormat: {
+            encoding: TRANSCRIPTION_AUDIO_ENCODING,
+            sampleRateHz: TRANSCRIPTION_SAMPLE_RATE_HZ,
+            channelCount: TRANSCRIPTION_CHANNEL_COUNT,
+          },
+        }),
+      ),
+    );
+    await waitForType(socket, 'transcription.ready');
+    expect(provider.sessions).toHaveLength(1);
+
+    socket.close();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(provider.sessions[0]?.getDiagnostics?.()?.closed).toBe(true);
   }, 60_000);
 });

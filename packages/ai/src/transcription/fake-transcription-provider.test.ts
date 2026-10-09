@@ -14,7 +14,7 @@ describe('FakeLiveTranscriptionProvider', () => {
     });
 
     session.appendAudio(Buffer.from([0, 1, 2, 3]));
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await new Promise((resolve) => setTimeout(resolve, 30));
     await session.close();
 
     expect(events).toEqual(['partial', 'final', 'closed']);

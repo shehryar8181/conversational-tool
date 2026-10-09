@@ -74,7 +74,7 @@ export function loadTranscriptionConfig(): TranscriptionConfig {
     throw new Error('OPENAI_REALTIME_TRANSCRIPTION_URL must not include a model query parameter.');
   }
 
-  const model = getOptionalEnv('TRANSCRIPTION_MODEL')?.trim() || 'gpt-4o-mini-transcribe';
+  const model = getOptionalEnv('TRANSCRIPTION_MODEL')?.trim() || 'gpt-live-transcribe';
 
   return {
     enabled,

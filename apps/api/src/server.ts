@@ -1,3 +1,5 @@
+import './load-env.js';
+
 import {
   closeSharedDatabase,
   createDatabase,
@@ -70,6 +72,17 @@ async function startServer(): Promise<void> {
     port: config.port,
     environment: config.environment,
   });
+  logger.info('transcription-config', {
+    enabled: config.transcription.enabled,
+    providerConfigured: Boolean(config.transcription.openaiApiKey),
+    model: config.transcription.model,
+    provider: config.transcription.provider,
+  });
+  if (config.transcription.enabled && !config.transcription.openaiApiKey) {
+    logger.warn('transcription-missing-openai-api-key', {
+      hint: 'Set OPENAI_API_KEY in the monorepo root .env (server-only) and restart the API.',
+    });
+  }
 }
 
 startServer().catch((error: unknown) => {

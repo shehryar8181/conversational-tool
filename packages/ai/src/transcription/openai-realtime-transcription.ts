@@ -29,6 +29,7 @@ export interface OpenAiRealtimeTranscriptionConfig {
  *
  * URL: `wss://api.openai.com/v1/realtime?intent=transcription` (no `model` query param).
  * Session: `session.update` with `session.type: "transcription"`.
+ * Uses the GA Realtime WebSocket (do not send the retired Realtime beta handshake header).
  */
 export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionProvider {
   readonly id = 'openai-realtime' as const;
@@ -37,7 +38,7 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
 
   async createSession(options: LiveTranscriptionSessionOptions): Promise<LiveTranscriptionSession> {
     if (!this.config.apiKey) {
-      throw createProviderError('TRANSCRIPTION_PROVIDER_REJECTED', false);
+      throw createProviderError('TRANSCRIPTION_PROVIDER_REJECTED', false, 'missing_configuration');
     }
 
     const WebSocketImpl = this.config.webSocketFactory ?? WebSocket;
@@ -49,7 +50,14 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
     let settled = false;
     let ready = false;
     let closed = false;
+    let finalizing = false;
     let speechActive = false;
+    let uncommittedBytes = 0;
+    let appendCount = 0;
+    let appendBytes = 0;
+    let partialEventCount = 0;
+    let finalEventCount = 0;
+    let commitCount = 0;
     let connectTimer: NodeJS.Timeout | null = null;
     let silenceTimer: NodeJS.Timeout | null = null;
     let resolveSession!: (session: LiveTranscriptionSession) => void;
@@ -63,7 +71,6 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
     const socket = new WebSocketImpl(this.config.realtimeUrl, {
       headers: {
         Authorization: `Bearer ${this.config.apiKey}`,
-        'OpenAI-Beta': 'realtime=v1',
       },
     });
 
@@ -105,7 +112,10 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
       emit({ kind: 'closed', reason });
     };
 
-    const fail = (code: TranscriptionErrorCode): void => {
+    const fail = (
+      code: TranscriptionErrorCode,
+      category: ProviderFailureCategory = 'provider_unavailable',
+    ): void => {
       const recoverable = isRecoverableTranscriptionError(code);
       emit({
         kind: 'error',
@@ -115,7 +125,7 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
       });
       if (!settled) {
         settled = true;
-        rejectSession(createProviderError(code, recoverable));
+        rejectSession(createProviderError(code, recoverable, category));
       }
       forceClose('error');
     };
@@ -164,25 +174,39 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
       };
     };
 
+    const commitIfNeeded = (): boolean => {
+      if (closed || !ready || uncommittedBytes <= 0) {
+        return false;
+      }
+      speechActive = false;
+      if (silenceTimer) {
+        clearTimeout(silenceTimer);
+        silenceTimer = null;
+      }
+      sendJson({ type: 'input_audio_buffer.commit' });
+      uncommittedBytes = 0;
+      commitCount += 1;
+      return true;
+    };
+
     const scheduleSilenceCommit = (): void => {
-      if (usesServerVad || closed) {
+      if (usesServerVad || closed || finalizing) {
         return;
       }
       if (silenceTimer) {
         clearTimeout(silenceTimer);
       }
       silenceTimer = setTimeout(() => {
-        if (!speechActive || closed) {
+        if (!speechActive || closed || finalizing) {
           return;
         }
-        speechActive = false;
-        sendJson({ type: 'input_audio_buffer.commit' });
+        commitIfNeeded();
       }, this.config.commitSilenceMs);
     };
 
     const session: LiveTranscriptionSession = {
       appendAudio: (pcm16le: Buffer): void => {
-        if (closed || !ready || pcm16le.length === 0) {
+        if (closed || finalizing || !ready || pcm16le.length === 0) {
           return;
         }
         if (pcm16le.length > this.config.maxPendingBytes) {
@@ -193,6 +217,9 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
           type: 'input_audio_buffer.append',
           audio: pcm16le.toString('base64'),
         });
+        appendCount += 1;
+        appendBytes += pcm16le.length;
+        uncommittedBytes += pcm16le.length;
 
         if (!usesServerVad) {
           let energy = 0;
@@ -200,7 +227,8 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
             energy += Math.abs(pcm16le.readInt16LE(i));
           }
           const avg = energy / Math.max(1, pcm16le.length / 2);
-          if (avg > 200) {
+          // Quiet mics often sit well below 200; keep threshold low for client-side turn ends.
+          if (avg > 40) {
             speechActive = true;
           }
           if (speechActive) {
@@ -209,26 +237,48 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
         }
       },
       commit: (): void => {
-        if (closed || !ready) {
-          return;
-        }
-        speechActive = false;
-        sendJson({ type: 'input_audio_buffer.commit' });
+        commitIfNeeded();
       },
       close: async (closeOptions?: { timeoutMs?: number }): Promise<void> => {
         if (closed) {
           return;
         }
+        finalizing = true;
         clearTimers();
-        if (!usesServerVad && ready) {
-          sendJson({ type: 'input_audio_buffer.commit' });
-        }
+        // Only commit when the provider buffer still has uncommitted audio.
+        const didCommit = commitIfNeeded();
         const timeoutMs = closeOptions?.timeoutMs ?? 5_000;
+        const finalizeWaitMs = appendCount > 0 ? Math.min(2_500, timeoutMs) : 0;
+        if (finalizeWaitMs > 0) {
+          // Wait for a final transcript when we just committed, or until prior finals exist.
+          const targetFinals = didCommit ? finalEventCount + 1 : Math.max(1, finalEventCount);
+          const waitStarted = Date.now();
+          await new Promise<void>((resolveWait) => {
+            const tick = (): void => {
+              if (
+                closed ||
+                finalEventCount >= targetFinals ||
+                Date.now() - waitStarted >= finalizeWaitMs
+              ) {
+                resolveWait();
+                return;
+              }
+              setTimeout(tick, 25);
+            };
+            tick();
+          });
+        }
+        if (closed) {
+          return;
+        }
         await new Promise<void>((resolveClose) => {
-          const timer = setTimeout(() => {
-            forceClose('shutdown-timeout');
-            resolveClose();
-          }, timeoutMs);
+          const timer = setTimeout(
+            () => {
+              forceClose('shutdown-timeout');
+              resolveClose();
+            },
+            Math.max(50, timeoutMs - finalizeWaitMs),
+          );
           const onClose = (): void => {
             clearTimeout(timer);
             forceClose('client-close');
@@ -246,10 +296,20 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
           }
         });
       },
+      getDiagnostics: () => ({
+        appendCount,
+        appendBytes,
+        partialEventCount,
+        finalEventCount,
+        ready,
+        closed,
+        commitCount,
+        uncommittedBytes,
+      }),
     };
 
     connectTimer = setTimeout(() => {
-      fail('TRANSCRIPTION_PROVIDER_TIMEOUT');
+      fail('TRANSCRIPTION_PROVIDER_TIMEOUT', 'network');
     }, this.config.connectTimeoutMs);
 
     socket.on('open', () => {
@@ -285,12 +345,21 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
           event.error && typeof event.error === 'object'
             ? (event.error as Record<string, unknown>)
             : {};
-        const codeRaw = typeof errorObj.code === 'string' ? errorObj.code : '';
-        if (codeRaw.includes('rate')) {
-          fail('TRANSCRIPTION_PROVIDER_UNAVAILABLE');
-        } else {
-          fail('TRANSCRIPTION_PROVIDER_REJECTED');
+        const classified = classifyProviderError(errorObj);
+        // Empty-buffer commit is a lifecycle no-op (stop without speech / already committed).
+        if (classified.category === 'empty_buffer') {
+          return;
         }
+        // Soft-fail finalization errors so Stop Listening does not look like bad credentials.
+        if (finalizing) {
+          return;
+        }
+        fail(classified.code, classified.category);
+        return;
+      }
+
+      if (type === 'input_audio_buffer.committed') {
+        uncommittedBytes = 0;
         return;
       }
 
@@ -304,6 +373,7 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
         partialTexts.set(itemId, nextText);
         const revision = (segmentRevisions.get(itemId) ?? 0) + 1;
         segmentRevisions.set(itemId, revision);
+        partialEventCount += 1;
         emit({
           kind: 'partial',
           segmentId: itemId,
@@ -335,6 +405,7 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
         } else if (typeof event.language === 'string') {
           language = event.language;
         }
+        finalEventCount += 1;
         emit({
           kind: 'final',
           segmentId: itemId,
@@ -346,12 +417,12 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
     });
 
     socket.on('error', () => {
-      fail('TRANSCRIPTION_PROVIDER_UNAVAILABLE');
+      fail('TRANSCRIPTION_PROVIDER_UNAVAILABLE', 'network');
     });
 
     socket.on('close', () => {
       if (!settled) {
-        fail('TRANSCRIPTION_PROVIDER_UNAVAILABLE');
+        fail('TRANSCRIPTION_PROVIDER_UNAVAILABLE', 'network');
         return;
       }
       forceClose('socket-close');
@@ -361,19 +432,80 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
   }
 }
 
+export type ProviderFailureCategory =
+  | 'missing_configuration'
+  | 'provider_auth'
+  | 'unsupported_configuration'
+  | 'empty_buffer'
+  | 'rate_limited'
+  | 'network'
+  | 'provider_unavailable';
+
+export function classifyProviderError(errorObj: Record<string, unknown>): {
+  readonly code: TranscriptionErrorCode;
+  readonly category: ProviderFailureCategory;
+} {
+  const codeRaw = typeof errorObj.code === 'string' ? errorObj.code.toLowerCase() : '';
+  const typeRaw = typeof errorObj.type === 'string' ? errorObj.type.toLowerCase() : '';
+  const messageRaw = typeof errorObj.message === 'string' ? errorObj.message.toLowerCase() : '';
+
+  if (
+    messageRaw.includes('buffer is empty') ||
+    messageRaw.includes('buffer too small') ||
+    messageRaw.includes('0ms of audio') ||
+    messageRaw.includes('0.00ms of audio') ||
+    (codeRaw.includes('input_audio_buffer') &&
+      (messageRaw.includes('empty') || messageRaw.includes('too small')))
+  ) {
+    return { code: 'TRANSCRIPTION_INCOMPLETE', category: 'empty_buffer' };
+  }
+
+  if (
+    codeRaw.includes('invalid_api_key') ||
+    codeRaw.includes('authentication') ||
+    typeRaw.includes('auth') ||
+    messageRaw.includes('incorrect api key') ||
+    messageRaw.includes('invalid api key')
+  ) {
+    return { code: 'TRANSCRIPTION_PROVIDER_REJECTED', category: 'provider_auth' };
+  }
+
+  if (codeRaw.includes('rate') || typeRaw.includes('rate') || messageRaw.includes('rate limit')) {
+    return { code: 'TRANSCRIPTION_PROVIDER_UNAVAILABLE', category: 'rate_limited' };
+  }
+
+  if (
+    codeRaw.includes('beta_api_shape_disabled') ||
+    messageRaw.includes('not supported') ||
+    messageRaw.includes('unsupported')
+  ) {
+    return { code: 'TRANSCRIPTION_PROVIDER_REJECTED', category: 'unsupported_configuration' };
+  }
+
+  if (codeRaw.includes('invalid_request') || typeRaw.includes('invalid_request')) {
+    return { code: 'TRANSCRIPTION_INCOMPLETE', category: 'unsupported_configuration' };
+  }
+
+  return { code: 'TRANSCRIPTION_PROVIDER_UNAVAILABLE', category: 'provider_unavailable' };
+}
+
 function createProviderError(
   code: TranscriptionErrorCode,
   recoverable: boolean,
+  category: ProviderFailureCategory,
 ): Error & {
   code: TranscriptionErrorCode;
   recoverable: boolean;
+  category: ProviderFailureCategory;
 } {
   const error = new Error(safeTranscriptionErrorMessage(code)) as Error & {
     code: TranscriptionErrorCode;
     recoverable: boolean;
+    category: ProviderFailureCategory;
   };
   error.code = code;
   error.recoverable = recoverable;
+  error.category = category;
   return error;
 }
 

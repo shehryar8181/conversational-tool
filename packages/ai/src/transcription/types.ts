@@ -36,6 +36,17 @@ export type LiveTranscriptionSessionOptions = {
   readonly onEvent: (event: LiveTranscriptionProviderEvent) => void;
 };
 
+export interface LiveTranscriptionSessionDiagnostics {
+  readonly appendCount: number;
+  readonly appendBytes: number;
+  readonly partialEventCount: number;
+  readonly finalEventCount: number;
+  readonly ready: boolean;
+  readonly closed: boolean;
+  readonly commitCount?: number;
+  readonly uncommittedBytes?: number;
+}
+
 export interface LiveTranscriptionSession {
   /** Accept ordered PCM16 mono 24 kHz bytes. */
   appendAudio(pcm16le: Buffer): void;
@@ -43,6 +54,8 @@ export interface LiveTranscriptionSession {
   commit(): void;
   /** Flush pending audio and close within a bounded timeout. */
   close(options?: { timeoutMs?: number }): Promise<void>;
+  /** Safe counters for development diagnostics (no audio/transcript content). */
+  getDiagnostics?(): LiveTranscriptionSessionDiagnostics;
 }
 
 export interface LiveTranscriptionProvider {

@@ -19,7 +19,11 @@ describe('navigation and CSP policy', () => {
     });
 
     expect(packaged).toContain("script-src 'self'");
+    expect(packaged).toContain("worker-src 'self' blob:");
+    expect(packaged).not.toMatch(/script-src[^;]*'unsafe-inline'/);
     expect(packaged).not.toContain('localhost:5173');
+    expect(development).toContain("script-src 'self' 'unsafe-inline' http://localhost:5173");
+    expect(development).toContain("worker-src 'self' blob: http://localhost:5173");
     expect(development).toContain('http://localhost:5173');
     expect(development).toContain('ws://localhost:5173');
   });

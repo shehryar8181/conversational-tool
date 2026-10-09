@@ -99,9 +99,9 @@ export function safeTranscriptionErrorMessage(code: TranscriptionErrorCode): str
     case 'TRANSCRIPTION_PROVIDER_TIMEOUT':
       return 'The transcription service timed out.';
     case 'TRANSCRIPTION_PROVIDER_REJECTED':
-      return 'The transcription service rejected the request.';
+      return 'The transcription service rejected the session configuration.';
     case 'TRANSCRIPTION_INCOMPLETE':
-      return 'Transcription ended before completion.';
+      return 'Transcription ended before a final result was available.';
     case 'TRANSCRIPTION_INTERNAL_ERROR':
       return 'A transcription error occurred.';
     case 'MICROPHONE_PERMISSION_DENIED':

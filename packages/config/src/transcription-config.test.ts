@@ -15,7 +15,7 @@ describe('loadTranscriptionConfig', () => {
     const config = loadTranscriptionConfig();
     expect(config.enabled).toBe(true);
     expect(config.openaiApiKey).toBeNull();
-    expect(config.model).toBe('gpt-4o-mini-transcribe');
+    expect(config.model).toBe('gpt-live-transcribe');
     expect(config.maxStreamsPerUser).toBe(1);
   });
 
