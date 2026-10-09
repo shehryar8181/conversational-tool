@@ -2,6 +2,16 @@
 
 import { useState, type FormEvent } from 'react';
 
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Stack,
+} from '@project/ui';
+
 import { Banner } from '../../../components/feedback/banner';
 import { FormField } from '../../../components/forms/form-field';
 import { authClient } from '../../../lib/auth/auth-client';
@@ -50,35 +60,43 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form className="stack card" onSubmit={onSubmit} noValidate>
-      <h1 className="page-title">Reset password</h1>
-      <p className="muted" style={{ margin: 0 }}>
-        Enter your email. If an account exists and email delivery is enabled, you will receive reset
-        instructions.
-      </p>
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      {success ? (
-        <Banner tone="success">
-          If an account exists for that email and delivery is available, reset instructions were
-          sent.
-        </Banner>
-      ) : null}
-      <FormField
-        label="Email"
-        name="email"
-        type="email"
-        autoComplete="email"
-        value={email}
-        onChange={(event) => setEmail(event.target.value)}
-        error={fieldError}
-        required
-      />
-      <button className="btn" type="submit" disabled={pending}>
-        {pending ? 'Submitting…' : 'Send reset link'}
-      </button>
-      <p className="muted" style={{ margin: 0 }}>
-        <a href={routes.login}>Back to sign in</a>
-      </p>
-    </form>
+    <Card className="w-full max-w-md">
+      <CardHeader>
+        <CardTitle className="text-2xl tracking-tight">Reset password</CardTitle>
+        <CardDescription>
+          Enter your email. If an account exists and email delivery is enabled, you will receive
+          reset instructions.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={onSubmit} noValidate>
+          <Stack gap="md">
+            {error ? <Banner tone="error">{error}</Banner> : null}
+            {success ? (
+              <Banner tone="success">
+                If an account exists for that email and delivery is available, reset instructions
+                were sent.
+              </Banner>
+            ) : null}
+            <FormField
+              label="Email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              error={fieldError}
+              required
+            />
+            <Button type="submit" disabled={pending} className="w-full">
+              {pending ? 'Submitting…' : 'Send reset link'}
+            </Button>
+            <p className="text-sm text-muted-foreground">
+              <a href={routes.login}>Back to sign in</a>
+            </p>
+          </Stack>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

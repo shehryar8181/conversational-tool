@@ -1,17 +1,27 @@
 import Link from 'next/link';
 
+import { Button, Card, CardContent, CardHeader, CardTitle, Stack } from '@project/ui';
+
 import { routes } from '../lib/routes/routes';
 
 export default function NotFound() {
   return (
-    <main className="public-shell stack">
-      <div className="card stack">
-        <h1 className="page-title">Page not found</h1>
-        <p className="muted" style={{ margin: 0 }}>
-          That administration route does not exist.
-        </p>
-        <Link href={routes.home}>Return home</Link>
-      </div>
+    <main className="public-shell">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-2xl tracking-tight">Page not found</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Stack gap="md">
+            <p className="text-sm text-muted-foreground">
+              That administration route does not exist.
+            </p>
+            <Button variant="outline" asChild>
+              <Link href={routes.home}>Return home</Link>
+            </Button>
+          </Stack>
+        </CardContent>
+      </Card>
     </main>
   );
 }

@@ -1,21 +1,19 @@
 import type { ReactNode } from 'react';
 
+import { Alert, AlertDescription } from '@project/ui';
+
 export function Banner({
-  children,
   tone = 'info',
+  children,
 }: {
-  children: ReactNode;
   tone?: 'info' | 'error' | 'success';
+  children: ReactNode;
 }) {
-  const className =
-    tone === 'error'
-      ? 'banner banner-error'
-      : tone === 'success'
-        ? 'banner banner-success'
-        : 'banner';
+  const variant = tone === 'error' ? 'destructive' : tone === 'success' ? 'success' : 'default';
+
   return (
-    <div className={className} role={tone === 'error' ? 'alert' : 'status'}>
-      {children}
-    </div>
+    <Alert variant={variant} role={tone === 'error' ? 'alert' : 'status'}>
+      <AlertDescription>{children}</AlertDescription>
+    </Alert>
   );
 }

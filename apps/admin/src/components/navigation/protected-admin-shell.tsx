@@ -74,7 +74,7 @@ export function ProtectedAdminShell({ children }: { children: ReactNode }) {
 
   if (isPending || authz.status === 'pending') {
     return (
-      <div className="page-shell">
+      <div className="mx-auto w-full max-w-3xl px-4 py-6">
         <LoadingState label="Verifying administrative access…" />
       </div>
     );
@@ -82,16 +82,16 @@ export function ProtectedAdminShell({ children }: { children: ReactNode }) {
 
   if (authz.status !== 'ready') {
     return (
-      <div className="page-shell">
+      <div className="mx-auto w-full max-w-3xl px-4 py-6">
         <LoadingState label="Redirecting…" />
       </div>
     );
   }
 
   return (
-    <div className="app-frame">
+    <div className="grid min-h-screen md:grid-cols-[240px_1fr]">
       <AdminNav email={authz.data.user.email} role={authz.data.admin.role} />
-      <main>{children}</main>
+      <main className="min-w-0 p-6 md:p-7">{children}</main>
     </div>
   );
 }

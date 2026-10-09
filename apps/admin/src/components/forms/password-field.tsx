@@ -1,42 +1,20 @@
 'use client';
 
-import { useId, useState, type InputHTMLAttributes } from 'react';
+import type { InputHTMLAttributes } from 'react';
 
-import { InlineError } from '../feedback/inline-error';
+import { FormField, PasswordInput } from '@project/ui';
 
-export interface PasswordFieldProps extends InputHTMLAttributes<HTMLInputElement> {
+interface PasswordFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
   label: string;
   error?: string;
 }
 
-export function PasswordField({ id, label, error, ...inputProps }: PasswordFieldProps) {
-  const generatedId = useId();
-  const fieldId = id ?? generatedId;
-  const errorId = fieldId ? `${fieldId}-error` : undefined;
-  const [visible, setVisible] = useState(false);
+export function PasswordField({ id, label, error, required, ...inputProps }: PasswordFieldProps) {
+  const fieldId = id ?? inputProps.name ?? 'password';
 
   return (
-    <div className="field">
-      <label htmlFor={fieldId}>{label}</label>
-      <div className="row">
-        <input
-          id={fieldId}
-          type={visible ? 'text' : 'password'}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? errorId : undefined}
-          style={{ flex: 1 }}
-          {...inputProps}
-        />
-        <button
-          type="button"
-          className="btn btn-secondary"
-          aria-pressed={visible}
-          onClick={() => setVisible((value) => !value)}
-        >
-          {visible ? 'Hide' : 'Show'}
-        </button>
-      </div>
-      <InlineError id={errorId} message={error} />
-    </div>
+    <FormField id={fieldId} label={label} error={error} required={required}>
+      <PasswordInput {...inputProps} />
+    </FormField>
   );
 }

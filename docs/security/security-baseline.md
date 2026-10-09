@@ -175,6 +175,14 @@ Documented from day one. Advanced security systems arrive in later milestones.
 16. Production cannot use the development-only bootstrap verification override.
 17. A valid customer login does not imply administrative access.
 
+## Shared UI package (M10)
+
+1. `@project/ui` is presentation-only and must not read server secrets or environment credentials.
+2. Shared components must not contain database, Redis, queue, or Better Auth server imports.
+3. Theme preference storage (if enabled) must never store authentication or session data.
+4. Do not use `dangerouslySetInnerHTML` with user-controlled content in shared UI.
+5. Admin authorization remains server-side; shared navigation components cannot grant privileges.
+
 ## Payment note
 
 Stripe/payment processing is intentionally postponed. Do not add payment credentials or SDK integration until the dedicated billing milestone.

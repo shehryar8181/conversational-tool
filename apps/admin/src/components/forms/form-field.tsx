@@ -1,27 +1,19 @@
-import { useId, type InputHTMLAttributes } from 'react';
+import type { InputHTMLAttributes, ReactNode } from 'react';
 
-import { InlineError } from '../feedback/inline-error';
+import { FormField as UiFormField, Input } from '@project/ui';
 
-export interface FormFieldProps extends InputHTMLAttributes<HTMLInputElement> {
+interface FormFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
   error?: string;
+  hint?: ReactNode;
 }
 
-export function FormField({ id, label, error, ...inputProps }: FormFieldProps) {
-  const generatedId = useId();
-  const fieldId = id ?? generatedId;
-  const errorId = fieldId ? `${fieldId}-error` : undefined;
+export function FormField({ id, label, error, hint, required, ...inputProps }: FormFieldProps) {
+  const fieldId = id ?? inputProps.name ?? 'field';
 
   return (
-    <div className="field">
-      <label htmlFor={fieldId}>{label}</label>
-      <input
-        id={fieldId}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
-        {...inputProps}
-      />
-      <InlineError id={errorId} message={error} />
-    </div>
+    <UiFormField id={fieldId} label={label} description={hint} error={error} required={required}>
+      <Input {...inputProps} />
+    </UiFormField>
   );
 }

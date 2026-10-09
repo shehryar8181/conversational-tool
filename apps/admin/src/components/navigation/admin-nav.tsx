@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+import { Badge, Button, cn } from '@project/ui';
+
 import { Banner } from '../feedback/banner';
 import { authClient } from '../../lib/auth/auth-client';
 import { routes } from '../../lib/routes/routes';
@@ -36,26 +38,32 @@ export function AdminNav({ email, role }: { email?: string | null; role?: string
   }
 
   return (
-    <aside className="app-nav" aria-label="Administration">
-      <div>
-        <strong>Internal Admin</strong>
-        {email ? <p className="muted">{email}</p> : null}
-        {role ? (
-          <p className="muted" style={{ marginTop: 0 }}>
-            Role: {role}
-          </p>
-        ) : null}
+    <aside
+      className="flex flex-col gap-4 border-b border-border bg-card p-4 md:min-h-screen md:border-r md:border-b-0"
+      aria-label="Administration"
+    >
+      <div className="space-y-2">
+        <strong className="text-foreground">Internal Admin</strong>
+        {email ? <p className="text-sm text-muted-foreground">{email}</p> : null}
+        {role ? <Badge variant="secondary">{role}</Badge> : null}
       </div>
-      <nav className="stack" aria-label="Admin sections">
-        <Link href={routes.admin} aria-current={pathname === routes.admin ? 'page' : undefined}>
+      <nav className="flex flex-col gap-1" aria-label="Admin sections">
+        <Link
+          href={routes.admin}
+          aria-current={pathname === routes.admin ? 'page' : undefined}
+          className={cn(
+            'rounded-md px-3 py-2 text-sm text-foreground no-underline hover:bg-accent',
+            pathname === routes.admin && 'bg-accent font-semibold',
+          )}
+        >
           Overview
         </Link>
       </nav>
-      <div className="nav-footer stack">
+      <div className="mt-auto flex flex-col gap-2">
         {error ? <Banner tone="error">{error}</Banner> : null}
-        <button type="button" className="btn btn-secondary" onClick={onSignOut} disabled={pending}>
+        <Button type="button" variant="outline" onClick={onSignOut} disabled={pending}>
           {pending ? 'Signing out…' : 'Sign out'}
-        </button>
+        </Button>
       </div>
     </aside>
   );

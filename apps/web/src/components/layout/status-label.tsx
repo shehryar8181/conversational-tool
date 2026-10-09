@@ -1,3 +1,5 @@
+import { StatusLabel as UiStatusLabel } from '@project/ui';
+
 export function StatusLabel({
   children,
   tone = 'neutral',
@@ -5,9 +7,14 @@ export function StatusLabel({
   children: string;
   tone?: 'neutral' | 'ok' | 'warn' | 'danger';
 }) {
-  return (
-    <span className="status-pill" data-tone={tone === 'neutral' ? undefined : tone}>
-      {children}
-    </span>
-  );
+  const mapped =
+    tone === 'ok'
+      ? 'success'
+      : tone === 'warn'
+        ? 'warning'
+        : tone === 'danger'
+          ? 'destructive'
+          : 'neutral';
+
+  return <UiStatusLabel tone={mapped} label={children} />;
 }

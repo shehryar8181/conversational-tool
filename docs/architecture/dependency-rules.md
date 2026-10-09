@@ -97,6 +97,27 @@ apps/api
 - Web/admin/desktop must not import server auth secrets or database clients.
 - Do not initialize a second Better Auth server outside `@project/auth` / `apps/api`.
 
+## UI package direction (M10)
+
+```text
+apps/web
+  ↓
+@project/ui
+
+apps/admin
+  ↓
+@project/ui
+
+apps/desktop (renderer only)
+  ↓
+@project/ui
+```
+
+- `@project/ui` may depend on React, Radix/shadcn primitives, Lucide, and class utilities.
+- `@project/ui` must not depend on `apps/*`, `@project/db`, `@project/auth` server entry points, `@project/redis`, `@project/queue`, or worker modules.
+- Do not import Next.js navigation or Electron main/preload APIs into `@project/ui`.
+- Do not install Bootstrap or a competing component framework alongside Tailwind/shadcn.
+
 ## Package-to-package rules
 
 - Prefer depending on lower-level contracts (`@project/types`) from higher-level packages.

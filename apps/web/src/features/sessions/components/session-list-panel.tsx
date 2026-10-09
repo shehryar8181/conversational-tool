@@ -3,6 +3,19 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
+import {
+  Button,
+  Card,
+  CardContent,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@project/ui';
+
 import { Banner } from '../../../components/feedback/banner';
 import { ConfirmDialog } from '../../../components/feedback/confirm-dialog';
 import { EmptyState } from '../../../components/feedback/empty-state';
@@ -88,19 +101,19 @@ export function SessionListPanel() {
   }
 
   return (
-    <div className="stack">
+    <Stack gap="md">
       <PageHeader
         title="Sessions"
         subtitle="Active sessions for your account. Session tokens are never shown."
         actions={
-          <button
-            className="btn btn-secondary"
+          <Button
+            variant="outline"
             type="button"
             onClick={() => setRevokeOthersOpen(true)}
             disabled={pending}
           >
             Sign out other sessions
-          </button>
+          </Button>
         }
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
@@ -109,45 +122,50 @@ export function SessionListPanel() {
           Your sessions will appear here after sign-in.
         </EmptyState>
       ) : (
-        <div className="card">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Status</th>
-                <th>Updated</th>
-                <th>Expires</th>
-                <th>Client</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {sessions.map((session) => (
-                <tr key={session.id}>
-                  <td>
-                    {session.isCurrent ? (
-                      <StatusLabel tone="ok">Current</StatusLabel>
-                    ) : (
-                      <StatusLabel>Active</StatusLabel>
-                    )}
-                  </td>
-                  <td>{new Date(session.updatedAt).toLocaleString()}</td>
-                  <td>{new Date(session.expiresAt).toLocaleString()}</td>
-                  <td className="muted">{session.userAgent ?? 'Unknown client'}</td>
-                  <td>
-                    <button
-                      className="btn btn-secondary"
-                      type="button"
-                      onClick={() => setRevokeTarget(session)}
-                      disabled={pending}
-                    >
-                      Revoke
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Card>
+          <CardContent className="pt-6">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Updated</TableHead>
+                  <TableHead>Expires</TableHead>
+                  <TableHead>Client</TableHead>
+                  <TableHead />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {sessions.map((session) => (
+                  <TableRow key={session.id}>
+                    <TableCell>
+                      {session.isCurrent ? (
+                        <StatusLabel tone="ok">Current</StatusLabel>
+                      ) : (
+                        <StatusLabel>Active</StatusLabel>
+                      )}
+                    </TableCell>
+                    <TableCell>{new Date(session.updatedAt).toLocaleString()}</TableCell>
+                    <TableCell>{new Date(session.expiresAt).toLocaleString()}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {session.userAgent ?? 'Unknown client'}
+                    </TableCell>
+                    <TableCell>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        type="button"
+                        onClick={() => setRevokeTarget(session)}
+                        disabled={pending}
+                      >
+                        Revoke
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       )}
       <ConfirmDialog
         open={Boolean(revokeTarget)}
@@ -173,6 +191,6 @@ export function SessionListPanel() {
         onCancel={() => setRevokeOthersOpen(false)}
         onConfirm={() => void onConfirmRevokeOthers()}
       />
-    </div>
+    </Stack>
   );
 }

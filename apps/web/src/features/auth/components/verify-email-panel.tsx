@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 
+import { Button, Card, CardContent, CardHeader, CardTitle, Stack } from '@project/ui';
+
 import { Banner } from '../../../components/feedback/banner';
 import { LoadingState } from '../../../components/feedback/loading-state';
 import { authClient, useSession } from '../../../lib/auth/auth-client';
@@ -50,26 +52,32 @@ export function VerifyEmailPanel() {
   }
 
   return (
-    <div className="card stack">
-      <h1 className="page-title">Email verification</h1>
-      {verified ? (
-        <Banner tone="success">Your email is verified.</Banner>
-      ) : (
-        <Banner tone="info">
-          Your email is not verified yet. Local development may have verification disabled.
-        </Banner>
-      )}
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      {message ? <Banner tone="success">{message}</Banner> : null}
-      {!verified ? (
-        <button className="btn" type="button" onClick={() => void onResend()} disabled={pending}>
-          {pending ? 'Sending…' : 'Resend verification email'}
-        </button>
-      ) : (
-        <a className="btn" href={routes.app}>
-          Continue to application
-        </a>
-      )}
-    </div>
+    <Card className="w-full max-w-md">
+      <CardHeader>
+        <CardTitle className="text-2xl tracking-tight">Email verification</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Stack gap="md">
+          {verified ? (
+            <Banner tone="success">Your email is verified.</Banner>
+          ) : (
+            <Banner tone="info">
+              Your email is not verified yet. Local development may have verification disabled.
+            </Banner>
+          )}
+          {error ? <Banner tone="error">{error}</Banner> : null}
+          {message ? <Banner tone="success">{message}</Banner> : null}
+          {!verified ? (
+            <Button type="button" onClick={() => void onResend()} disabled={pending}>
+              {pending ? 'Sending…' : 'Resend verification email'}
+            </Button>
+          ) : (
+            <Button asChild>
+              <a href={routes.app}>Continue to application</a>
+            </Button>
+          )}
+        </Stack>
+      </CardContent>
+    </Card>
   );
 }

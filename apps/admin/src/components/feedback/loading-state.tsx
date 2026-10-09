@@ -1,7 +1,5 @@
+import { Spinner } from '@project/ui';
+
 export function LoadingState({ label = 'Loading…' }: { label?: string }) {
-  return (
-    <p className="muted" role="status" aria-live="polite">
-      {label}
-    </p>
-  );
+  return <Spinner label={label} showLabel />;
 }

@@ -2,6 +2,19 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import {
+  Button,
+  Card,
+  CardContent,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@project/ui';
+
 import { Banner } from '../../../components/feedback/banner';
 import { EmptyState } from '../../../components/feedback/empty-state';
 import { LoadingState } from '../../../components/feedback/loading-state';
@@ -46,63 +59,65 @@ export function WorkspaceListPanel() {
 
   if (error) {
     return (
-      <div className="stack">
+      <Stack gap="md">
         <PageHeader title="Workspaces" />
         <Banner tone="error">{error}</Banner>
-        <button className="btn btn-secondary" type="button" onClick={() => void load()}>
+        <Button variant="outline" type="button" onClick={() => void load()}>
           Retry
-        </button>
-      </div>
+        </Button>
+      </Stack>
     );
   }
 
   if (!items || items.length === 0) {
     return (
-      <div className="stack">
+      <Stack gap="md">
         <PageHeader title="Workspaces" />
         <EmptyState title="No workspaces yet">
           Your personal workspace is provisioned by the backend after onboarding. If this persists,
           try reloading or contact support.
         </EmptyState>
-      </div>
+      </Stack>
     );
   }
 
   return (
-    <div className="stack">
+    <Stack gap="md">
       <PageHeader
         title="Workspaces"
         subtitle="Memberships for your account. Team invitations are not available in this milestone."
       />
-      <div className="card">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Type</th>
-              <th>Role</th>
-              <th>Created</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((workspace) => (
-              <tr key={workspace.workspaceId}>
-                <td>
-                  <strong>{workspace.name}</strong>
-                  <div className="muted">{workspace.slug}</div>
-                </td>
-                <td>
-                  <StatusLabel tone={workspace.type === 'PERSONAL' ? 'ok' : 'neutral'}>
-                    {workspace.type}
-                  </StatusLabel>
-                </td>
-                <td>{workspace.role}</td>
-                <td>{new Date(workspace.createdAt).toLocaleString()}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+      <Card>
+        <CardContent className="pt-6">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Role</TableHead>
+                <TableHead>Created</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.map((workspace) => (
+                <TableRow key={workspace.workspaceId}>
+                  <TableCell>
+                    <strong>{workspace.name}</strong>
+                    <div className="text-sm text-muted-foreground">{workspace.slug}</div>
+                  </TableCell>
+                  <TableCell>
+                    <StatusLabel tone={workspace.type === 'PERSONAL' ? 'ok' : 'neutral'}>
+                      {workspace.type}
+                    </StatusLabel>
+                  </TableCell>
+                  <TableCell>{workspace.role}</TableCell>
+                  <TableCell>{new Date(workspace.createdAt).toLocaleString()}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </Stack>
   );
 }

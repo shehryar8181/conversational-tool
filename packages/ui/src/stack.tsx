@@ -1,19 +1,26 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
+
+import { cn } from './lib/utils.js';
 
 export interface StackProps {
   children: ReactNode;
-  gap?: number;
+  gap?: 'sm' | 'md' | 'lg' | number;
+  className?: string;
 }
 
 /**
  * Presentational layout primitive only — no business logic.
  */
-export function Stack({ children, gap = 8 }: StackProps) {
-  const style: CSSProperties = {
-    display: 'flex',
-    flexDirection: 'column',
-    gap,
-  };
+export function Stack({ children, gap = 'md', className }: StackProps) {
+  const gapClass =
+    gap === 'sm' ? 'gap-2' : gap === 'md' ? 'gap-4' : gap === 'lg' ? 'gap-6' : undefined;
 
-  return <div style={style}>{children}</div>;
+  return (
+    <div
+      className={cn('flex flex-col', gapClass, className)}
+      style={typeof gap === 'number' ? { gap } : undefined}
+    >
+      {children}
+    </div>
+  );
 }

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 
+import { Button, Card, CardContent, Stack } from '@project/ui';
+
 import { Banner } from '../../../components/feedback/banner';
 import { LoadingState } from '../../../components/feedback/loading-state';
 import { PageHeader } from '../../../components/layout/page-header';
@@ -63,41 +65,45 @@ export function DashboardPanel() {
   }
 
   return (
-    <div className="stack">
+    <Stack gap="md">
       <PageHeader
         title={`Welcome${profile.displayName ? `, ${profile.displayName}` : ''}`}
         subtitle="Your customer account portal is connected to the live backend."
       />
-      <div className="card stack">
-        <div className="row">
-          <strong>{profile.email}</strong>
-          <StatusLabel tone={profile.emailVerified ? 'ok' : 'warn'}>
-            {profile.emailVerified ? 'Verified' : 'Unverified'}
-          </StatusLabel>
-        </div>
-        <p className="muted" style={{ margin: 0 }}>
-          Personal workspace: {workspaceName ?? 'Unavailable'}
-        </p>
-        <p className="muted" style={{ margin: 0 }}>
-          Active devices: {deviceCount === null ? 'Unavailable' : deviceCount}
-          {' · '}
-          Sessions: {sessionCount === null ? 'Unavailable' : sessionCount}
-        </p>
-        <div className="row">
-          <a className="btn btn-secondary" href={routes.account}>
-            Account
-          </a>
-          <a className="btn btn-secondary" href={routes.workspaces}>
-            Workspaces
-          </a>
-          <a className="btn btn-secondary" href={routes.devices}>
-            Devices
-          </a>
-          <a className="btn btn-secondary" href={routes.sessions}>
-            Sessions
-          </a>
-        </div>
-      </div>
-    </div>
+      <Card>
+        <CardContent className="pt-6">
+          <Stack gap="md">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong>{profile.email}</strong>
+              <StatusLabel tone={profile.emailVerified ? 'ok' : 'warn'}>
+                {profile.emailVerified ? 'Verified' : 'Unverified'}
+              </StatusLabel>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Personal workspace: {workspaceName ?? 'Unavailable'}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Active devices: {deviceCount === null ? 'Unavailable' : deviceCount}
+              {' · '}
+              Sessions: {sessionCount === null ? 'Unavailable' : sessionCount}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" asChild>
+                <a href={routes.account}>Account</a>
+              </Button>
+              <Button variant="outline" asChild>
+                <a href={routes.workspaces}>Workspaces</a>
+              </Button>
+              <Button variant="outline" asChild>
+                <a href={routes.devices}>Devices</a>
+              </Button>
+              <Button variant="outline" asChild>
+                <a href={routes.sessions}>Sessions</a>
+              </Button>
+            </div>
+          </Stack>
+        </CardContent>
+      </Card>
+    </Stack>
   );
 }

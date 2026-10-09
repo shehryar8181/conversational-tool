@@ -2,6 +2,16 @@
 
 import { useEffect, useState } from 'react';
 
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Stack,
+  StatusLabel,
+} from '@project/ui';
+
 import { Banner } from '../../../components/feedback/banner';
 import { LoadingState } from '../../../components/feedback/loading-state';
 import { fetchAdminMe, type AdminMeData } from '../../administration/services/admin-me-service';
@@ -46,53 +56,58 @@ export function AdminDashboard() {
   }
 
   return (
-    <div className="stack">
-      <header className="stack" style={{ gap: '0.35rem' }}>
-        <h1 className="page-title">Administration overview</h1>
-        <p className="muted" style={{ margin: 0 }}>
+    <Stack gap="md">
+      <header className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold tracking-tight">Administration overview</h1>
+        <p className="text-sm text-muted-foreground">
           Verified administrative identity for this session. Operational modules will appear in
           later milestones.
         </p>
       </header>
 
-      <section className="card stack" aria-labelledby="identity-heading">
-        <h2 id="identity-heading" style={{ margin: 0, fontSize: '1.1rem' }}>
-          Identity
-        </h2>
-        <dl className="definition-list">
-          <dt>Display name</dt>
-          <dd>{data.user.displayName || '—'}</dd>
-          <dt>Email</dt>
-          <dd>{data.user.email}</dd>
-          <dt>Role</dt>
-          <dd>
-            <span className="status-pill" data-tone="ok">
-              {data.admin.role}
-            </span>
-          </dd>
-          <dt>Status</dt>
-          <dd>
-            <span className="status-pill" data-tone="ok">
-              {data.admin.status}
-            </span>
-          </dd>
-        </dl>
-      </section>
+      <Card aria-labelledby="identity-heading">
+        <CardHeader>
+          <CardTitle id="identity-heading">Identity</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <dl className="grid gap-3 sm:grid-cols-[minmax(8rem,auto)_1fr]">
+            <dt className="text-sm font-medium text-muted-foreground">Display name</dt>
+            <dd>{data.user.displayName || '—'}</dd>
+            <dt className="text-sm font-medium text-muted-foreground">Email</dt>
+            <dd>{data.user.email}</dd>
+            <dt className="text-sm font-medium text-muted-foreground">Role</dt>
+            <dd>
+              <StatusLabel tone="success" label={data.admin.role} />
+            </dd>
+            <dt className="text-sm font-medium text-muted-foreground">Status</dt>
+            <dd>
+              <StatusLabel tone="success" label={data.admin.status} />
+            </dd>
+          </dl>
+        </CardContent>
+      </Card>
 
-      <section className="card stack" aria-labelledby="permissions-heading">
-        <h2 id="permissions-heading" style={{ margin: 0, fontSize: '1.1rem' }}>
-          Permissions
-        </h2>
-        <p className="muted" style={{ margin: 0 }}>
-          Resolved server-side from the administrative role. Client state cannot elevate these
-          values.
-        </p>
-        <ul className="permission-list">
-          {data.admin.permissions.map((permission) => (
-            <li key={permission}>{permission}</li>
-          ))}
-        </ul>
-      </section>
-    </div>
+      <Card aria-labelledby="permissions-heading">
+        <CardHeader>
+          <CardTitle id="permissions-heading">Permissions</CardTitle>
+          <CardDescription>
+            Resolved server-side from the administrative role. Client state cannot elevate these
+            values.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ul className="flex flex-col gap-2 text-sm">
+            {data.admin.permissions.map((permission) => (
+              <li
+                key={permission}
+                className="rounded-md border border-border bg-muted/40 px-3 py-2 font-mono text-xs"
+              >
+                {permission}
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
+    </Stack>
   );
 }

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import { Button, Card, CardContent, Stack } from '@project/ui';
+
 import { Banner } from '../../../components/feedback/banner';
 import { ConfirmDialog } from '../../../components/feedback/confirm-dialog';
 import { EmptyState } from '../../../components/feedback/empty-state';
@@ -90,7 +92,7 @@ export function DeviceListPanel() {
   }
 
   return (
-    <div className="stack">
+    <Stack gap="md">
       <PageHeader
         title="Devices"
         subtitle="Registered installations for your account. Desktop registration arrives with Electron auth."
@@ -102,63 +104,67 @@ export function DeviceListPanel() {
           not create fake devices.
         </EmptyState>
       ) : (
-        <div className="stack">
+        <Stack gap="md">
           {devices.map((device) => (
-            <div className="card stack" key={device.id}>
-              <div className="row" style={{ justifyContent: 'space-between' }}>
-                <div>
-                  <strong>{device.name}</strong>
-                  <div className="muted">
-                    {device.platform}
-                    {device.appVersion ? ` · v${device.appVersion}` : ''}
+            <Card key={device.id}>
+              <CardContent className="pt-6">
+                <Stack gap="md">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <strong>{device.name}</strong>
+                      <div className="text-sm text-muted-foreground">
+                        {device.platform}
+                        {device.appVersion ? ` · v${device.appVersion}` : ''}
+                      </div>
+                    </div>
+                    <StatusLabel tone={device.status === 'ACTIVE' ? 'ok' : 'danger'}>
+                      {device.status}
+                    </StatusLabel>
                   </div>
-                </div>
-                <StatusLabel tone={device.status === 'ACTIVE' ? 'ok' : 'danger'}>
-                  {device.status}
-                </StatusLabel>
-              </div>
-              <p className="muted" style={{ margin: 0 }}>
-                Created {new Date(device.createdAt).toLocaleString()}
-                {device.lastSeenAt
-                  ? ` · Last seen ${new Date(device.lastSeenAt).toLocaleString()}`
-                  : ''}
-              </p>
-              {device.status === 'ACTIVE' ? (
-                <>
-                  <FormField
-                    label="Device name"
-                    name={`name-${device.id}`}
-                    value={renameDrafts[device.id] ?? ''}
-                    onChange={(event) =>
-                      setRenameDrafts((current) => ({
-                        ...current,
-                        [device.id]: event.target.value,
-                      }))
-                    }
-                  />
-                  <div className="row">
-                    <button
-                      className="btn btn-secondary"
-                      type="button"
-                      disabled={pendingId === device.id}
-                      onClick={() => void onRename(device)}
-                    >
-                      Save name
-                    </button>
-                    <button
-                      className="btn btn-danger"
-                      type="button"
-                      disabled={pendingId === device.id}
-                      onClick={() => setRevokeTarget(device)}
-                    >
-                      Revoke
-                    </button>
-                  </div>
-                </>
-              ) : null}
-            </div>
+                  <p className="text-sm text-muted-foreground">
+                    Created {new Date(device.createdAt).toLocaleString()}
+                    {device.lastSeenAt
+                      ? ` · Last seen ${new Date(device.lastSeenAt).toLocaleString()}`
+                      : ''}
+                  </p>
+                  {device.status === 'ACTIVE' ? (
+                    <>
+                      <FormField
+                        label="Device name"
+                        name={`name-${device.id}`}
+                        value={renameDrafts[device.id] ?? ''}
+                        onChange={(event) =>
+                          setRenameDrafts((current) => ({
+                            ...current,
+                            [device.id]: event.target.value,
+                          }))
+                        }
+                      />
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          variant="outline"
+                          type="button"
+                          disabled={pendingId === device.id}
+                          onClick={() => void onRename(device)}
+                        >
+                          Save name
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          type="button"
+                          disabled={pendingId === device.id}
+                          onClick={() => setRevokeTarget(device)}
+                        >
+                          Revoke
+                        </Button>
+                      </div>
+                    </>
+                  ) : null}
+                </Stack>
+              </CardContent>
+            </Card>
           ))}
-        </div>
+        </Stack>
       )}
       <ConfirmDialog
         open={Boolean(revokeTarget)}
@@ -170,6 +176,6 @@ export function DeviceListPanel() {
         onCancel={() => setRevokeTarget(null)}
         onConfirm={() => void onConfirmRevoke()}
       />
-    </div>
+    </Stack>
   );
 }

@@ -25,7 +25,7 @@ export function ProtectedAppShell({ children }: { children: ReactNode }) {
 
   if (isPending) {
     return (
-      <div className="page-shell">
+      <div className="mx-auto w-full max-w-5xl px-4 py-6">
         <LoadingState label="Checking your session…" />
       </div>
     );
@@ -33,7 +33,7 @@ export function ProtectedAppShell({ children }: { children: ReactNode }) {
 
   if (!data?.session) {
     return (
-      <div className="page-shell">
+      <div className="mx-auto w-full max-w-5xl px-4 py-6">
         <LoadingState label="Redirecting to sign in…" />
       </div>
     );
@@ -41,16 +41,16 @@ export function ProtectedAppShell({ children }: { children: ReactNode }) {
 
   if (error) {
     return (
-      <div className="page-shell">
+      <div className="mx-auto w-full max-w-5xl px-4 py-6">
         <LoadingState label="Unable to verify your session." />
       </div>
     );
   }
 
   return (
-    <div className="app-frame">
+    <div className="mx-auto grid w-full max-w-5xl gap-5 px-4 py-5 md:grid-cols-[240px_1fr]">
       <AppNav email={data.user?.email} />
-      <main>{children}</main>
+      <main className="min-w-0">{children}</main>
     </div>
   );
 }

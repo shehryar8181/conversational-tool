@@ -4,6 +4,16 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { z } from 'zod';
 
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Stack,
+} from '@project/ui';
+
 import { Banner } from '../../../components/feedback/banner';
 import { FormField } from '../../../components/forms/form-field';
 import { PasswordField } from '../../../components/forms/password-field';
@@ -61,35 +71,43 @@ export function AdminLoginForm({ returnPath }: { returnPath?: string | null }) {
   }
 
   return (
-    <form className="stack card" onSubmit={onSubmit} noValidate>
-      <h1 className="page-title">Administrator sign in</h1>
-      <p className="muted" style={{ margin: 0 }}>
-        Sign in with an existing account that has an active administrative grant. Customer accounts
-        without admin authorization cannot access this application.
-      </p>
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      <FormField
-        label="Email"
-        name="email"
-        type="email"
-        autoComplete="username"
-        value={email}
-        onChange={(event) => setEmail(event.target.value)}
-        error={fieldErrors.email}
-        required
-      />
-      <PasswordField
-        label="Password"
-        name="password"
-        autoComplete="current-password"
-        value={password}
-        onChange={(event) => setPassword(event.target.value)}
-        error={fieldErrors.password}
-        required
-      />
-      <button className="btn" type="submit" disabled={pending}>
-        {pending ? 'Signing in…' : 'Sign in'}
-      </button>
-    </form>
+    <Card className="w-full max-w-md">
+      <CardHeader>
+        <CardTitle className="text-2xl tracking-tight">Administrator sign in</CardTitle>
+        <CardDescription>
+          Sign in with an existing account that has an active administrative grant. Customer
+          accounts without admin authorization cannot access this application.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={onSubmit} noValidate>
+          <Stack gap="md">
+            {error ? <Banner tone="error">{error}</Banner> : null}
+            <FormField
+              label="Email"
+              name="email"
+              type="email"
+              autoComplete="username"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              error={fieldErrors.email}
+              required
+            />
+            <PasswordField
+              label="Password"
+              name="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              error={fieldErrors.password}
+              required
+            />
+            <Button type="submit" disabled={pending} className="w-full">
+              {pending ? 'Signing in…' : 'Sign in'}
+            </Button>
+          </Stack>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

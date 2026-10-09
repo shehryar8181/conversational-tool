@@ -3,6 +3,16 @@
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Stack,
+} from '@project/ui';
+
 import { Banner } from '../../../components/feedback/banner';
 import { PasswordField } from '../../../components/forms/password-field';
 import { authClient } from '../../../lib/auth/auth-client';
@@ -21,11 +31,19 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
 
   if (!token) {
     return (
-      <div className="card stack">
-        <h1 className="page-title">Invalid reset link</h1>
-        <Banner tone="error">This password reset link is missing or invalid.</Banner>
-        <a href={routes.forgotPassword}>Request a new reset link</a>
-      </div>
+      <Card className="w-full max-w-md">
+        <CardHeader>
+          <CardTitle className="text-2xl tracking-tight">Invalid reset link</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Stack gap="md">
+            <Banner tone="error">This password reset link is missing or invalid.</Banner>
+            <Button variant="outline" asChild>
+              <a href={routes.forgotPassword}>Request a new reset link</a>
+            </Button>
+          </Stack>
+        </CardContent>
+      </Card>
     );
   }
 
@@ -62,34 +80,44 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
   }
 
   return (
-    <form className="stack card" onSubmit={onSubmit} noValidate>
-      <h1 className="page-title">Choose a new password</h1>
-      <p className="muted" style={{ margin: 0 }}>
-        Use {WEB_PASSWORD_POLICY.minLength}–{WEB_PASSWORD_POLICY.maxLength} characters.
-      </p>
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      {success ? <Banner tone="success">Password updated. Redirecting to sign in…</Banner> : null}
-      <PasswordField
-        label="New password"
-        name="password"
-        autoComplete="new-password"
-        value={password}
-        onChange={(event) => setPassword(event.target.value)}
-        error={fieldErrors.password}
-        required
-      />
-      <PasswordField
-        label="Confirm new password"
-        name="confirmPassword"
-        autoComplete="new-password"
-        value={confirmPassword}
-        onChange={(event) => setConfirmPassword(event.target.value)}
-        error={fieldErrors.confirmPassword}
-        required
-      />
-      <button className="btn" type="submit" disabled={pending || success}>
-        {pending ? 'Updating…' : 'Update password'}
-      </button>
-    </form>
+    <Card className="w-full max-w-md">
+      <CardHeader>
+        <CardTitle className="text-2xl tracking-tight">Choose a new password</CardTitle>
+        <CardDescription>
+          Use {WEB_PASSWORD_POLICY.minLength}–{WEB_PASSWORD_POLICY.maxLength} characters.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={onSubmit} noValidate>
+          <Stack gap="md">
+            {error ? <Banner tone="error">{error}</Banner> : null}
+            {success ? (
+              <Banner tone="success">Password updated. Redirecting to sign in…</Banner>
+            ) : null}
+            <PasswordField
+              label="New password"
+              name="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              error={fieldErrors.password}
+              required
+            />
+            <PasswordField
+              label="Confirm new password"
+              name="confirmPassword"
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              error={fieldErrors.confirmPassword}
+              required
+            />
+            <Button type="submit" disabled={pending || success} className="w-full">
+              {pending ? 'Updating…' : 'Update password'}
+            </Button>
+          </Stack>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

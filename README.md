@@ -28,7 +28,7 @@ tests/          Cross-cutting architecture validation
 
 | Package               | Responsibility                                  |
 | --------------------- | ----------------------------------------------- |
-| `@project/ui`         | Presentational UI primitives                    |
+| `@project/ui`         | Tailwind/shadcn shared UI primitives and tokens |
 | `@project/types`      | Shared domain types                             |
 | `@project/validation` | Zod schemas and contracts                       |
 | `@project/db`         | Drizzle schema, migrations, repositories        |
@@ -236,11 +236,25 @@ pnpm clean
 
 See `docs/development/local-development.md` and `docs/security/security-baseline.md`.
 
+## UI development
+
+Styling and shared components use **Tailwind CSS v4** and **shadcn/ui** via `@project/ui`. Bootstrap and competing UI frameworks are not used.
+
+```bash
+pnpm --filter @project/ui build
+pnpm --filter @project/web dev
+# Dev-only component showcase: http://localhost:3000/ui-showcase
+```
+
+See [design system architecture](docs/architecture/design-system.md) and [UI component development](docs/development/ui-component-development.md).
+
 ## Documentation
 
 - [Architecture overview](docs/architecture/overview.md)
 - [Dependency rules](docs/architecture/dependency-rules.md)
+- [Design system](docs/architecture/design-system.md)
 - [Local development](docs/development/local-development.md)
+- [UI component development](docs/development/ui-component-development.md)
 - [Security baseline](docs/security/security-baseline.md)
 - [Monorepo decision](docs/decisions/0001-monorepo.md)
 - [Docker infrastructure decision](docs/decisions/0002-docker-local-infrastructure.md)
@@ -256,7 +270,8 @@ See `docs/development/local-development.md` and `docs/security/security-baseline
 - [Account/workspace/device decision](docs/decisions/0009-account-workspace-device-management.md)
 - [Customer web portal decision](docs/decisions/0010-customer-web-auth-portal.md)
 - [Admin authorization decision](docs/decisions/0011-admin-authorization-foundation.md)
+- [Tailwind/shadcn design system decision](docs/decisions/0012-tailwind-shadcn-design-system.md)
 
 ## Status
 
-M1–M9 are in place: monorepo, Docker Postgres/Redis, Drizzle, Redis/BullMQ jobs, Fastify HTTP API, Better Auth authentication, account/workspace/device/session APIs, the customer web authentication/account portal, and the secure admin authorization foundation (`admin_users`, bootstrap CLI, `/api/v1/admin/me`, `apps/admin` shell).
+M1–M10 are in place: monorepo, Docker Postgres/Redis, Drizzle, Redis/BullMQ jobs, Fastify HTTP API, Better Auth authentication, account/workspace/device/session APIs, the customer web authentication/account portal, the secure admin authorization foundation, and the Tailwind CSS + shadcn/ui shared design system (`@project/ui`).

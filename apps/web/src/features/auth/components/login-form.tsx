@@ -3,6 +3,16 @@
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Stack,
+} from '@project/ui';
+
 import { Banner } from '../../../components/feedback/banner';
 import { FormField } from '../../../components/forms/form-field';
 import { PasswordField } from '../../../components/forms/password-field';
@@ -53,39 +63,45 @@ export function LoginForm({ returnPath }: { returnPath?: string | null }) {
   }
 
   return (
-    <form className="stack card" onSubmit={onSubmit} noValidate>
-      <h1 className="page-title">Sign in</h1>
-      <p className="muted" style={{ margin: 0 }}>
-        Use your email and password for this application.
-      </p>
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      <FormField
-        label="Email"
-        name="email"
-        type="email"
-        autoComplete="email"
-        value={email}
-        onChange={(event) => setEmail(event.target.value)}
-        error={fieldErrors.email}
-        required
-      />
-      <PasswordField
-        label="Password"
-        name="password"
-        autoComplete="current-password"
-        value={password}
-        onChange={(event) => setPassword(event.target.value)}
-        error={fieldErrors.password}
-        required
-      />
-      <button className="btn" type="submit" disabled={pending}>
-        {pending ? 'Signing in…' : 'Sign in'}
-      </button>
-      <p className="muted" style={{ margin: 0 }}>
-        <a href={routes.forgotPassword}>Forgot password?</a>
-        {' · '}
-        <a href={routes.register}>Create an account</a>
-      </p>
-    </form>
+    <Card className="w-full max-w-md">
+      <CardHeader>
+        <CardTitle className="text-2xl tracking-tight">Sign in</CardTitle>
+        <CardDescription>Use your email and password for this application.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={onSubmit} noValidate>
+          <Stack gap="md">
+            {error ? <Banner tone="error">{error}</Banner> : null}
+            <FormField
+              label="Email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              error={fieldErrors.email}
+              required
+            />
+            <PasswordField
+              label="Password"
+              name="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              error={fieldErrors.password}
+              required
+            />
+            <Button type="submit" disabled={pending} className="w-full">
+              {pending ? 'Signing in…' : 'Sign in'}
+            </Button>
+            <p className="text-sm text-muted-foreground">
+              <a href={routes.forgotPassword}>Forgot password?</a>
+              {' · '}
+              <a href={routes.register}>Create an account</a>
+            </p>
+          </Stack>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

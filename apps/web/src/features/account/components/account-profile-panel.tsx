@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 
+import { Button, Card, CardContent, Stack } from '@project/ui';
+
 import { Banner } from '../../../components/feedback/banner';
 import { LoadingState } from '../../../components/feedback/loading-state';
 import { FormField } from '../../../components/forms/form-field';
@@ -99,12 +101,12 @@ export function AccountProfilePanel() {
 
   if (!profile && error) {
     return (
-      <div className="stack">
+      <Stack gap="md">
         <Banner tone="error">{error}</Banner>
-        <button className="btn btn-secondary" type="button" onClick={() => void load()}>
+        <Button variant="outline" type="button" onClick={() => void load()}>
           Retry
-        </button>
-      </div>
+        </Button>
+      </Stack>
     );
   }
 
@@ -113,56 +115,57 @@ export function AccountProfilePanel() {
   }
 
   return (
-    <div className="stack">
+    <Stack gap="md">
       <PageHeader
         title="Account"
         subtitle="Manage your profile. Email changes require a separate verified workflow."
       />
       {error ? <Banner tone="error">{error}</Banner> : null}
       {success ? <Banner tone="success">{success}</Banner> : null}
-      <div className="card stack">
-        <div className="row">
-          <strong>{profile.email}</strong>
-          <StatusLabel tone={profile.emailVerified ? 'ok' : 'warn'}>
-            {profile.emailVerified ? 'Email verified' : 'Email unverified'}
-          </StatusLabel>
-        </div>
-        <p className="muted" style={{ margin: 0 }}>
-          Member since {new Date(profile.createdAt).toLocaleString()}
-        </p>
-        <form className="stack" onSubmit={onSubmit} noValidate>
-          <FormField
-            label="Display name"
-            name="displayName"
-            value={displayName}
-            onChange={(event) => setDisplayName(event.target.value)}
-            error={fieldErrors.displayName}
-            required
-          />
-          <FormField
-            label="Avatar URL"
-            name="avatarUrl"
-            type="url"
-            value={avatarUrl}
-            onChange={(event) => setAvatarUrl(event.target.value)}
-            error={fieldErrors.avatarUrl}
-            hint="Optional http(s) URL. Leave blank to clear."
-          />
-          <div className="row">
-            <button className="btn" type="submit" disabled={pending}>
-              {pending ? 'Saving…' : 'Save changes'}
-            </button>
-            <button
-              className="btn btn-secondary"
-              type="button"
-              onClick={onCancel}
-              disabled={pending}
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      <Card>
+        <CardContent className="pt-6">
+          <Stack gap="md">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong>{profile.email}</strong>
+              <StatusLabel tone={profile.emailVerified ? 'ok' : 'warn'}>
+                {profile.emailVerified ? 'Email verified' : 'Email unverified'}
+              </StatusLabel>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Member since {new Date(profile.createdAt).toLocaleString()}
+            </p>
+            <form onSubmit={onSubmit} noValidate>
+              <Stack gap="md">
+                <FormField
+                  label="Display name"
+                  name="displayName"
+                  value={displayName}
+                  onChange={(event) => setDisplayName(event.target.value)}
+                  error={fieldErrors.displayName}
+                  required
+                />
+                <FormField
+                  label="Avatar URL"
+                  name="avatarUrl"
+                  type="url"
+                  value={avatarUrl}
+                  onChange={(event) => setAvatarUrl(event.target.value)}
+                  error={fieldErrors.avatarUrl}
+                  hint="Optional http(s) URL. Leave blank to clear."
+                />
+                <div className="flex flex-wrap gap-2">
+                  <Button type="submit" disabled={pending}>
+                    {pending ? 'Saving…' : 'Save changes'}
+                  </Button>
+                  <Button variant="outline" type="button" onClick={onCancel} disabled={pending}>
+                    Cancel
+                  </Button>
+                </div>
+              </Stack>
+            </form>
+          </Stack>
+        </CardContent>
+      </Card>
+    </Stack>
   );
 }

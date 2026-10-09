@@ -1,6 +1,17 @@
 'use client';
 
-import { useEffect, useId, useRef } from 'react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  buttonVariants,
+  cn,
+} from '@project/ui';
 
 export function ConfirmDialog({
   open,
@@ -23,58 +34,33 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  const titleId = useId();
-  const descriptionId = useId();
-  const cancelRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (open) {
-      cancelRef.current?.focus();
-    }
-  }, [open]);
-
-  if (!open) {
-    return null;
-  }
-
   return (
-    <div className="dialog-backdrop" role="presentation" onClick={onCancel}>
-      <div
-        className="dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={descriptionId}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="stack">
-          <h2 id={titleId} style={{ margin: 0, fontSize: '1.15rem' }}>
-            {title}
-          </h2>
-          <p id={descriptionId} className="muted" style={{ margin: 0 }}>
-            {description}
-          </p>
-          <div className="row">
-            <button
-              ref={cancelRef}
-              type="button"
-              className="btn btn-secondary"
-              onClick={onCancel}
-              disabled={pending}
-            >
-              {cancelLabel}
-            </button>
-            <button
-              type="button"
-              className={danger ? 'btn btn-danger' : 'btn'}
-              onClick={onConfirm}
-              disabled={pending}
-            >
-              {pending ? 'Working…' : confirmLabel}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <AlertDialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !pending) {
+          onCancel();
+        }
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={pending} onClick={onCancel}>
+            {cancelLabel}
+          </AlertDialogCancel>
+          <AlertDialogAction
+            disabled={pending}
+            className={cn(danger && buttonVariants({ variant: 'destructive' }))}
+            onClick={onConfirm}
+          >
+            {pending ? 'Working…' : confirmLabel}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
