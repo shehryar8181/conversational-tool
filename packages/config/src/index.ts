@@ -13,3 +13,4 @@ export {
 export { loadQueueConfig, type QueueConfig } from './queue-config.js';
 export { assertLocalRedisUrl, loadRedisConfig, type RedisConfig } from './redis-config.js';
 export { getOptionalEnv, loadRuntimeConfig, type RuntimeConfig } from './runtime-config.js';
+export { loadRealtimeConfig, type RealtimeConfig } from './realtime-config.js';

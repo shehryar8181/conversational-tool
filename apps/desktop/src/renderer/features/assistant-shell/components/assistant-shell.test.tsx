@@ -8,6 +8,7 @@ import { AssistantShell } from './assistant-shell.js';
 function createMockApi(overrides?: {
   windowControls?: Partial<DesktopAPI['windowControls']>;
   auth?: Partial<DesktopAPI['auth']>;
+  realtime?: Partial<DesktopAPI['realtime']>;
 }): DesktopAPI {
   const windowState = {
     isVisible: true,
@@ -49,6 +50,20 @@ function createMockApi(overrides?: {
       openExternalPath: vi.fn(async () => ({ ok: true })),
       onAuthStateChanged: vi.fn(() => () => undefined),
       ...overrides?.auth,
+    },
+    realtime: {
+      getSnapshot: vi.fn(async () => ({
+        phase: 'idle' as const,
+        connectionId: null,
+        protocolVersion: null,
+        errorCode: null,
+        errorMessage: null,
+        lastReadyAt: null,
+      })),
+      start: vi.fn(),
+      stop: vi.fn(),
+      onStateChanged: vi.fn(() => () => undefined),
+      ...overrides?.realtime,
     },
   };
 }

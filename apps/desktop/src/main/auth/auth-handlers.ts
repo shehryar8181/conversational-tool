@@ -16,6 +16,7 @@ import { mainLogger } from '../lib/logger.js';
 import { openApprovedExternalUrl } from '../security/external-links.js';
 import type { SenderTrustContext } from '../security/sender-validation.js';
 import { isTrustedIpcSender } from '../security/sender-validation.js';
+import { startRealtimeIfAuthenticated, stopRealtime } from '../realtime/realtime-manager.js';
 import { getAuthenticatedProfile, signInWithEmailPassword, signOut } from './auth-api-client.js';
 
 export interface AuthHandlerContext {
@@ -53,11 +54,13 @@ export function createAuthHandlers(context: AuthHandlerContext) {
         user: result.data,
         errorMessage: null,
       };
+      startRealtimeIfAuthenticated(context.getConfig(), context.getPrimaryWindow);
       emitAuthState(context, snapshot);
       return { ok: true, snapshot };
     },
     signOut: async (event: IpcMainInvokeEvent): Promise<DesktopAuthResult> => {
       assertTrusted(event, context);
+      stopRealtime('sign-out');
       const result = await signOut(context.getConfig());
       const snapshot = signedOutSnapshot(
         result.ok
@@ -93,6 +96,7 @@ export async function restoreSession(context: AuthHandlerContext): Promise<Deskt
   if (!result.ok) {
     // Only a confirmed 401 (handled as ok + null user) means signed-out.
     // Network/server failures must not clear a potentially valid session.
+    // Do not stop realtime on temporary outages.
     const snapshot: DesktopAuthSnapshot = {
       phase: 'error',
       user: null,
@@ -103,6 +107,7 @@ export async function restoreSession(context: AuthHandlerContext): Promise<Deskt
   }
 
   if (!result.data) {
+    stopRealtime('session-invalid');
     const snapshot = signedOutSnapshot(null);
     emitAuthState(context, snapshot);
     return { ok: true, snapshot };
@@ -113,6 +118,7 @@ export async function restoreSession(context: AuthHandlerContext): Promise<Deskt
     user: result.data,
     errorMessage: null,
   };
+  startRealtimeIfAuthenticated(context.getConfig(), context.getPrimaryWindow);
   emitAuthState(context, snapshot);
   return { ok: true, snapshot };
 }

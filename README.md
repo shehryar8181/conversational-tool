@@ -36,7 +36,7 @@ tests/          Cross-cutting architecture validation
 | `@project/queue`      | BullMQ queues, jobs, processors, worker runtime |
 | `@project/auth`       | Better Auth server, sessions, email abstraction |
 | `@project/ai`         | AI provider abstractions                        |
-| `@project/realtime`   | Realtime event contracts                        |
+| `@project/realtime`   | Versioned realtime WebSocket protocol           |
 | `@project/billing`    | Plans/entitlements abstractions (no Stripe yet) |
 | `@project/config`     | Typed configuration helpers                     |
 | `@project/telemetry`  | Logging/observability abstractions              |
@@ -296,7 +296,9 @@ Details: [Electron architecture](docs/architecture/electron-architecture.md), [d
 - [Desktop development](docs/development/desktop-development.md)
 - [Electron desktop foundation decision](docs/decisions/0013-electron-desktop-foundation.md)
 - [Electron desktop authentication decision](docs/decisions/0014-electron-desktop-authentication.md)
+- [Realtime protocol](docs/architecture/realtime-protocol.md)
+- [Authenticated realtime protocol decision](docs/decisions/0015-authenticated-realtime-protocol.md)
 
 ## Status
 
-M1–M12 are in place: monorepo, Docker Postgres/Redis, Drizzle, Redis/BullMQ jobs, Fastify HTTP API, Better Auth authentication, account/workspace/device/session APIs, the customer web authentication/account portal, the secure admin authorization foundation, the Tailwind CSS + shadcn/ui shared design system (`@project/ui`), the secure Electron floating desktop shell, and Electron desktop authentication against the central session API.
+M1–M13 are in place: monorepo, Docker Postgres/Redis, Drizzle, Redis/BullMQ jobs, Fastify HTTP API, Better Auth authentication, account/workspace/device/session APIs, the customer web authentication/account portal, the secure admin authorization foundation, the Tailwind CSS + shadcn/ui shared design system (`@project/ui`), the secure Electron floating desktop shell, Electron desktop authentication against the central session API, and the authenticated realtime WebSocket protocol foundation.

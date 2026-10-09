@@ -21,6 +21,8 @@ describe('preload surface', () => {
     expect(apiSource).toContain('authGetSnapshot');
     expect(apiSource).toContain('authSignIn');
     expect(apiSource).toContain('authSignOut');
+    expect(apiSource).toContain('realtimeGetSnapshot');
+    expect(apiSource).toContain('realtimeStart');
     expect(apiSource).not.toContain('ipcRenderer.invoke(channel');
   });
 });

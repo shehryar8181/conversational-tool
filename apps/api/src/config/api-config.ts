@@ -3,12 +3,14 @@ import {
   loadAuthConfig,
   loadDatabaseConfig,
   loadQueueConfig,
+  loadRealtimeConfig,
   loadRedisConfig,
   loadRuntimeConfig,
   type ApiHttpConfig,
   type AuthConfig,
   type DatabaseConfig,
   type QueueConfig,
+  type RealtimeConfig,
   type RedisConfig,
 } from '@project/config';
 
@@ -25,6 +27,7 @@ export interface ApiConfig {
   redis: RedisConfig;
   queue: QueueConfig;
   auth: AuthConfig;
+  realtime: RealtimeConfig;
 }
 
 export function loadApiConfig(): ApiConfig {
@@ -48,5 +51,6 @@ export function loadApiConfig(): ApiConfig {
     redis: loadRedisConfig(),
     queue: loadQueueConfig(),
     auth,
+    realtime: loadRealtimeConfig(),
   };
 }

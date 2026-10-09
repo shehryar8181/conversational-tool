@@ -1,3 +1,4 @@
+import type { RealtimeClientSnapshot } from '@project/realtime';
 import { Alert, AlertDescription, AlertTitle, Button, Card, CardContent, Stack } from '@project/ui';
 
 import { AuthenticatedSessionPanel } from '../../auth/components/authenticated-session-panel.js';
@@ -8,6 +9,7 @@ import type { AssistantShellState } from '../types/shell-state.js';
 export interface AssistantContentProps {
   readonly shellState: AssistantShellState;
   readonly authSnapshot: DesktopAuthSnapshot;
+  readonly realtimeSnapshot: RealtimeClientSnapshot;
   readonly onSignIn: (input: {
     email: string;
     password: string;
@@ -20,6 +22,7 @@ export interface AssistantContentProps {
 export function AssistantContent({
   shellState,
   authSnapshot,
+  realtimeSnapshot,
   onSignIn,
   onSignOut,
   onOpenExternal,
@@ -78,6 +81,7 @@ export function AssistantContent({
               user={authSnapshot.user}
               signingOut={authSnapshot.phase === 'signing-out'}
               errorMessage={authSnapshot.errorMessage}
+              realtimeSnapshot={realtimeSnapshot}
               onSignOut={onSignOut}
             />
           )

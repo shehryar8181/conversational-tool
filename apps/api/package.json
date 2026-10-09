@@ -20,7 +20,9 @@
     "@project/auth": "workspace:*",
     "@project/config": "workspace:*",
     "@project/db": "workspace:*",
+    "@fastify/websocket": "^11.2.0",
     "@project/queue": "workspace:*",
+    "@project/realtime": "workspace:*",
     "@project/redis": "workspace:*",
     "@project/telemetry": "workspace:*",
     "@project/types": "workspace:*",
@@ -30,9 +32,11 @@
     "zod": "^4.1.11"
   },
   "devDependencies": {
+    "@types/ws": "^8.18.1",
     "dotenv": "^18.0.6",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "ws": "^8.18.3"
   }
 }

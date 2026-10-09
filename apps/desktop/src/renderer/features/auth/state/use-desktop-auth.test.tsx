@@ -47,6 +47,19 @@ function createAuthApi(overrides?: Partial<DesktopAPI['auth']>): DesktopAPI {
       onAuthStateChanged: vi.fn(() => () => undefined),
       ...overrides,
     },
+    realtime: {
+      getSnapshot: vi.fn(async () => ({
+        phase: 'idle' as const,
+        connectionId: null,
+        protocolVersion: null,
+        errorCode: null,
+        errorMessage: null,
+        lastReadyAt: null,
+      })),
+      start: vi.fn(),
+      stop: vi.fn(),
+      onStateChanged: vi.fn(() => () => undefined),
+    },
   };
 }
 

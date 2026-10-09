@@ -7,7 +7,12 @@ export { clearAuthInstance, getAuthInstance, setAuthInstance } from './server/au
 export { createAuth, type AuthInstance } from './server/create-auth.js';
 
 export { getAuthSession, type AuthHeadersInput } from './sessions/get-auth-session.js';
+export {
+  isAuthSessionActive,
+  type SessionActivityCheckResult,
+} from './sessions/is-auth-session-active.js';
 export { requireAuthSession } from './sessions/require-auth-session.js';
+
 export {
   revokeAllAuthSessions,
   revokeCurrentAuthSession,

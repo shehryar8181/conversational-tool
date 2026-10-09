@@ -269,6 +269,11 @@ describe('repository structure', () => {
     expect(
       existsSync(path.join(repoRoot, 'docs/decisions/0014-electron-desktop-authentication.md')),
     ).toBe(true);
+    expect(
+      existsSync(path.join(repoRoot, 'docs/decisions/0015-authenticated-realtime-protocol.md')),
+    ).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'docs/architecture/realtime-protocol.md'))).toBe(true);
+
     expect(existsSync(path.join(repoRoot, 'apps/desktop/src/main/auth/auth-handlers.ts'))).toBe(
       true,
     );

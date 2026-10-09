@@ -1,3 +1,4 @@
+import type { RealtimeClientSnapshot } from '@project/realtime';
 import {
   Badge,
   Button,
@@ -10,11 +11,13 @@ import {
 } from '@project/ui';
 
 import type { DesktopAuthUser } from '../../../../shared/types/auth-types.js';
+import { ConnectionStatusBadge } from '../../realtime/components/connection-status-badge.js';
 
 export interface AuthenticatedSessionPanelProps {
   readonly user: DesktopAuthUser;
   readonly signingOut: boolean;
   readonly errorMessage: string | null;
+  readonly realtimeSnapshot: RealtimeClientSnapshot;
   readonly onSignOut: () => void;
 }
 
@@ -22,6 +25,7 @@ export function AuthenticatedSessionPanel({
   user,
   signingOut,
   errorMessage,
+  realtimeSnapshot,
   onSignOut,
 }: AuthenticatedSessionPanelProps) {
   return (
@@ -44,6 +48,7 @@ export function AuthenticatedSessionPanel({
                 {user.emailVerified ? 'Email verified' : 'Email unverified'}
               </Badge>
               <Badge variant="outline">Server session</Badge>
+              <ConnectionStatusBadge snapshot={realtimeSnapshot} />
             </div>
           </div>
 
@@ -53,9 +58,15 @@ export function AuthenticatedSessionPanel({
             </p>
           ) : null}
 
+          {realtimeSnapshot.phase === 'error' && realtimeSnapshot.errorMessage ? (
+            <p className="text-sm text-destructive" role="status">
+              {realtimeSnapshot.errorMessage}
+            </p>
+          ) : null}
+
           <p className="text-xs text-muted-foreground">
-            Conversational assistance features will appear in later milestones. This shell only
-            manages authentication and window controls.
+            Realtime transport is connected for future assistance features. Audio, transcription,
+            and AI responses are not available in this milestone.
           </p>
 
           <Button

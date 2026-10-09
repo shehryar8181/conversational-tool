@@ -1,3 +1,5 @@
+import type { RealtimeClientSnapshot } from '@project/realtime';
+
 import type {
   DesktopAuthResult,
   DesktopExternalAuthPath,
@@ -30,10 +32,18 @@ export interface DesktopAuthApi {
   onAuthStateChanged(callback: (snapshot: DesktopAuthSnapshot) => void): () => void;
 }
 
+export interface DesktopRealtimeApi {
+  getSnapshot(): Promise<RealtimeClientSnapshot>;
+  start(): Promise<RealtimeClientSnapshot>;
+  stop(): Promise<RealtimeClientSnapshot>;
+  onStateChanged(callback: (snapshot: RealtimeClientSnapshot) => void): () => void;
+}
+
 export interface DesktopAPI {
   getApplicationInfo(): Promise<ApplicationInfo>;
   windowControls: DesktopWindowControls;
   auth: DesktopAuthApi;
+  realtime: DesktopRealtimeApi;
 }
 
 declare global {

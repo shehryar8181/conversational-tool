@@ -1,12 +1,20 @@
 import { ipcRenderer } from 'electron';
 
-import type { ApplicationInfo, DesktopAPI, DesktopAuthApi } from '../shared/types/desktop-api.js';
+import type { RealtimeClientSnapshot } from '@project/realtime';
+
+import type {
+  ApplicationInfo,
+  DesktopAPI,
+  DesktopAuthApi,
+  DesktopRealtimeApi,
+} from '../shared/types/desktop-api.js';
 import type { DesktopAuthResult, DesktopSignInRequest } from '../shared/types/auth-types.js';
 import type { WindowStateSnapshot } from '../shared/types/window-types.js';
 import { IpcInvokeChannels } from '../shared/ipc/ipc-channels.js';
 import { subscribeToDesktopEvent } from './event-subscriptions.js';
 import {
   DESKTOP_EVENT_AUTH_STATE_CHANGED,
+  DESKTOP_EVENT_REALTIME_STATE_CHANGED,
   DESKTOP_EVENT_WINDOW_STATE_CHANGED,
 } from '../shared/types/desktop-events.js';
 
@@ -27,6 +35,19 @@ function createAuthApi(): DesktopAuthApi {
   };
 }
 
+function createRealtimeApi(): DesktopRealtimeApi {
+  return {
+    getSnapshot: () =>
+      ipcRenderer.invoke(IpcInvokeChannels.realtimeGetSnapshot) as Promise<RealtimeClientSnapshot>,
+    start: () =>
+      ipcRenderer.invoke(IpcInvokeChannels.realtimeStart) as Promise<RealtimeClientSnapshot>,
+    stop: () =>
+      ipcRenderer.invoke(IpcInvokeChannels.realtimeStop) as Promise<RealtimeClientSnapshot>,
+    onStateChanged: (callback) =>
+      subscribeToDesktopEvent(DESKTOP_EVENT_REALTIME_STATE_CHANGED, callback),
+  };
+}
+
 export function createDesktopApi(): DesktopAPI {
   return {
     getApplicationInfo: () =>
@@ -44,5 +65,6 @@ export function createDesktopApi(): DesktopAPI {
         subscribeToDesktopEvent(DESKTOP_EVENT_WINDOW_STATE_CHANGED, callback),
     },
     auth: createAuthApi(),
+    realtime: createRealtimeApi(),
   };
 }

@@ -136,8 +136,9 @@ React + Tailwind/shadcn + @project/ui
 optional @project/telemetry (presentation-safe logging only via main)
 ```
 
-- Desktop may depend on `@project/ui`, `@project/telemetry`, and local shared types/validation inside `apps/desktop`.
+- Desktop may depend on `@project/ui`, `@project/telemetry`, `@project/realtime`, and local shared types/validation inside `apps/desktop`.
 - Desktop must not depend on `@project/db`, `@project/redis`, `@project/queue`, or server-only `@project/auth`.
+- `@project/realtime` may depend on Zod only; it must not import Electron, Fastify, React, or `@project/db`.
 - The renderer must not import Electron main modules, Node filesystem APIs, or unrestricted IPC helpers.
 - `@project/ui` must not import Electron main/preload or `apps/desktop` internals.
 

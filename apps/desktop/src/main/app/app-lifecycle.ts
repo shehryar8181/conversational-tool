@@ -6,6 +6,7 @@ import { app, type BrowserWindow } from 'electron';
 import { registerIpcHandlers } from '../ipc/register-ipc-handlers.js';
 import { attachWindowStateEmitters } from '../ipc/window-handlers.js';
 import { loadDesktopConfig } from '../config/desktop-config.js';
+import { disposeRealtimeManager } from '../realtime/realtime-manager.js';
 import { DESKTOP_EVENT_WINDOW_STATE_CHANGED } from '../../shared/types/desktop-events.js';
 import { mainLogger } from '../lib/logger.js';
 import { applyDefaultDenyPermissionPolicy } from '../security/permission-policy.js';
@@ -135,6 +136,7 @@ export function registerProcessLifecycleHandlers(): void {
   });
 
   app.on('before-quit', () => {
+    disposeRealtimeManager();
     mainLogger.info('Desktop application shutting down');
   });
 }

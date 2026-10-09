@@ -14,12 +14,16 @@ describe('IPC channel registry', () => {
       'desktop:auth:sign-in',
       'desktop:auth:sign-out',
       'desktop:auth:open-external',
+      'desktop:realtime:get-snapshot',
+      'desktop:realtime:start',
+      'desktop:realtime:stop',
     ]);
   });
 
   it('rejects unknown channels', () => {
     expect(isAllowedIpcInvokeChannel('desktop:window:minimize')).toBe(true);
     expect(isAllowedIpcInvokeChannel('desktop:auth:get-snapshot')).toBe(true);
+    expect(isAllowedIpcInvokeChannel('desktop:realtime:start')).toBe(true);
     expect(isAllowedIpcInvokeChannel('desktop:auth:login')).toBe(false);
     expect(isAllowedIpcInvokeChannel('arbitrary')).toBe(false);
   });

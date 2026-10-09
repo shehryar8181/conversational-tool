@@ -67,6 +67,10 @@ Hot reload applies to renderer changes. Main/preload changes require restarting 
 
 Device registration is intentionally not part of M12.
 
+### Realtime transport (M13)
+
+After authentication, the main process opens `ws(s)://<DESKTOP_API_URL>/api/v1/realtime` using the persistent auth cookie jar and `DESKTOP_AUTH_ORIGIN`. The renderer only observes typed realtime status via `desktopAPI.realtime`. See [realtime-protocol.md](../architecture/realtime-protocol.md).
+
 ## Quality commands
 
 ```powershell

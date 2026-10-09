@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron';
 
 import { createAuthHandlers, type AuthHandlerContext } from '../auth/auth-handlers.js';
+import { createRealtimeHandlers } from '../realtime/realtime-handlers.js';
 import { mainLogger } from '../lib/logger.js';
 import { IpcInvokeChannels } from './ipc-channels.js';
 import { IpcValidationError } from './ipc-validation.js';
@@ -17,6 +18,7 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
 
   const windowHandlers = createWindowHandlers(context);
   const authHandlers = createAuthHandlers(context);
+  const realtimeHandlers = createRealtimeHandlers(context);
 
   ipcMain.handle(IpcInvokeChannels.applicationGetInfo, wrap(windowHandlers.getApplicationInfo));
   ipcMain.handle(IpcInvokeChannels.windowMinimize, wrap(windowHandlers.minimize));
@@ -27,6 +29,9 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
   ipcMain.handle(IpcInvokeChannels.authSignIn, wrap(authHandlers.signIn));
   ipcMain.handle(IpcInvokeChannels.authSignOut, wrap(authHandlers.signOut));
   ipcMain.handle(IpcInvokeChannels.authOpenExternal, wrap(authHandlers.openExternalPath));
+  ipcMain.handle(IpcInvokeChannels.realtimeGetSnapshot, wrap(realtimeHandlers.getSnapshot));
+  ipcMain.handle(IpcInvokeChannels.realtimeStart, wrap(realtimeHandlers.start));
+  ipcMain.handle(IpcInvokeChannels.realtimeStop, wrap(realtimeHandlers.stop));
 
   registered = true;
   mainLogger.info('Registered desktop IPC handlers');

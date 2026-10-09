@@ -12,6 +12,9 @@ export const IpcInvokeChannels = {
   authSignIn: 'desktop:auth:sign-in',
   authSignOut: 'desktop:auth:sign-out',
   authOpenExternal: 'desktop:auth:open-external',
+  realtimeGetSnapshot: 'desktop:realtime:get-snapshot',
+  realtimeStart: 'desktop:realtime:start',
+  realtimeStop: 'desktop:realtime:stop',
 } as const;
 
 export type IpcInvokeChannel = (typeof IpcInvokeChannels)[keyof typeof IpcInvokeChannels];

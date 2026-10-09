@@ -18,11 +18,13 @@
     "clean": "rimraf dist out release"
   },
   "dependencies": {
+    "@project/realtime": "workspace:*",
     "@project/telemetry": "workspace:*",
     "@project/ui": "workspace:*",
     "lucide-react": "^1.54.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "ws": "^8.18.3",
     "zod": "^4.1.11"
   },
   "devDependencies": {
@@ -32,6 +34,7 @@
     "@testing-library/user-event": "^14.6.7",
     "@types/react": "^19.2.2",
     "@types/react-dom": "^19.2.1",
+    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^5.0.4",
     "electron": "^38.2.1",
     "electron-builder": "^26.0.12",
