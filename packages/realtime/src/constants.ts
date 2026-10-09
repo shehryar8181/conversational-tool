@@ -4,8 +4,11 @@ export const REALTIME_PROTOCOL_VERSION = 1 as const;
 /** WebSocket path under the versioned API prefix. */
 export const REALTIME_PATH = '/api/v1/realtime' as const;
 
-/** Maximum serialized JSON text frame size (bytes). */
-export const REALTIME_MAX_MESSAGE_BYTES = 8_192;
+/**
+ * Maximum serialized JSON text frame size (bytes).
+ * Sized for ~100 ms mono PCM16 @ 24 kHz audio.chunk envelopes (M14).
+ */
+export const REALTIME_MAX_MESSAGE_BYTES = 24_576;
 
 /** Maximum UTF-16 code units for string fields that are not opaque IDs. */
 export const REALTIME_MAX_STRING_LENGTH = 256;

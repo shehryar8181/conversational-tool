@@ -15,6 +15,10 @@ export const IpcInvokeChannels = {
   realtimeGetSnapshot: 'desktop:realtime:get-snapshot',
   realtimeStart: 'desktop:realtime:start',
   realtimeStop: 'desktop:realtime:stop',
+  transcriptionSetMicrophoneAllowed: 'desktop:transcription:set-microphone-allowed',
+  transcriptionStart: 'desktop:transcription:start',
+  transcriptionSendAudioChunk: 'desktop:transcription:send-audio-chunk',
+  transcriptionStop: 'desktop:transcription:stop',
 } as const;
 
 export type IpcInvokeChannel = (typeof IpcInvokeChannels)[keyof typeof IpcInvokeChannels];

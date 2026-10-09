@@ -3,6 +3,7 @@ import { ipcRenderer, type IpcRendererEvent } from 'electron';
 import {
   DESKTOP_EVENT_AUTH_STATE_CHANGED,
   DESKTOP_EVENT_REALTIME_STATE_CHANGED,
+  DESKTOP_EVENT_TRANSCRIPTION_MESSAGE,
   DESKTOP_EVENT_WINDOW_STATE_CHANGED,
   type DesktopEventName,
   type DesktopEventPayloadMap,
@@ -12,6 +13,7 @@ const ALLOWED_EVENTS: ReadonlySet<DesktopEventName> = new Set([
   DESKTOP_EVENT_WINDOW_STATE_CHANGED,
   DESKTOP_EVENT_AUTH_STATE_CHANGED,
   DESKTOP_EVENT_REALTIME_STATE_CHANGED,
+  DESKTOP_EVENT_TRANSCRIPTION_MESSAGE,
 ]);
 
 export function subscribeToDesktopEvent<TEvent extends DesktopEventName>(

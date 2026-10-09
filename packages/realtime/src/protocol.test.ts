@@ -36,7 +36,7 @@ describe('realtime protocol', () => {
 
   it('rejects unknown message types', () => {
     const ping = createConnectionPingMessage();
-    const raw = JSON.stringify({ ...ping, type: 'audio.chunk' });
+    const raw = JSON.stringify({ ...ping, type: 'conversation.create' });
     const parsed = parseClientToServerMessage(raw);
     expect(parsed.ok).toBe(false);
     if (!parsed.ok) {
@@ -65,7 +65,7 @@ describe('realtime protocol', () => {
   });
 
   it('rejects oversized payloads', () => {
-    const huge = 'x'.repeat(20_000);
+    const huge = 'x'.repeat(40_000);
     const result = parseClientToServerMessage(huge);
     expect(result.ok).toBe(false);
     if (!result.ok) {

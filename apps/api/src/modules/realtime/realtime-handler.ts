@@ -1,7 +1,8 @@
 import type { WebSocket } from 'ws';
 
+import type { LiveTranscriptionProvider } from '@project/ai';
 import { getAuthSession, isAuthSessionActive, type AuthInstance } from '@project/auth';
-import type { RealtimeConfig } from '@project/config';
+import type { RealtimeConfig, TranscriptionConfig } from '@project/config';
 import type { AppDatabase } from '@project/db';
 import {
   REALTIME_CLOSE_CODES,
@@ -20,14 +21,25 @@ import {
   type RegisteredRealtimeConnection,
 } from './connection-registry.js';
 import { isTrustedRealtimeOrigin } from './origin-policy.js';
+import {
+  cleanupConnectionTranscription,
+  handleAudioChunk,
+  handleTranscriptionStart,
+  handleTranscriptionStop,
+  type TranscriptionHandlerDeps,
+} from './transcription-handler.js';
+import type { TranscriptionStreamRegistry } from './transcription-stream-registry.js';
 
 export interface RealtimeHandlerDeps {
   readonly auth: AuthInstance;
   readonly db: AppDatabase;
   readonly config: RealtimeConfig;
+  readonly transcription: TranscriptionConfig;
   readonly trustedOrigins: readonly string[];
   readonly logger: Logger;
   readonly registry: RealtimeConnectionRegistry;
+  readonly streams: TranscriptionStreamRegistry;
+  readonly transcriptionProviderFactory?: () => LiveTranscriptionProvider | null;
 }
 
 function safeClose(socket: WebSocket, code: number, reason: string): void {
@@ -76,7 +88,14 @@ export async function acceptRealtimeConnection(
   headers: Record<string, string | string[] | undefined>,
   deps: RealtimeHandlerDeps,
 ): Promise<void> {
-  const { auth, db, config, trustedOrigins, logger, registry } = deps;
+  const { auth, db, config, trustedOrigins, logger, registry, streams, transcription } = deps;
+
+  const transcriptionDeps: TranscriptionHandlerDeps = {
+    config: transcription,
+    logger,
+    streams,
+    providerFactory: deps.transcriptionProviderFactory,
+  };
 
   if (!isTrustedRealtimeOrigin(headers.origin, trustedOrigins)) {
     logger.warn('realtime-origin-rejected');
@@ -120,6 +139,15 @@ export async function acceptRealtimeConnection(
     if (!registry.cleanup(entry.connectionId)) {
       return;
     }
+    void cleanupConnectionTranscription(
+      entry.connectionId,
+      transcriptionDeps,
+      reason === 'session-invalid'
+        ? 'session-invalid'
+        : reason === 'server-shutdown'
+          ? 'shutdown'
+          : 'socket-close',
+    );
     logger.info('realtime-disconnected', {
       connectionId: entry.connectionId,
       reason,
@@ -258,6 +286,21 @@ export async function acceptRealtimeConnection(
       registry.markClosing(entry.connectionId);
       safeClose(socket, REALTIME_CLOSE_CODES.NORMAL, 'client-close');
       cleanup('client-close');
+      return;
+    }
+
+    if (parsed.message.type === 'transcription.start') {
+      void handleTranscriptionStart(socket, entry, parsed.message, transcriptionDeps);
+      return;
+    }
+
+    if (parsed.message.type === 'audio.chunk') {
+      handleAudioChunk(socket, entry, parsed.message, transcriptionDeps);
+      return;
+    }
+
+    if (parsed.message.type === 'transcription.stop') {
+      void handleTranscriptionStop(socket, entry, parsed.message, transcriptionDeps);
     }
   });
 

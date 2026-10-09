@@ -1,3 +1,4 @@
+import type { LiveTranscriptionProvider } from '@project/ai';
 import type { AuthInstance } from '@project/auth';
 import type { Logger } from '@project/telemetry';
 import type { DatabaseHandle } from '@project/db';
@@ -19,4 +20,6 @@ export interface AppContext {
   queueService: ApiQueueService;
   healthService: HealthService;
   auth: AuthInstance;
+  /** Optional test override for live transcription providers. */
+  transcriptionProviderFactory?: () => LiveTranscriptionProvider | null;
 }

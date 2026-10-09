@@ -10,6 +10,8 @@ import {
 import { createConsoleLogger, type Logger } from '@project/telemetry';
 import type { DatabaseHandle } from '@project/db';
 
+import type { LiveTranscriptionProvider } from '@project/ai';
+
 import type { ApiConfig } from '../config/api-config.js';
 import type { AppContext } from '../context/app-context.js';
 import { createGenReqId } from '../plugins/request-context.js';
@@ -51,6 +53,8 @@ export interface BuildAppOptions {
   emailSender?: AuthEmailSender;
   /** Pre-built auth instance (tests). */
   auth?: AuthInstance;
+  /** Optional transcription provider factory (tests). */
+  transcriptionProviderFactory?: () => LiveTranscriptionProvider | null;
 }
 
 /**
@@ -107,6 +111,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     queueService,
     healthService,
     auth,
+    transcriptionProviderFactory: options.transcriptionProviderFactory,
   };
 
   app.decorate('appContext', context);

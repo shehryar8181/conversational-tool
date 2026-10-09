@@ -6,6 +6,12 @@ import type {
   DesktopSignInRequest,
   DesktopAuthSnapshot,
 } from './auth-types.js';
+import type {
+  TranscriptionAudioChunkRequest,
+  TranscriptionStartRequest,
+  TranscriptionStopRequest,
+} from './transcription-types.js';
+import type { DesktopTranscriptionProtocolMessage } from './desktop-events.js';
 import type { WindowStateSnapshot } from './window-types.js';
 
 export type DesktopRuntimeEnvironment = 'development' | 'packaged';
@@ -39,11 +45,22 @@ export interface DesktopRealtimeApi {
   onStateChanged(callback: (snapshot: RealtimeClientSnapshot) => void): () => void;
 }
 
+export interface DesktopTranscriptionApi {
+  setMicrophoneAllowed(allowed: boolean): Promise<{ ok: boolean; allowed: boolean }>;
+  start(request: TranscriptionStartRequest): Promise<{ ok: boolean; message?: string }>;
+  sendAudioChunk(
+    request: TranscriptionAudioChunkRequest,
+  ): Promise<{ ok: boolean; message?: string }>;
+  stop(request: TranscriptionStopRequest): Promise<{ ok: boolean; message?: string }>;
+  onProtocolMessage(callback: (message: DesktopTranscriptionProtocolMessage) => void): () => void;
+}
+
 export interface DesktopAPI {
   getApplicationInfo(): Promise<ApplicationInfo>;
   windowControls: DesktopWindowControls;
   auth: DesktopAuthApi;
   realtime: DesktopRealtimeApi;
+  transcription: DesktopTranscriptionApi;
 }
 
 declare global {

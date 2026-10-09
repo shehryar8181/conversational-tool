@@ -7,6 +7,7 @@ import { defineConfig } from 'vite';
 
 const desktopRoot = path.dirname(fileURLToPath(import.meta.url));
 const uiSrc = path.resolve(desktopRoot, '../../packages/ui/src');
+const realtimeSrc = path.resolve(desktopRoot, '../../packages/realtime/src');
 
 export default defineConfig({
   root: 'src/renderer',
@@ -21,6 +22,10 @@ export default defineConfig({
       {
         find: '@project/ui',
         replacement: path.join(uiSrc, 'index.ts'),
+      },
+      {
+        find: '@project/realtime/browser',
+        replacement: path.join(realtimeSrc, 'browser.ts'),
       },
     ],
   },

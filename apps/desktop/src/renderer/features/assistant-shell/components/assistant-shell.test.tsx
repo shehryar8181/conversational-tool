@@ -9,6 +9,7 @@ function createMockApi(overrides?: {
   windowControls?: Partial<DesktopAPI['windowControls']>;
   auth?: Partial<DesktopAPI['auth']>;
   realtime?: Partial<DesktopAPI['realtime']>;
+  transcription?: Partial<DesktopAPI['transcription']>;
 }): DesktopAPI {
   const windowState = {
     isVisible: true,
@@ -65,6 +66,14 @@ function createMockApi(overrides?: {
       onStateChanged: vi.fn(() => () => undefined),
       ...overrides?.realtime,
     },
+    transcription: {
+      setMicrophoneAllowed: vi.fn(async (allowed: boolean) => ({ ok: true, allowed })),
+      start: vi.fn(async () => ({ ok: true })),
+      sendAudioChunk: vi.fn(async () => ({ ok: true })),
+      stop: vi.fn(async () => ({ ok: true })),
+      onProtocolMessage: vi.fn(() => () => undefined),
+      ...overrides?.transcription,
+    },
   };
 }
 
@@ -117,6 +126,8 @@ describe('AssistantShell', () => {
     expect(screen.getByText('Ada Lovelace')).toBeInTheDocument();
     expect(screen.getByText('ada@example.com')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^sign out$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /start listening/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/live transcript/i)).toBeInTheDocument();
   });
 
   it('invokes approved preload window controls', async () => {

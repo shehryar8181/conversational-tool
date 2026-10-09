@@ -60,6 +60,13 @@ function createAuthApi(overrides?: Partial<DesktopAPI['auth']>): DesktopAPI {
       stop: vi.fn(),
       onStateChanged: vi.fn(() => () => undefined),
     },
+    transcription: {
+      setMicrophoneAllowed: vi.fn(async (allowed: boolean) => ({ ok: true, allowed })),
+      start: vi.fn(async () => ({ ok: true })),
+      sendAudioChunk: vi.fn(async () => ({ ok: true })),
+      stop: vi.fn(async () => ({ ok: true })),
+      onProtocolMessage: vi.fn(() => () => undefined),
+    },
   };
 }
 

@@ -7,14 +7,21 @@ import type {
   DesktopAPI,
   DesktopAuthApi,
   DesktopRealtimeApi,
+  DesktopTranscriptionApi,
 } from '../shared/types/desktop-api.js';
 import type { DesktopAuthResult, DesktopSignInRequest } from '../shared/types/auth-types.js';
 import type { WindowStateSnapshot } from '../shared/types/window-types.js';
+import type {
+  TranscriptionAudioChunkRequest,
+  TranscriptionStartRequest,
+  TranscriptionStopRequest,
+} from '../shared/types/transcription-types.js';
 import { IpcInvokeChannels } from '../shared/ipc/ipc-channels.js';
 import { subscribeToDesktopEvent } from './event-subscriptions.js';
 import {
   DESKTOP_EVENT_AUTH_STATE_CHANGED,
   DESKTOP_EVENT_REALTIME_STATE_CHANGED,
+  DESKTOP_EVENT_TRANSCRIPTION_MESSAGE,
   DESKTOP_EVENT_WINDOW_STATE_CHANGED,
 } from '../shared/types/desktop-events.js';
 
@@ -48,6 +55,33 @@ function createRealtimeApi(): DesktopRealtimeApi {
   };
 }
 
+function createTranscriptionApi(): DesktopTranscriptionApi {
+  return {
+    setMicrophoneAllowed: (allowed: boolean) =>
+      ipcRenderer.invoke(IpcInvokeChannels.transcriptionSetMicrophoneAllowed, allowed) as Promise<{
+        ok: boolean;
+        allowed: boolean;
+      }>,
+    start: (request: TranscriptionStartRequest) =>
+      ipcRenderer.invoke(IpcInvokeChannels.transcriptionStart, request) as Promise<{
+        ok: boolean;
+        message?: string;
+      }>,
+    sendAudioChunk: (request: TranscriptionAudioChunkRequest) =>
+      ipcRenderer.invoke(IpcInvokeChannels.transcriptionSendAudioChunk, request) as Promise<{
+        ok: boolean;
+        message?: string;
+      }>,
+    stop: (request: TranscriptionStopRequest) =>
+      ipcRenderer.invoke(IpcInvokeChannels.transcriptionStop, request) as Promise<{
+        ok: boolean;
+        message?: string;
+      }>,
+    onProtocolMessage: (callback) =>
+      subscribeToDesktopEvent(DESKTOP_EVENT_TRANSCRIPTION_MESSAGE, callback),
+  };
+}
+
 export function createDesktopApi(): DesktopAPI {
   return {
     getApplicationInfo: () =>
@@ -66,5 +100,6 @@ export function createDesktopApi(): DesktopAPI {
     },
     auth: createAuthApi(),
     realtime: createRealtimeApi(),
+    transcription: createTranscriptionApi(),
   };
 }

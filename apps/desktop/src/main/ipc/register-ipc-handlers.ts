@@ -2,6 +2,7 @@ import { ipcMain } from 'electron';
 
 import { createAuthHandlers, type AuthHandlerContext } from '../auth/auth-handlers.js';
 import { createRealtimeHandlers } from '../realtime/realtime-handlers.js';
+import { createTranscriptionHandlers } from '../realtime/transcription-handlers.js';
 import { mainLogger } from '../lib/logger.js';
 import { IpcInvokeChannels } from './ipc-channels.js';
 import { IpcValidationError } from './ipc-validation.js';
@@ -19,6 +20,7 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
   const windowHandlers = createWindowHandlers(context);
   const authHandlers = createAuthHandlers(context);
   const realtimeHandlers = createRealtimeHandlers(context);
+  const transcriptionHandlers = createTranscriptionHandlers(context);
 
   ipcMain.handle(IpcInvokeChannels.applicationGetInfo, wrap(windowHandlers.getApplicationInfo));
   ipcMain.handle(IpcInvokeChannels.windowMinimize, wrap(windowHandlers.minimize));
@@ -32,6 +34,16 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
   ipcMain.handle(IpcInvokeChannels.realtimeGetSnapshot, wrap(realtimeHandlers.getSnapshot));
   ipcMain.handle(IpcInvokeChannels.realtimeStart, wrap(realtimeHandlers.start));
   ipcMain.handle(IpcInvokeChannels.realtimeStop, wrap(realtimeHandlers.stop));
+  ipcMain.handle(
+    IpcInvokeChannels.transcriptionSetMicrophoneAllowed,
+    wrap(transcriptionHandlers.setMicrophoneAllowed),
+  );
+  ipcMain.handle(IpcInvokeChannels.transcriptionStart, wrap(transcriptionHandlers.start));
+  ipcMain.handle(
+    IpcInvokeChannels.transcriptionSendAudioChunk,
+    wrap(transcriptionHandlers.sendAudioChunk),
+  );
+  ipcMain.handle(IpcInvokeChannels.transcriptionStop, wrap(transcriptionHandlers.stop));
 
   registered = true;
   mainLogger.info('Registered desktop IPC handlers');

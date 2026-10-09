@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto';
-
 import { REALTIME_MAX_MESSAGE_BYTES, REALTIME_PROTOCOL_VERSION } from './constants.js';
 import {
   isTerminalRealtimeError,
@@ -7,8 +5,11 @@ import {
   type RealtimeErrorCode,
 } from './error-codes.js';
 import {
+  CLIENT_TO_SERVER_MESSAGE_TYPES,
+  SERVER_TO_CLIENT_MESSAGE_TYPES,
   clientToServerMessageSchema,
   serverToClientMessageSchema,
+  type AudioChunkMessage,
   type ClientToServerMessage,
   type ConnectionCloseMessage,
   type ConnectionErrorMessage,
@@ -17,7 +18,19 @@ import {
   type ConnectionReadyMessage,
   type RealtimeMessage,
   type ServerToClientMessage,
+  type TranscriptFinalMessage,
+  type TranscriptPartialMessage,
+  type TranscriptionErrorMessage,
+  type TranscriptionReadyMessage,
+  type TranscriptionStartMessage,
+  type TranscriptionStopMessage,
+  type TranscriptionStoppedMessage,
 } from './protocol.js';
+import {
+  isRecoverableTranscriptionError,
+  safeTranscriptionErrorMessage,
+  type TranscriptionErrorCode,
+} from './transcription-error-codes.js';
 
 export type ParseRealtimeMessageFailure = {
   readonly ok: false;
@@ -35,6 +48,11 @@ export type ParseRealtimeMessageResult<T extends RealtimeMessage> =
 
 function nowIsoTimestamp(): string {
   return new Date().toISOString();
+}
+
+/** Works in Node and Electron renderer (Web Crypto). */
+function createMessageId(): string {
+  return globalThis.crypto.randomUUID();
 }
 
 function assertTextFrame(input: unknown): ParseRealtimeMessageFailure | null {
@@ -67,7 +85,18 @@ function parseJson(text: string): { ok: true; value: unknown } | ParseRealtimeMe
   }
 }
 
-function mapParseFailure(value: unknown): ParseRealtimeMessageFailure {
+function isKnownClientType(type: string): boolean {
+  return (CLIENT_TO_SERVER_MESSAGE_TYPES as readonly string[]).includes(type);
+}
+
+function isKnownServerType(type: string): boolean {
+  return (SERVER_TO_CLIENT_MESSAGE_TYPES as readonly string[]).includes(type);
+}
+
+function mapParseFailure(
+  value: unknown,
+  direction: 'client' | 'server',
+): ParseRealtimeMessageFailure {
   if (
     value &&
     typeof value === 'object' &&
@@ -83,19 +112,15 @@ function mapParseFailure(value: unknown): ParseRealtimeMessageFailure {
 
   if (value && typeof value === 'object' && 'type' in value) {
     const type = (value as { type?: unknown }).type;
-    if (
-      typeof type === 'string' &&
-      type !== 'connection.ping' &&
-      type !== 'connection.close' &&
-      type !== 'connection.ready' &&
-      type !== 'connection.pong' &&
-      type !== 'connection.error'
-    ) {
-      return {
-        ok: false,
-        code: 'UNSUPPORTED_MESSAGE_TYPE',
-        message: safeRealtimeErrorMessage('UNSUPPORTED_MESSAGE_TYPE'),
-      };
+    if (typeof type === 'string') {
+      const known = direction === 'client' ? isKnownClientType(type) : isKnownServerType(type);
+      if (!known) {
+        return {
+          ok: false,
+          code: 'UNSUPPORTED_MESSAGE_TYPE',
+          message: safeRealtimeErrorMessage('UNSUPPORTED_MESSAGE_TYPE'),
+        };
+      }
     }
   }
 
@@ -119,7 +144,7 @@ export function parseClientToServerMessage(
   }
   const parsed = clientToServerMessageSchema.safeParse(json.value);
   if (!parsed.success) {
-    return mapParseFailure(json.value);
+    return mapParseFailure(json.value, 'client');
   }
   return { ok: true, message: parsed.data };
 }
@@ -137,7 +162,7 @@ export function parseServerToClientMessage(
   }
   const parsed = serverToClientMessageSchema.safeParse(json.value);
   if (!parsed.success) {
-    return mapParseFailure(json.value);
+    return mapParseFailure(json.value, 'server');
   }
   return { ok: true, message: parsed.data };
 }
@@ -155,7 +180,7 @@ export function createConnectionPingMessage(
 ): ConnectionPingMessage {
   return {
     protocolVersion: REALTIME_PROTOCOL_VERSION,
-    messageId: randomUUID(),
+    messageId: createMessageId(),
     type: 'connection.ping',
     timestamp: nowIsoTimestamp(),
     payload,
@@ -167,7 +192,7 @@ export function createConnectionCloseMessage(
 ): ConnectionCloseMessage {
   return {
     protocolVersion: REALTIME_PROTOCOL_VERSION,
-    messageId: randomUUID(),
+    messageId: createMessageId(),
     type: 'connection.close',
     timestamp: nowIsoTimestamp(),
     payload,
@@ -179,7 +204,7 @@ export function createConnectionReadyMessage(
 ): ConnectionReadyMessage {
   return {
     protocolVersion: REALTIME_PROTOCOL_VERSION,
-    messageId: randomUUID(),
+    messageId: createMessageId(),
     type: 'connection.ready',
     timestamp: nowIsoTimestamp(),
     payload,
@@ -189,7 +214,7 @@ export function createConnectionReadyMessage(
 export function createConnectionPongMessage(replyToMessageId: string): ConnectionPongMessage {
   return {
     protocolVersion: REALTIME_PROTOCOL_VERSION,
-    messageId: randomUUID(),
+    messageId: createMessageId(),
     type: 'connection.pong',
     timestamp: nowIsoTimestamp(),
     payload: { replyToMessageId },
@@ -202,13 +227,117 @@ export function createConnectionErrorMessage(
 ): ConnectionErrorMessage {
   return {
     protocolVersion: REALTIME_PROTOCOL_VERSION,
-    messageId: randomUUID(),
+    messageId: createMessageId(),
     type: 'connection.error',
     timestamp: nowIsoTimestamp(),
     payload: {
       code,
       message: options?.message ?? safeRealtimeErrorMessage(code),
       recoverable: options?.recoverable ?? !isTerminalRealtimeError(code),
+    },
+  };
+}
+
+export function createTranscriptionStartMessage(
+  payload: TranscriptionStartMessage['payload'],
+): TranscriptionStartMessage {
+  return {
+    protocolVersion: REALTIME_PROTOCOL_VERSION,
+    messageId: createMessageId(),
+    type: 'transcription.start',
+    timestamp: nowIsoTimestamp(),
+    payload,
+  };
+}
+
+export function createAudioChunkMessage(payload: AudioChunkMessage['payload']): AudioChunkMessage {
+  return {
+    protocolVersion: REALTIME_PROTOCOL_VERSION,
+    messageId: createMessageId(),
+    type: 'audio.chunk',
+    timestamp: nowIsoTimestamp(),
+    payload,
+  };
+}
+
+export function createTranscriptionStopMessage(
+  payload: TranscriptionStopMessage['payload'],
+): TranscriptionStopMessage {
+  return {
+    protocolVersion: REALTIME_PROTOCOL_VERSION,
+    messageId: createMessageId(),
+    type: 'transcription.stop',
+    timestamp: nowIsoTimestamp(),
+    payload,
+  };
+}
+
+export function createTranscriptionReadyMessage(
+  payload: TranscriptionReadyMessage['payload'],
+): TranscriptionReadyMessage {
+  return {
+    protocolVersion: REALTIME_PROTOCOL_VERSION,
+    messageId: createMessageId(),
+    type: 'transcription.ready',
+    timestamp: nowIsoTimestamp(),
+    payload,
+  };
+}
+
+export function createTranscriptPartialMessage(
+  payload: TranscriptPartialMessage['payload'],
+): TranscriptPartialMessage {
+  return {
+    protocolVersion: REALTIME_PROTOCOL_VERSION,
+    messageId: createMessageId(),
+    type: 'transcript.partial',
+    timestamp: nowIsoTimestamp(),
+    payload,
+  };
+}
+
+export function createTranscriptFinalMessage(
+  payload: TranscriptFinalMessage['payload'],
+): TranscriptFinalMessage {
+  return {
+    protocolVersion: REALTIME_PROTOCOL_VERSION,
+    messageId: createMessageId(),
+    type: 'transcript.final',
+    timestamp: nowIsoTimestamp(),
+    payload,
+  };
+}
+
+export function createTranscriptionStoppedMessage(
+  payload: TranscriptionStoppedMessage['payload'],
+): TranscriptionStoppedMessage {
+  return {
+    protocolVersion: REALTIME_PROTOCOL_VERSION,
+    messageId: createMessageId(),
+    type: 'transcription.stopped',
+    timestamp: nowIsoTimestamp(),
+    payload,
+  };
+}
+
+export function createTranscriptionErrorMessage(
+  code: TranscriptionErrorCode,
+  options?: {
+    streamId?: string;
+    message?: string;
+    recoverable?: boolean;
+  },
+): TranscriptionErrorMessage {
+  return {
+    protocolVersion: REALTIME_PROTOCOL_VERSION,
+    messageId: createMessageId(),
+    type: 'transcription.error',
+    timestamp: nowIsoTimestamp(),
+    payload: {
+      streamId: options?.streamId,
+      code,
+      message: options?.message ?? safeTranscriptionErrorMessage(code),
+      recoverable: options?.recoverable ?? isRecoverableTranscriptionError(code),
     },
   };
 }
@@ -226,4 +355,27 @@ export function deriveRealtimeWebSocketUrl(apiOrigin: string): string {
   parsed.search = '';
   parsed.hash = '';
   return parsed.toString().replace(/\/$/, '');
+}
+
+/** Decode and size-check a base64 PCM payload without logging contents. */
+export function decodeAudioBase64(
+  audioBase64: string,
+  maxBytes: number,
+): { ok: true; bytes: Buffer } | { ok: false; code: 'TRANSCRIPTION_AUDIO_TOO_LARGE' | 'INVALID' } {
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(audioBase64)) {
+    return { ok: false, code: 'INVALID' };
+  }
+  let bytes: Buffer;
+  try {
+    bytes = Buffer.from(audioBase64, 'base64');
+  } catch {
+    return { ok: false, code: 'INVALID' };
+  }
+  if (bytes.length === 0) {
+    return { ok: false, code: 'INVALID' };
+  }
+  if (bytes.length > maxBytes) {
+    return { ok: false, code: 'TRANSCRIPTION_AUDIO_TOO_LARGE' };
+  }
+  return { ok: true, bytes };
 }

@@ -71,6 +71,12 @@ Device registration is intentionally not part of M12.
 
 After authentication, the main process opens `ws(s)://<DESKTOP_API_URL>/api/v1/realtime` using the persistent auth cookie jar and `DESKTOP_AUTH_ORIGIN`. The renderer only observes typed realtime status via `desktopAPI.realtime`. See [realtime-protocol.md](../architecture/realtime-protocol.md).
 
+### Live transcription (M14)
+
+Microphone capture runs in the renderer after an explicit **Start listening** action. Audio chunks are forwarded through allowlisted IPC to the main-process realtime socket. Provider credentials stay on the API. See [live-transcription.md](../architecture/live-transcription.md).
+
+Set `OPENAI_API_KEY` in the API environment for real provider sessions. Without a key, starts fail with a safe provider-unavailable error (no fake transcripts).
+
 ## Quality commands
 
 ```powershell

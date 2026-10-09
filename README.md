@@ -35,8 +35,8 @@ tests/          Cross-cutting architecture validation
 | `@project/redis`      | ioredis client factory and Redis health         |
 | `@project/queue`      | BullMQ queues, jobs, processors, worker runtime |
 | `@project/auth`       | Better Auth server, sessions, email abstraction |
-| `@project/ai`         | AI provider abstractions                        |
-| `@project/realtime`   | Versioned realtime WebSocket protocol           |
+| `@project/ai`         | AI + live transcription provider adapters       |
+| `@project/realtime`   | Versioned realtime + transcription protocol     |
 | `@project/billing`    | Plans/entitlements abstractions (no Stripe yet) |
 | `@project/config`     | Typed configuration helpers                     |
 | `@project/telemetry`  | Logging/observability abstractions              |

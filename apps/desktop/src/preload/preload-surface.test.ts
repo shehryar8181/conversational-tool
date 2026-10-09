@@ -23,6 +23,8 @@ describe('preload surface', () => {
     expect(apiSource).toContain('authSignOut');
     expect(apiSource).toContain('realtimeGetSnapshot');
     expect(apiSource).toContain('realtimeStart');
+    expect(apiSource).toContain('transcriptionStart');
+    expect(eventsSource).toContain('DESKTOP_EVENT_TRANSCRIPTION_MESSAGE');
     expect(apiSource).not.toContain('ipcRenderer.invoke(channel');
   });
 });

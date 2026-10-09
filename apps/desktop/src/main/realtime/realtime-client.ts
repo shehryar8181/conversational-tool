@@ -9,8 +9,10 @@ import {
   deriveRealtimeWebSocketUrl,
   parseServerToClientMessage,
   serializeRealtimeMessage,
+  type ClientToServerMessage,
   type RealtimeClientSnapshot,
   type RealtimeErrorCode,
+  type ServerToClientMessage,
 } from '@project/realtime';
 
 import type { DesktopConfig } from '../config/desktop-config.js';
@@ -18,6 +20,7 @@ import { mainLogger } from '../lib/logger.js';
 import { getDesktopAuthSession } from '../auth/auth-session.js';
 
 export type RealtimeClientListener = (snapshot: RealtimeClientSnapshot) => void;
+export type RealtimeProtocolListener = (message: ServerToClientMessage) => void;
 
 export interface RealtimeClientOptions {
   readonly config: DesktopConfig;
@@ -49,6 +52,7 @@ export class DesktopRealtimeClient {
   private snapshot: RealtimeClientSnapshot = INITIAL_SNAPSHOT;
   private socket: WebSocket | null = null;
   private readonly listeners = new Set<RealtimeClientListener>();
+  private readonly protocolListeners = new Set<RealtimeProtocolListener>();
   private generation = 0;
   private heartbeatTimer: NodeJS.Timeout | null = null;
   private reconnectTimer: NodeJS.Timeout | null = null;
@@ -84,6 +88,34 @@ export class DesktopRealtimeClient {
     return () => {
       this.listeners.delete(listener);
     };
+  }
+
+  /** Subscribe to validated server→client protocol messages (including transcription). */
+  subscribeProtocol(listener: RealtimeProtocolListener): () => void {
+    this.protocolListeners.add(listener);
+    return () => {
+      this.protocolListeners.delete(listener);
+    };
+  }
+
+  /**
+   * Send a validated client→server message on the authenticated socket.
+   * Returns false when the transport is not connected.
+   */
+  send(message: ClientToServerMessage): boolean {
+    if (
+      !this.socket ||
+      this.socket.readyState !== WebSocket.OPEN ||
+      this.snapshot.phase !== 'connected'
+    ) {
+      return false;
+    }
+    try {
+      this.socket.send(serializeRealtimeMessage(message));
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /**
@@ -217,14 +249,17 @@ export class DesktopRealtimeClient {
         });
         this.startHeartbeat(generation);
         this.armHealthyReset(generation);
+        this.emitProtocol(parsed.message);
         return;
       }
 
       if (parsed.message.type === 'connection.pong') {
+        this.emitProtocol(parsed.message);
         return;
       }
 
       if (parsed.message.type === 'connection.error') {
+        this.emitProtocol(parsed.message);
         if (!parsed.message.payload.recoverable) {
           this.failTerminal(
             parsed.message.payload.code,
@@ -232,7 +267,10 @@ export class DesktopRealtimeClient {
             generation,
           );
         }
+        return;
       }
+
+      this.emitProtocol(parsed.message);
     });
 
     socket.on('close', (code) => {
@@ -409,6 +447,12 @@ export class DesktopRealtimeClient {
     this.snapshot = next;
     for (const listener of this.listeners) {
       listener(next);
+    }
+  }
+
+  private emitProtocol(message: ServerToClientMessage): void {
+    for (const listener of this.protocolListeners) {
+      listener(message);
     }
   }
 }

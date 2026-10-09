@@ -18,7 +18,12 @@
     "test": "vitest run",
     "clean": "rimraf dist"
   },
+  "dependencies": {
+    "@project/realtime": "workspace:*",
+    "ws": "^8.18.3"
+  },
   "devDependencies": {
+    "@types/ws": "^8.18.1",
     "typescript": "^5.9.3",
     "vitest": "^3.2.4"
   }

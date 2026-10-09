@@ -1,4 +1,4 @@
-import type { RealtimeClientSnapshot } from '@project/realtime';
+import type { RealtimeClientSnapshot } from '@project/realtime/browser';
 import {
   Badge,
   Button,
@@ -65,8 +65,8 @@ export function AuthenticatedSessionPanel({
           ) : null}
 
           <p className="text-xs text-muted-foreground">
-            Realtime transport is connected for future assistance features. Audio, transcription,
-            and AI responses are not available in this milestone.
+            Realtime transport carries live transcription when you explicitly start listening.
+            Suggested answers and AI responses are not available in this milestone.
           </p>
 
           <Button

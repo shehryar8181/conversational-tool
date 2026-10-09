@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import type { RealtimeClientSnapshot } from '@project/realtime';
+import type { RealtimeClientSnapshot } from '@project/realtime/browser';
 
 import { getDesktopApi } from '../../../hooks/use-desktop-api.js';
 

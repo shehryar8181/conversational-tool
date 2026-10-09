@@ -1,15 +1,19 @@
-import type { RealtimeClientSnapshot } from '@project/realtime';
+import type { RealtimeClientSnapshot } from '@project/realtime/browser';
 import { Alert, AlertDescription, AlertTitle, Button, Card, CardContent, Stack } from '@project/ui';
 
 import { AuthenticatedSessionPanel } from '../../auth/components/authenticated-session-panel.js';
 import { SignInForm } from '../../auth/components/sign-in-form.js';
+import { LiveTranscriptionPanel } from '../../transcription/components/live-transcription-panel.js';
 import type { DesktopAuthSnapshot } from '../../../../shared/types/auth-types.js';
+import type { DesktopTranscriptionSnapshot } from '../../../../shared/types/transcription-types.js';
 import type { AssistantShellState } from '../types/shell-state.js';
 
 export interface AssistantContentProps {
   readonly shellState: AssistantShellState;
   readonly authSnapshot: DesktopAuthSnapshot;
   readonly realtimeSnapshot: RealtimeClientSnapshot;
+  readonly transcriptionSnapshot: DesktopTranscriptionSnapshot;
+  readonly transcriptionStatusLabel: string;
   readonly onSignIn: (input: {
     email: string;
     password: string;
@@ -17,16 +21,24 @@ export interface AssistantContentProps {
   readonly onSignOut: () => void;
   readonly onOpenExternal: Parameters<typeof SignInForm>[0]['onOpenExternal'];
   readonly onRetryAuth: () => void;
+  readonly onStartListening: () => void;
+  readonly onStopListening: () => void;
+  readonly onClearTranscript: () => void;
 }
 
 export function AssistantContent({
   shellState,
   authSnapshot,
   realtimeSnapshot,
+  transcriptionSnapshot,
+  transcriptionStatusLabel,
   onSignIn,
   onSignOut,
   onOpenExternal,
   onRetryAuth,
+  onStartListening,
+  onStopListening,
+  onClearTranscript,
 }: AssistantContentProps) {
   return (
     <main className="flex flex-1 flex-col gap-3 overflow-auto p-3">
@@ -77,13 +89,23 @@ export function AssistantContent({
 
       {authSnapshot.phase === 'authenticated' || authSnapshot.phase === 'signing-out'
         ? authSnapshot.user && (
-            <AuthenticatedSessionPanel
-              user={authSnapshot.user}
-              signingOut={authSnapshot.phase === 'signing-out'}
-              errorMessage={authSnapshot.errorMessage}
-              realtimeSnapshot={realtimeSnapshot}
-              onSignOut={onSignOut}
-            />
+            <>
+              <AuthenticatedSessionPanel
+                user={authSnapshot.user}
+                signingOut={authSnapshot.phase === 'signing-out'}
+                errorMessage={authSnapshot.errorMessage}
+                realtimeSnapshot={realtimeSnapshot}
+                onSignOut={onSignOut}
+              />
+              <LiveTranscriptionPanel
+                realtimeSnapshot={realtimeSnapshot}
+                transcription={transcriptionSnapshot}
+                statusLabel={transcriptionStatusLabel}
+                onStart={onStartListening}
+                onStop={onStopListening}
+                onClear={onClearTranscript}
+              />
+            </>
           )
         : null}
 

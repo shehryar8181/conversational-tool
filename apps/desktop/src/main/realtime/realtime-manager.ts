@@ -3,8 +3,10 @@ import type { BrowserWindow } from 'electron';
 import type { RealtimeClientSnapshot } from '@project/realtime';
 
 import type { DesktopConfig } from '../config/desktop-config.js';
+import { setMicrophoneCaptureAllowed } from '../security/permission-policy.js';
 import { DESKTOP_EVENT_REALTIME_STATE_CHANGED } from '../../shared/types/desktop-events.js';
 import { DesktopRealtimeClient } from './realtime-client.js';
+import { disposeTranscriptionBridge, ensureTranscriptionBridge } from './transcription-bridge.js';
 
 let client: DesktopRealtimeClient | null = null;
 let unsubscribe: (() => void) | null = null;
@@ -24,6 +26,7 @@ export function ensureRealtimeClient(
   unsubscribe = client.subscribe((snapshot) => {
     emitRealtimeState(getPrimaryWindow, snapshot);
   });
+  ensureTranscriptionBridge(getPrimaryWindow);
   return client;
 }
 
@@ -39,6 +42,7 @@ export function startRealtimeIfAuthenticated(
 export function stopRealtime(
   reason: 'sign-out' | 'shutdown' | 'session-invalid' | 'manual' = 'manual',
 ): RealtimeClientSnapshot {
+  setMicrophoneCaptureAllowed(false);
   if (!client) {
     return {
       phase: 'idle',
@@ -55,6 +59,7 @@ export function stopRealtime(
 
 export function disposeRealtimeManager(): void {
   stopRealtime('shutdown');
+  disposeTranscriptionBridge();
   unsubscribe?.();
   unsubscribe = null;
   client = null;

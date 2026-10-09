@@ -17,6 +17,7 @@
     "@fastify/helmet": "^13.1.2",
     "@fastify/swagger": "^9.9.1",
     "@fastify/swagger-ui": "^6.1.1",
+    "@project/ai": "workspace:*",
     "@project/auth": "workspace:*",
     "@project/config": "workspace:*",
     "@project/db": "workspace:*",

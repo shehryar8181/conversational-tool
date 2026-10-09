@@ -1,5 +1,5 @@
 import { Badge } from '@project/ui';
-import type { RealtimeClientSnapshot } from '@project/realtime';
+import type { RealtimeClientSnapshot } from '@project/realtime/browser';
 
 export interface ConnectionStatusBadgeProps {
   readonly snapshot: RealtimeClientSnapshot;

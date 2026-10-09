@@ -66,12 +66,12 @@ export function loadRealtimeConfig(): RealtimeConfig {
     ),
     maxMessageBytes: parsePositiveInt(
       getOptionalEnv('REALTIME_MAX_MESSAGE_BYTES'),
-      8_192,
+      24_576,
       'REALTIME_MAX_MESSAGE_BYTES',
     ),
     maxMessagesPerWindow: parsePositiveInt(
       getOptionalEnv('REALTIME_MAX_MESSAGES_PER_WINDOW'),
-      30,
+      150,
       'REALTIME_MAX_MESSAGES_PER_WINDOW',
     ),
     messageRateWindowMs: parsePositiveInt(

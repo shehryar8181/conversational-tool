@@ -61,15 +61,19 @@ Configured via `@project/config` / `loadRealtimeConfig()`:
 
 - Heartbeat interval `15000` ms, timeout `45000` ms
 - Max connections per user `5`, global `1000`
-- Max message size `8192` bytes
-- Message rate window / max messages
+- Max message size `24576` bytes (sized for ~100 ms PCM16 audio chunks in M14)
+- Message rate window / max messages (raised for audio chunk cadence)
 - Max protocol violations before forced close
 - Desktop reconnect: exponential backoff with jitter, capped attempts
 
 ## Desktop UI
 
-The authenticated shell shows a compact realtime status badge (Connecting / Connected / Reconnecting / Disconnected / Error). It does **not** imply audio, transcription, or AI features are available.
+The authenticated shell shows a compact realtime status badge (Connecting / Connected / Reconnecting / Disconnected / Error). Live transcription UI is separate (see `docs/architecture/live-transcription.md`).
 
-## Out of scope
+## M14 extensions
 
-Audio, transcription, AI streaming, screen capture, conversation sessions, Redis pub/sub presence, and cross-user messaging.
+Additive protocol v1 message types for microphone transcription are documented in `docs/architecture/live-transcription.md`.
+
+## Out of scope (still)
+
+AI answer generation, screen capture, conversation sessions, Redis pub/sub presence, and cross-user messaging.

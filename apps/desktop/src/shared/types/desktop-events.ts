@@ -1,4 +1,4 @@
-import type { RealtimeClientSnapshot } from '@project/realtime';
+import type { RealtimeClientSnapshot, ServerToClientMessage } from '@project/realtime';
 
 import type { DesktopAuthSnapshot } from './auth-types.js';
 import type { WindowStateSnapshot } from './window-types.js';
@@ -6,14 +6,26 @@ import type { WindowStateSnapshot } from './window-types.js';
 export const DESKTOP_EVENT_WINDOW_STATE_CHANGED = 'desktop:window:state-changed' as const;
 export const DESKTOP_EVENT_AUTH_STATE_CHANGED = 'desktop:auth:state-changed' as const;
 export const DESKTOP_EVENT_REALTIME_STATE_CHANGED = 'desktop:realtime:state-changed' as const;
+export const DESKTOP_EVENT_TRANSCRIPTION_MESSAGE = 'desktop:transcription:message' as const;
 
 export type DesktopEventName =
   | typeof DESKTOP_EVENT_WINDOW_STATE_CHANGED
   | typeof DESKTOP_EVENT_AUTH_STATE_CHANGED
-  | typeof DESKTOP_EVENT_REALTIME_STATE_CHANGED;
+  | typeof DESKTOP_EVENT_REALTIME_STATE_CHANGED
+  | typeof DESKTOP_EVENT_TRANSCRIPTION_MESSAGE;
+
+export type DesktopTranscriptionProtocolMessage = Extract<
+  ServerToClientMessage,
+  | { type: 'transcription.ready' }
+  | { type: 'transcript.partial' }
+  | { type: 'transcript.final' }
+  | { type: 'transcription.stopped' }
+  | { type: 'transcription.error' }
+>;
 
 export type DesktopEventPayloadMap = {
   [DESKTOP_EVENT_WINDOW_STATE_CHANGED]: WindowStateSnapshot;
   [DESKTOP_EVENT_AUTH_STATE_CHANGED]: DesktopAuthSnapshot;
   [DESKTOP_EVENT_REALTIME_STATE_CHANGED]: RealtimeClientSnapshot;
+  [DESKTOP_EVENT_TRANSCRIPTION_MESSAGE]: DesktopTranscriptionProtocolMessage;
 };

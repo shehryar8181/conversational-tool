@@ -17,6 +17,10 @@ describe('IPC channel registry', () => {
       'desktop:realtime:get-snapshot',
       'desktop:realtime:start',
       'desktop:realtime:stop',
+      'desktop:transcription:set-microphone-allowed',
+      'desktop:transcription:start',
+      'desktop:transcription:send-audio-chunk',
+      'desktop:transcription:stop',
     ]);
   });
 
@@ -24,6 +28,7 @@ describe('IPC channel registry', () => {
     expect(isAllowedIpcInvokeChannel('desktop:window:minimize')).toBe(true);
     expect(isAllowedIpcInvokeChannel('desktop:auth:get-snapshot')).toBe(true);
     expect(isAllowedIpcInvokeChannel('desktop:realtime:start')).toBe(true);
+    expect(isAllowedIpcInvokeChannel('desktop:transcription:start')).toBe(true);
     expect(isAllowedIpcInvokeChannel('desktop:auth:login')).toBe(false);
     expect(isAllowedIpcInvokeChannel('arbitrary')).toBe(false);
   });
