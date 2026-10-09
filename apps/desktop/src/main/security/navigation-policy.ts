@@ -2,7 +2,7 @@ import type { BrowserWindow, HandlerDetails } from 'electron';
 
 import { mainLogger } from '../lib/logger.js';
 import { DEV_RENDERER_ORIGIN } from '../windows/window-config.js';
-import { openExternalHttpsUrl } from './external-links.js';
+import { openApprovedExternalUrl } from './external-links.js';
 
 export interface NavigationPolicyOptions {
   readonly isPackaged: boolean;
@@ -58,7 +58,7 @@ function buildAllowedOrigins(options: NavigationPolicyOptions): string[] {
 }
 
 async function maybeOpenExternal(url: string): Promise<void> {
-  const opened = await openExternalHttpsUrl(url);
+  const opened = await openApprovedExternalUrl(url);
   if (!opened) {
     mainLogger.warn('Blocked window.open / external navigation', {
       url: sanitizeUrlForLog(url),

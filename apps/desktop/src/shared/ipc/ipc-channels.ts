@@ -1,5 +1,5 @@
 /**
- * Explicit allowlist of privileged IPC invoke channels used by M11.
+ * Explicit allowlist of privileged IPC invoke channels.
  * Do not construct channel names from renderer input.
  */
 export const IpcInvokeChannels = {
@@ -8,6 +8,10 @@ export const IpcInvokeChannels = {
   windowClose: 'desktop:window:close',
   windowSetAlwaysOnTop: 'desktop:window:set-always-on-top',
   windowGetState: 'desktop:window:get-state',
+  authGetSnapshot: 'desktop:auth:get-snapshot',
+  authSignIn: 'desktop:auth:sign-in',
+  authSignOut: 'desktop:auth:sign-out',
+  authOpenExternal: 'desktop:auth:open-external',
 } as const;
 
 export type IpcInvokeChannel = (typeof IpcInvokeChannels)[keyof typeof IpcInvokeChannels];

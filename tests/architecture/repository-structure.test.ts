@@ -266,6 +266,17 @@ describe('repository structure', () => {
     expect(
       existsSync(path.join(repoRoot, 'docs/decisions/0013-electron-desktop-foundation.md')),
     ).toBe(true);
+    expect(
+      existsSync(path.join(repoRoot, 'docs/decisions/0014-electron-desktop-authentication.md')),
+    ).toBe(true);
+    expect(existsSync(path.join(repoRoot, 'apps/desktop/src/main/auth/auth-handlers.ts'))).toBe(
+      true,
+    );
+    expect(
+      existsSync(
+        path.join(repoRoot, 'apps/desktop/src/renderer/features/auth/components/sign-in-form.tsx'),
+      ),
+    ).toBe(true);
 
     const rootPackageJson = JSON.parse(
       readFileSync(path.join(repoRoot, 'package.json'), 'utf8'),

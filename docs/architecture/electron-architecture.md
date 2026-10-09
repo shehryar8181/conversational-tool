@@ -1,25 +1,27 @@
-# Electron architecture (M11)
+# Electron architecture (M11–M12)
 
-Windows-first desktop foundation for Conversational Tool.
+Windows-first desktop foundation for Conversational Tool, including central Better Auth session integration.
 
 ## Process boundaries
 
 ```text
 Electron main
   → native window lifecycle, IPC handlers, security policy
+  → auth HTTP via persist:desktop-auth session.fetch → Fastify / Better Auth
 
 Preload
   → contextBridge desktopAPI (typed, allowlisted)
 
 React renderer
   → Tailwind CSS + shadcn/ui via @project/ui
+  → auth UI state driven by desktopAPI.auth snapshots
 ```
 
-| Layer    | Responsibility                                                                 |
-| -------- | ------------------------------------------------------------------------------ |
-| Main     | App lifecycle, BrowserWindow, IPC validation, navigation/permission policy     |
-| Preload  | Expose `window.desktopAPI` only; translate approved invoke/event subscriptions |
-| Renderer | Floating assistant shell UI; no Node.js, no raw IPC, no server secrets         |
+| Layer    | Responsibility                                                                              |
+| -------- | ------------------------------------------------------------------------------------------- |
+| Main     | App lifecycle, BrowserWindow, IPC validation, navigation/permission policy, auth cookie jar |
+| Preload  | Expose `window.desktopAPI` only; translate approved invoke/event subscriptions              |
+| Renderer | Floating assistant shell UI; no Node.js, no raw IPC, no server secrets                      |
 
 The renderer must not import `@project/db`, `@project/redis`, `@project/queue`, or server-only `@project/auth`.
 
@@ -43,12 +45,17 @@ Invoke channels:
 | `desktop:window:close`             | Close primary window         |
 | `desktop:window:set-always-on-top` | `{ enabled: boolean }`       |
 | `desktop:window:get-state`         | Safe window-state snapshot   |
+| `desktop:auth:get-snapshot`        | Restore / read session       |
+| `desktop:auth:sign-in`             | Email/password sign-in       |
+| `desktop:auth:sign-out`            | Server sign-out              |
+| `desktop:auth:open-external`       | Allowlisted web account URLs |
 
-Event channel:
+Event channels:
 
 | Event                          | Payload               |
 | ------------------------------ | --------------------- |
 | `desktop:window:state-changed` | `WindowStateSnapshot` |
+| `desktop:auth:state-changed`   | `DesktopAuthSnapshot` |
 
 Preload surface:
 
@@ -59,6 +66,11 @@ window.desktopAPI.windowControls.close();
 window.desktopAPI.windowControls.setAlwaysOnTop(enabled);
 window.desktopAPI.windowControls.getState();
 window.desktopAPI.windowControls.onStateChanged(callback); // returns unsubscribe
+window.desktopAPI.auth.getSnapshot();
+window.desktopAPI.auth.signIn({ email, password });
+window.desktopAPI.auth.signOut();
+window.desktopAPI.auth.openExternalPath('register' | 'forgot-password' | 'verify-email');
+window.desktopAPI.auth.onAuthStateChanged(callback); // returns unsubscribe
 ```
 
 There is no generic `send(channel)`, no raw `ipcRenderer`, and no filesystem/shell exposure.
@@ -109,7 +121,15 @@ Desktop-specific chrome (assistant shell, window controls) stays in `apps/deskto
 
 Packaged builds ignore development server URLs.
 
-## Feature boundaries (M11)
+## Authentication (M12)
+
+- Main process calls `/api/v1/auth/*` and `/api/v1/me` with `credentials: 'include'`
+- Cookies persist in Electron partition `persist:desktop-auth`
+- Auth phases: `initializing` → `signed-out` | `authenticating` | `authenticated` | `signing-out` | `error`
+- Network/server failures during restore use `error` (do not falsely invalidate the session)
+- External account flows use `DESKTOP_WEB_URL` paths opened via approved `shell.openExternal`
+
+## Feature boundaries
 
 Implemented:
 
@@ -117,11 +137,11 @@ Implemented:
 - Floating UI foundation
 - Native window controls
 - Shared Tailwind/shadcn styling
+- Central Better Auth sign-in / session restore / sign-out
 
 Not implemented (later milestones):
 
-- Authentication / PKCE / deep links
-- Device registration
+- Device registration UI
 - Microphone / system audio / screen capture
 - Transcription / AI / vision / realtime
 - Tray, autostart, auto-update, code signing

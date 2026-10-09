@@ -1,54 +1,105 @@
-import { Alert, AlertDescription, AlertTitle, Card, CardContent, Stack } from '@project/ui';
+import { Alert, AlertDescription, AlertTitle, Button, Card, CardContent, Stack } from '@project/ui';
 
+import { AuthenticatedSessionPanel } from '../../auth/components/authenticated-session-panel.js';
+import { SignInForm } from '../../auth/components/sign-in-form.js';
+import type { DesktopAuthSnapshot } from '../../../../shared/types/auth-types.js';
 import type { AssistantShellState } from '../types/shell-state.js';
-import { AssistantEmptyState } from './assistant-empty-state.js';
 
 export interface AssistantContentProps {
-  readonly state: AssistantShellState;
+  readonly shellState: AssistantShellState;
+  readonly authSnapshot: DesktopAuthSnapshot;
+  readonly onSignIn: (input: {
+    email: string;
+    password: string;
+  }) => ReturnType<NonNullable<Parameters<typeof SignInForm>[0]['onSubmit']>>;
+  readonly onSignOut: () => void;
+  readonly onOpenExternal: Parameters<typeof SignInForm>[0]['onOpenExternal'];
+  readonly onRetryAuth: () => void;
 }
 
-export function AssistantContent({ state }: AssistantContentProps) {
+export function AssistantContent({
+  shellState,
+  authSnapshot,
+  onSignIn,
+  onSignOut,
+  onOpenExternal,
+  onRetryAuth,
+}: AssistantContentProps) {
   return (
     <main className="flex flex-1 flex-col gap-3 overflow-auto p-3">
-      {state.phase === 'INITIALIZING' ? (
+      {shellState.errorMessage ? (
+        <Alert variant="destructive" role="alert">
+          <AlertTitle>Window operation issue</AlertTitle>
+          <AlertDescription>{shellState.errorMessage}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      {authSnapshot.phase === 'initializing' ? (
         <Card>
           <CardContent className="py-8">
             <p className="text-center text-sm text-muted-foreground" role="status">
-              Starting assistant shell…
+              Checking your session…
             </p>
           </CardContent>
         </Card>
       ) : null}
 
-      {state.errorMessage ? (
-        <Alert variant="destructive" role="alert">
-          <AlertTitle>Window operation issue</AlertTitle>
-          <AlertDescription>{state.errorMessage}</AlertDescription>
-        </Alert>
+      {authSnapshot.phase === 'error' ? (
+        <Card>
+          <CardContent className="py-6">
+            <Stack gap="md">
+              <Alert variant="destructive" role="alert">
+                <AlertTitle>Connection issue</AlertTitle>
+                <AlertDescription>
+                  {authSnapshot.errorMessage ??
+                    'Unable to reach the authentication service. Your session was not cleared.'}
+                </AlertDescription>
+              </Alert>
+              <Button type="button" variant="outline" onClick={onRetryAuth}>
+                Try again
+              </Button>
+            </Stack>
+          </CardContent>
+        </Card>
       ) : null}
 
-      {state.phase !== 'INITIALIZING' ? (
-        <Stack gap="md">
-          <AssistantEmptyState />
-          {state.windowState ? (
-            <Card>
-              <CardContent className="py-3">
-                <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  <div>
-                    <dt className="font-medium text-foreground">Always on top</dt>
-                    <dd>{state.windowState.isAlwaysOnTop ? 'On' : 'Off'}</dd>
-                  </div>
-                  <div>
-                    <dt className="font-medium text-foreground">Size</dt>
-                    <dd>
-                      {state.windowState.width}×{state.windowState.height}
-                    </dd>
-                  </div>
-                </dl>
-              </CardContent>
-            </Card>
-          ) : null}
-        </Stack>
+      {authSnapshot.phase === 'signed-out' || authSnapshot.phase === 'authenticating' ? (
+        <SignInForm
+          pending={authSnapshot.phase === 'authenticating'}
+          errorMessage={authSnapshot.errorMessage}
+          onSubmit={onSignIn}
+          onOpenExternal={onOpenExternal}
+        />
+      ) : null}
+
+      {authSnapshot.phase === 'authenticated' || authSnapshot.phase === 'signing-out'
+        ? authSnapshot.user && (
+            <AuthenticatedSessionPanel
+              user={authSnapshot.user}
+              signingOut={authSnapshot.phase === 'signing-out'}
+              errorMessage={authSnapshot.errorMessage}
+              onSignOut={onSignOut}
+            />
+          )
+        : null}
+
+      {shellState.windowState && authSnapshot.phase !== 'initializing' ? (
+        <Card>
+          <CardContent className="py-3">
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <div>
+                <dt className="font-medium text-foreground">Always on top</dt>
+                <dd>{shellState.windowState.isAlwaysOnTop ? 'On' : 'Off'}</dd>
+              </div>
+              <div>
+                <dt className="font-medium text-foreground">Size</dt>
+                <dd>
+                  {shellState.windowState.width}×{shellState.windowState.height}
+                </dd>
+              </div>
+            </dl>
+          </CardContent>
+        </Card>
       ) : null}
     </main>
   );

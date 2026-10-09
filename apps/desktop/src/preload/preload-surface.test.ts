@@ -16,6 +16,11 @@ describe('preload surface', () => {
     expect(apiSource).not.toContain('ipcRenderer.send');
     expect(apiSource).not.toContain('exposeInMainWorld');
     expect(eventsSource).toContain('ALLOWED_EVENTS');
+    expect(eventsSource).toContain('DESKTOP_EVENT_AUTH_STATE_CHANGED');
     expect(eventsSource).toContain('removeListener');
+    expect(apiSource).toContain('authGetSnapshot');
+    expect(apiSource).toContain('authSignIn');
+    expect(apiSource).toContain('authSignOut');
+    expect(apiSource).not.toContain('ipcRenderer.invoke(channel');
   });
 });

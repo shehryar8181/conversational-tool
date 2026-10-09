@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DesktopAPI } from '../../../../shared/types/desktop-api.js';
 import { AssistantShell } from './assistant-shell.js';
 
-function createMockApi(overrides?: Partial<DesktopAPI['windowControls']>): DesktopAPI {
+function createMockApi(overrides?: {
+  windowControls?: Partial<DesktopAPI['windowControls']>;
+  auth?: Partial<DesktopAPI['auth']>;
+}): DesktopAPI {
   const windowState = {
     isVisible: true,
     isMinimized: false,
@@ -30,7 +33,22 @@ function createMockApi(overrides?: Partial<DesktopAPI['windowControls']>): Deskt
       })),
       getState: vi.fn(async () => windowState),
       onStateChanged: vi.fn(() => () => undefined),
-      ...overrides,
+      ...overrides?.windowControls,
+    },
+    auth: {
+      getSnapshot: vi.fn(async () => ({
+        ok: true,
+        snapshot: {
+          phase: 'signed-out' as const,
+          user: null,
+          errorMessage: null,
+        },
+      })),
+      signIn: vi.fn(),
+      signOut: vi.fn(),
+      openExternalPath: vi.fn(async () => ({ ok: true })),
+      onAuthStateChanged: vi.fn(() => () => undefined),
+      ...overrides?.auth,
     },
   };
 }
@@ -42,21 +60,48 @@ describe('AssistantShell', () => {
 
   afterEach(() => {
     cleanup();
+    Reflect.deleteProperty(window, 'desktopAPI');
   });
 
-  it('renders the ready shell without fake listening or answer content', async () => {
+  it('shows session initialization then the signed-out experience', async () => {
     window.desktopAPI = createMockApi();
 
     render(<AssistantShell />);
 
     expect(await screen.findAllByText('Conversational Tool')).not.toHaveLength(0);
-    expect(screen.getByText(/not available yet/i)).toBeInTheDocument();
-    expect(screen.getByText('Not listening')).toBeInTheDocument();
+    expect(await screen.findByLabelText(/^email/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^sign in$/i })).toBeInTheDocument();
+    expect(screen.queryByText(/not available yet/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/listening…/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/generated answer/i)).not.toBeInTheDocument();
     expect(screen.getByLabelText(/disable always on top/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/minimize window/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/close window/i)).toBeInTheDocument();
+  });
+
+  it('renders authenticated identity after session restoration', async () => {
+    window.desktopAPI = createMockApi({
+      auth: {
+        getSnapshot: vi.fn(async () => ({
+          ok: true,
+          snapshot: {
+            phase: 'authenticated' as const,
+            user: {
+              id: '550e8400-e29b-41d4-a716-446655440000',
+              email: 'ada@example.com',
+              displayName: 'Ada Lovelace',
+              emailVerified: true,
+            },
+            errorMessage: null,
+          },
+        })),
+      },
+    });
+
+    render(<AssistantShell />);
+
+    expect(await screen.findByText('Signed in')).toBeInTheDocument();
+    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument();
+    expect(screen.getByText('ada@example.com')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^sign out$/i })).toBeInTheDocument();
   });
 
   it('invokes approved preload window controls', async () => {
@@ -65,7 +110,7 @@ describe('AssistantShell', () => {
     window.desktopAPI = api;
 
     render(<AssistantShell />);
-    await screen.findByText('Assistant shell');
+    await screen.findByLabelText(/^email/i);
 
     await user.click(screen.getByLabelText(/minimize window/i));
     await waitFor(() => expect(api.windowControls.minimize).toHaveBeenCalledTimes(1));
@@ -77,14 +122,16 @@ describe('AssistantShell', () => {
   it('surfaces safe errors when a window operation fails', async () => {
     const user = userEvent.setup();
     const api = createMockApi({
-      minimize: vi.fn(async () => {
-        throw new Error('Window operation failed');
-      }),
+      windowControls: {
+        minimize: vi.fn(async () => {
+          throw new Error('Window operation failed');
+        }),
+      },
     });
     window.desktopAPI = api;
 
     render(<AssistantShell />);
-    await screen.findByText('Assistant shell');
+    await screen.findByLabelText(/^email/i);
 
     await user.click(screen.getByLabelText(/minimize window/i));
     expect(await screen.findByRole('alert')).toHaveTextContent('Window operation failed');

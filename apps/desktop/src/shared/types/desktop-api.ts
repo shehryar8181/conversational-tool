@@ -1,3 +1,9 @@
+import type {
+  DesktopAuthResult,
+  DesktopExternalAuthPath,
+  DesktopSignInRequest,
+  DesktopAuthSnapshot,
+} from './auth-types.js';
 import type { WindowStateSnapshot } from './window-types.js';
 
 export type DesktopRuntimeEnvironment = 'development' | 'packaged';
@@ -16,9 +22,18 @@ export interface DesktopWindowControls {
   onStateChanged(callback: (state: WindowStateSnapshot) => void): () => void;
 }
 
+export interface DesktopAuthApi {
+  getSnapshot(): Promise<DesktopAuthResult>;
+  signIn(request: DesktopSignInRequest): Promise<DesktopAuthResult>;
+  signOut(): Promise<DesktopAuthResult>;
+  openExternalPath(path: DesktopExternalAuthPath): Promise<{ ok: boolean; message?: string }>;
+  onAuthStateChanged(callback: (snapshot: DesktopAuthSnapshot) => void): () => void;
+}
+
 export interface DesktopAPI {
   getApplicationInfo(): Promise<ApplicationInfo>;
   windowControls: DesktopWindowControls;
+  auth: DesktopAuthApi;
 }
 
 declare global {

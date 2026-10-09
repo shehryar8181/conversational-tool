@@ -126,7 +126,7 @@ The API listens on `API_HOST`/`API_PORT` (default `127.0.0.1:3001`).
 | `/documentation`        | Swagger UI (dev/test; off in production)         |
 | `/documentation/json`   | OpenAPI document                                 |
 
-The backend supports authenticated account/profile APIs, idempotent personal-workspace provisioning, session management, a device registry, and a separate administrative authorization boundary. The customer web app (`apps/web`) provides registration, sign-in, and account management. The internal admin app (`apps/admin`) reuses Better Auth identity but requires an active `admin_users` grant. Electron auth binding, marketing site, team management, full admin operations, and billing remain later milestones. Production onboarding also requires the future transactional email provider.
+The backend supports authenticated account/profile APIs, idempotent personal-workspace provisioning, session management, a device registry, and a separate administrative authorization boundary. The customer web app (`apps/web`) provides registration, sign-in, and account management. The internal admin app (`apps/admin`) reuses Better Auth identity but requires an active `admin_users` grant. The Electron desktop app authenticates against the same Better Auth session API. Marketing site, team management, full admin operations, and billing remain later milestones. Production onboarding also requires the future transactional email provider.
 
 Request correlation uses `x-request-id`. Configuration lives in root `.env` / `@project/config`. Generate `BETTER_AUTH_SECRET` locally (`openssl rand -base64 32`). Set `NEXT_PUBLIC_API_URL=http://localhost:3001` for web and admin apps. Include `http://localhost:3002` in `API_CORS_ORIGINS` and `AUTH_TRUSTED_ORIGINS`.
 
@@ -250,7 +250,7 @@ See [design system architecture](docs/architecture/design-system.md) and [UI com
 
 ## Desktop development (Electron)
 
-The desktop app is a Windows-first Electron shell with a floating assistant UI. It starts **without** Docker, PostgreSQL, Redis, API, authentication, or AI credentials.
+The desktop app is a Windows-first Electron shell with a floating assistant UI and central Better Auth sign-in. The shell can launch without Docker, but authentication requires the local API (and trusted origin `http://localhost:5173` in `AUTH_TRUSTED_ORIGINS`).
 
 ```powershell
 pnpm --filter @project/desktop dev
@@ -263,11 +263,11 @@ pnpm desktop:package:inspect
 | Command                              | Behavior                                                |
 | ------------------------------------ | ------------------------------------------------------- |
 | `pnpm --filter @project/desktop dev` | Vite renderer + Electron with secure preload bridge     |
-| `pnpm desktop:test`                  | IPC, security, and renderer shell tests                 |
+| `pnpm desktop:test`                  | IPC, auth lifecycle, security, and shell tests          |
 | `pnpm desktop:package`               | Unsigned Windows unpacked artifact via electron-builder |
 | `pnpm desktop:package:inspect`       | Reject secret-like files / missing packaged resources   |
 
-Details: [Electron architecture](docs/architecture/electron-architecture.md), [desktop development](docs/development/desktop-development.md).
+Details: [Electron architecture](docs/architecture/electron-architecture.md), [desktop development](docs/development/desktop-development.md), [desktop auth decision](docs/decisions/0014-electron-desktop-authentication.md).
 
 ## Documentation
 
@@ -295,7 +295,8 @@ Details: [Electron architecture](docs/architecture/electron-architecture.md), [d
 - [Electron architecture](docs/architecture/electron-architecture.md)
 - [Desktop development](docs/development/desktop-development.md)
 - [Electron desktop foundation decision](docs/decisions/0013-electron-desktop-foundation.md)
+- [Electron desktop authentication decision](docs/decisions/0014-electron-desktop-authentication.md)
 
 ## Status
 
-M1–M11 are in place: monorepo, Docker Postgres/Redis, Drizzle, Redis/BullMQ jobs, Fastify HTTP API, Better Auth authentication, account/workspace/device/session APIs, the customer web authentication/account portal, the secure admin authorization foundation, the Tailwind CSS + shadcn/ui shared design system (`@project/ui`), and the secure Electron floating desktop shell.
+M1–M12 are in place: monorepo, Docker Postgres/Redis, Drizzle, Redis/BullMQ jobs, Fastify HTTP API, Better Auth authentication, account/workspace/device/session APIs, the customer web authentication/account portal, the secure admin authorization foundation, the Tailwind CSS + shadcn/ui shared design system (`@project/ui`), the secure Electron floating desktop shell, and Electron desktop authentication against the central session API.

@@ -2,11 +2,19 @@ import { shell } from 'electron';
 
 import { mainLogger } from '../lib/logger.js';
 
+export interface OpenExternalOptions {
+  readonly allowedOrigins?: readonly string[];
+  readonly allowHttpLocalhost?: boolean;
+}
+
 /**
- * Opens only https: URLs in the system browser.
+ * Opens approved http(s) URLs in the system browser.
  * No unrestricted shell.openExternal exposure to the renderer.
  */
-export async function openExternalHttpsUrl(url: string): Promise<boolean> {
+export async function openApprovedExternalUrl(
+  url: string,
+  options: OpenExternalOptions = {},
+): Promise<boolean> {
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -14,7 +22,24 @@ export async function openExternalHttpsUrl(url: string): Promise<boolean> {
     return false;
   }
 
-  if (parsed.protocol !== 'https:') {
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return false;
+  }
+
+  if (parsed.protocol === 'http:') {
+    if (!options.allowHttpLocalhost) {
+      return false;
+    }
+    if (parsed.hostname !== 'localhost' && parsed.hostname !== '127.0.0.1') {
+      return false;
+    }
+  }
+
+  if (options.allowedOrigins && options.allowedOrigins.length > 0) {
+    if (!options.allowedOrigins.includes(parsed.origin)) {
+      return false;
+    }
+  } else if (parsed.protocol !== 'https:') {
     return false;
   }
 
@@ -27,4 +52,9 @@ export async function openExternalHttpsUrl(url: string): Promise<boolean> {
     });
     return false;
   }
+}
+
+/** @deprecated Prefer openApprovedExternalUrl with an allowlist. */
+export async function openExternalHttpsUrl(url: string): Promise<boolean> {
+  return openApprovedExternalUrl(url);
 }

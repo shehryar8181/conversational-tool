@@ -4,7 +4,8 @@
 
 - Node.js `24.12` and pnpm `10.17.1`
 - Windows is the primary supported desktop target
-- Docker/PostgreSQL/Redis/API are **not** required to run the desktop shell
+- For the floating shell alone, Docker/PostgreSQL/Redis/API are not required
+- For **authentication (M12)**, start local infrastructure and the API (see [local-development.md](./local-development.md))
 
 ## Install
 
@@ -14,9 +15,36 @@ From the repository root:
 pnpm install
 ```
 
+## Environment
+
+Desktop reads these variables in the **main process** (never expose them to the renderer bundle):
+
+| Variable              | Purpose                                       | Development default     |
+| --------------------- | --------------------------------------------- | ----------------------- |
+| `DESKTOP_API_URL`     | Fastify API origin                            | `http://localhost:3001` |
+| `DESKTOP_WEB_URL`     | Customer web origin (account links)           | `http://localhost:3000` |
+| `DESKTOP_AUTH_ORIGIN` | `Origin` header on main-process auth requests | `http://localhost:5173` |
+
+Packaged builds **require** `DESKTOP_API_URL` and `DESKTOP_WEB_URL` (https, or http localhost only). They do not fall back to developer localhost defaults.
+
+The API must trust the desktop auth origin:
+
+```env
+AUTH_TRUSTED_ORIGINS=http://localhost:3000,http://localhost:3002,http://localhost:5173
+API_CORS_ORIGINS=http://localhost:3000,http://localhost:3002,http://localhost:5173
+```
+
+See `.env.example` and [0014-electron-desktop-authentication.md](../decisions/0014-electron-desktop-authentication.md).
+
 ## Start in development
 
 ```powershell
+# Terminal A — infrastructure + API
+pnpm infra:up
+pnpm db:migrate
+pnpm --filter @project/api dev
+
+# Terminal B — desktop shell
 pnpm --filter @project/desktop dev
 ```
 
@@ -27,6 +55,17 @@ This:
 3. Launches Electron with `VITE_DEV_SERVER_URL`
 
 Hot reload applies to renderer changes. Main/preload changes require restarting the desktop dev process.
+
+### Authentication behavior
+
+- Sign-in uses Better Auth `POST /api/v1/auth/sign-in/email` from the main process
+- Session cookies live in Electron partition `persist:desktop-auth` (HttpOnly where the server sets them)
+- Profile identity comes from `GET /api/v1/me`
+- Sign-out calls `POST /api/v1/auth/sign-out` then clears authenticated UI state
+- Register / forgot password / verify email open the customer web app in the system browser
+- Temporary API outages surface as a recoverable error; they do not claim the session is invalid
+
+Device registration is intentionally not part of M12.
 
 ## Quality commands
 
@@ -52,6 +91,15 @@ pnpm desktop:package:inspect
 
 `package` builds main/preload/renderer and produces an unpacked Windows directory under `apps/desktop/release/` via electron-builder (`--dir`). It does **not** sign or publish.
 
+Set production origins before packaging, for example:
+
+```powershell
+$env:DESKTOP_API_URL="https://api.example.com"
+$env:DESKTOP_WEB_URL="https://app.example.com"
+$env:DESKTOP_AUTH_ORIGIN="https://app.example.com"
+pnpm desktop:package
+```
+
 `package:inspect` fails if forbidden secret-like filenames are present, if the executable/app resources are missing, or if the packaged renderer still references the Vite development server.
 
 ## Testing notes
@@ -59,27 +107,33 @@ pnpm desktop:package:inspect
 Automated coverage includes:
 
 - IPC channel allowlist and payload validation
-- sender-trust helpers
-- navigation / CSP helpers
+- Auth request/response mapping and schema validation
+- Auth security boundary source checks (trusted sender, no secret logging)
+- Sender-trust helpers
+- Navigation / CSP helpers
 - BrowserWindow security configuration checks
-- preload surface checks
-- renderer shell component tests with a mocked `desktopAPI`
+- Preload surface checks
+- Sign-in / authenticated shell component tests with a mocked `desktopAPI`
+- Auth lifecycle hook tests (restore, outage, stale response, sign-out)
 
 These tests run without a visible GUI.
 
-### Windows runtime smoke checklist
+### Windows runtime smoke checklist (auth)
 
-On a Windows machine with a desktop session:
+On a Windows machine with a desktop session and local API:
 
-1. `pnpm --filter @project/desktop dev`
-2. Confirm the floating shell renders with shared UI styling
-3. Drag the header; confirm controls remain clickable
-4. Toggle always-on-top
-5. Minimize and restore from the taskbar
-6. Close the window and confirm the process exits (no tray persistence)
-7. Build/package and launch the unpacked executable without Vite running
+1. Start API + desktop (`pnpm --filter @project/api dev`, `pnpm --filter @project/desktop dev`)
+2. Confirm session initialization completes (no authenticated content flash)
+3. Sign in with a valid local test account
+4. Confirm name/email from the server appear
+5. Close and reopen the app; confirm session restoration
+6. Sign out; confirm the signed-out screen
+7. Attempt invalid credentials; confirm a safe error
+8. Stop the API briefly and retry session check; confirm the app reports a connection issue without claiming the session is invalid
+9. Confirm floating-window controls still work
+10. Confirm logs do not contain passwords or session cookies
 
-#### Validated on this milestone (Windows 10)
+#### Validated on prior milestone (Windows 10, M11 shell)
 
 - Development launch succeeded (`Desktop application ready`, Vite on `:5173`)
 - Default-deny permission policy denied media/geolocation checks at startup
@@ -87,7 +141,7 @@ On a Windows machine with a desktop session:
 - `pnpm desktop:package:inspect` passed (asar present, no secret-like files)
 - Packaged executable launched with a visible application window without a development server
 
-Interactive drag/minimize/always-on-top clicks should be confirmed manually in the floating shell after launch. Automated tests cover the IPC contract and shell UI bindings.
+Interactive auth smoke should be confirmed locally against a running API. Automated tests cover the IPC/auth contract and UI bindings.
 
 If a CI host lacks a GUI, document that limitation and rely on automated tests plus a local smoke pass.
 
@@ -105,6 +159,11 @@ If a CI host lacks a GUI, document that limitation and rely on automated tests p
 - In development, confirm the renderer origin is `http://localhost:5173`
 - In packaged mode, confirm the renderer loaded from `file:`
 
+### Sign-in rejected as untrusted origin
+
+- Ensure `AUTH_TRUSTED_ORIGINS` includes `DESKTOP_AUTH_ORIGIN` (default `http://localhost:5173` in development)
+- Restart the API after changing trusted origins
+
 ### Missing CSS / unstyled UI
 
 - Ensure `@project/ui` is built (`pnpm --filter @project/ui build`)
@@ -120,4 +179,6 @@ Stop the existing Vite/desktop process, or change only with coordinated updates 
 - Do not expose `ipcRenderer` or generic channel send helpers
 - Do not add Node integration to the renderer
 - Do not forward server secrets into renderer configuration
-- Do not grant microphone/screen permissions in M11
+- Do not store session tokens in `localStorage` / `sessionStorage`
+- Do not grant microphone/screen permissions in M12
+- Do not log passwords, cookies, or authorization headers

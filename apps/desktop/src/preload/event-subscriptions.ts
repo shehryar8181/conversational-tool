@@ -1,12 +1,16 @@
 import { ipcRenderer, type IpcRendererEvent } from 'electron';
 
 import {
+  DESKTOP_EVENT_AUTH_STATE_CHANGED,
   DESKTOP_EVENT_WINDOW_STATE_CHANGED,
   type DesktopEventName,
   type DesktopEventPayloadMap,
 } from '../shared/types/desktop-events.js';
 
-const ALLOWED_EVENTS: ReadonlySet<DesktopEventName> = new Set([DESKTOP_EVENT_WINDOW_STATE_CHANGED]);
+const ALLOWED_EVENTS: ReadonlySet<DesktopEventName> = new Set([
+  DESKTOP_EVENT_WINDOW_STATE_CHANGED,
+  DESKTOP_EVENT_AUTH_STATE_CHANGED,
+]);
 
 export function subscribeToDesktopEvent<TEvent extends DesktopEventName>(
   eventName: TEvent,

@@ -70,13 +70,13 @@ Details: [infrastructure/docker/README.md](../../infrastructure/docker/README.md
 
 ## Start apps individually
 
-| Command                              | Default                                       |
-| ------------------------------------ | --------------------------------------------- |
-| `pnpm --filter @project/web dev`     | http://localhost:3000                         |
-| `pnpm --filter @project/api dev`     | http://localhost:3001                         |
-| `pnpm --filter @project/admin dev`   | http://localhost:3002                         |
-| `pnpm --filter @project/worker dev`  | process log only                              |
-| `pnpm --filter @project/desktop dev` | Electron floating shell (no backend required) |
+| Command                              | Default                                         |
+| ------------------------------------ | ----------------------------------------------- |
+| `pnpm --filter @project/web dev`     | http://localhost:3000                           |
+| `pnpm --filter @project/api dev`     | http://localhost:3001                           |
+| `pnpm --filter @project/admin dev`   | http://localhost:3002                           |
+| `pnpm --filter @project/worker dev`  | process log only                                |
+| `pnpm --filter @project/desktop dev` | Electron floating shell (API required for auth) |
 
 ### API health check
 
@@ -147,6 +147,9 @@ Unit/architecture tests may not need infrastructure. Redis/queue integration tes
 | `BETTER_AUTH_SECRET`       | api          | No           |
 | `BETTER_AUTH_URL`          | api          | No           |
 | `AUTH_TRUSTED_ORIGINS`     | api          | No           |
+| `DESKTOP_API_URL`          | desktop main | No (main)    |
+| `DESKTOP_WEB_URL`          | desktop main | No (main)    |
+| `DESKTOP_AUTH_ORIGIN`      | desktop main | No (main)    |
 | `OPENAI_API_KEY`           | api, worker  | No           |
 | `GEMINI_API_KEY`           | api, worker  | No           |
 | `STRIPE_SECRET_KEY`        | api          | No           |
@@ -154,4 +157,4 @@ Unit/architecture tests may not need infrastructure. Redis/queue integration tes
 | `S3_*`                     | api, worker  | No           |
 | `NEXT_PUBLIC_API_BASE_URL` | web, admin   | Yes          |
 
-Never expose server-only secrets to Next.js client bundles or Electron renderer code.
+Never expose server-only secrets to Next.js client bundles or Electron renderer code. Desktop auth configuration stays in the Electron main process — see [desktop-development.md](./desktop-development.md).

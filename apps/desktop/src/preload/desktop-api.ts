@@ -1,10 +1,31 @@
 import { ipcRenderer } from 'electron';
 
-import type { ApplicationInfo, DesktopAPI } from '../shared/types/desktop-api.js';
+import type { ApplicationInfo, DesktopAPI, DesktopAuthApi } from '../shared/types/desktop-api.js';
+import type { DesktopAuthResult, DesktopSignInRequest } from '../shared/types/auth-types.js';
 import type { WindowStateSnapshot } from '../shared/types/window-types.js';
 import { IpcInvokeChannels } from '../shared/ipc/ipc-channels.js';
 import { subscribeToDesktopEvent } from './event-subscriptions.js';
-import { DESKTOP_EVENT_WINDOW_STATE_CHANGED } from '../shared/types/desktop-events.js';
+import {
+  DESKTOP_EVENT_AUTH_STATE_CHANGED,
+  DESKTOP_EVENT_WINDOW_STATE_CHANGED,
+} from '../shared/types/desktop-events.js';
+
+function createAuthApi(): DesktopAuthApi {
+  return {
+    getSnapshot: () =>
+      ipcRenderer.invoke(IpcInvokeChannels.authGetSnapshot) as Promise<DesktopAuthResult>,
+    signIn: (request: DesktopSignInRequest) =>
+      ipcRenderer.invoke(IpcInvokeChannels.authSignIn, request) as Promise<DesktopAuthResult>,
+    signOut: () => ipcRenderer.invoke(IpcInvokeChannels.authSignOut) as Promise<DesktopAuthResult>,
+    openExternalPath: (path) =>
+      ipcRenderer.invoke(IpcInvokeChannels.authOpenExternal, path) as Promise<{
+        ok: boolean;
+        message?: string;
+      }>,
+    onAuthStateChanged: (callback) =>
+      subscribeToDesktopEvent(DESKTOP_EVENT_AUTH_STATE_CHANGED, callback),
+  };
+}
 
 export function createDesktopApi(): DesktopAPI {
   return {
@@ -22,5 +43,6 @@ export function createDesktopApi(): DesktopAPI {
       onStateChanged: (callback) =>
         subscribeToDesktopEvent(DESKTOP_EVENT_WINDOW_STATE_CHANGED, callback),
     },
+    auth: createAuthApi(),
   };
 }

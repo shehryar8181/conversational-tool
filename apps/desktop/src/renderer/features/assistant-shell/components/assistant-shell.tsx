@@ -1,9 +1,11 @@
+import { useDesktopAuth } from '../../auth/state/use-desktop-auth.js';
+import { useAssistantShell } from '../state/use-assistant-shell.js';
 import { AssistantContent } from './assistant-content.js';
 import { AssistantHeader } from './assistant-header.js';
-import { useAssistantShell } from '../state/use-assistant-shell.js';
 
 export function AssistantShell() {
   const { state, minimize, close, toggleAlwaysOnTop } = useAssistantShell();
+  const { snapshot, signIn, signOut, openExternalPath, retryInitialization } = useDesktopAuth();
   const productName = state.applicationInfo?.productName ?? 'Conversational Tool';
   const environmentLabel =
     state.applicationInfo?.environment === 'packaged' ? 'Packaged' : 'Development';
@@ -28,7 +30,18 @@ export function AssistantShell() {
           void close();
         }}
       />
-      <AssistantContent state={state} />
+      <AssistantContent
+        shellState={state}
+        authSnapshot={snapshot}
+        onSignIn={signIn}
+        onSignOut={() => {
+          void signOut();
+        }}
+        onOpenExternal={openExternalPath}
+        onRetryAuth={() => {
+          void retryInitialization();
+        }}
+      />
     </div>
   );
 }

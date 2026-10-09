@@ -1,5 +1,6 @@
 import { ipcMain } from 'electron';
 
+import { createAuthHandlers, type AuthHandlerContext } from '../auth/auth-handlers.js';
 import { mainLogger } from '../lib/logger.js';
 import { IpcInvokeChannels } from './ipc-channels.js';
 import { IpcValidationError } from './ipc-validation.js';
@@ -7,18 +8,25 @@ import { createWindowHandlers, type WindowHandlerContext } from './window-handle
 
 let registered = false;
 
-export function registerIpcHandlers(context: WindowHandlerContext): void {
+export type DesktopIpcContext = WindowHandlerContext & AuthHandlerContext;
+
+export function registerIpcHandlers(context: DesktopIpcContext): void {
   if (registered) {
     return;
   }
 
-  const handlers = createWindowHandlers(context);
+  const windowHandlers = createWindowHandlers(context);
+  const authHandlers = createAuthHandlers(context);
 
-  ipcMain.handle(IpcInvokeChannels.applicationGetInfo, wrap(handlers.getApplicationInfo));
-  ipcMain.handle(IpcInvokeChannels.windowMinimize, wrap(handlers.minimize));
-  ipcMain.handle(IpcInvokeChannels.windowClose, wrap(handlers.close));
-  ipcMain.handle(IpcInvokeChannels.windowSetAlwaysOnTop, wrap(handlers.setAlwaysOnTop));
-  ipcMain.handle(IpcInvokeChannels.windowGetState, wrap(handlers.getState));
+  ipcMain.handle(IpcInvokeChannels.applicationGetInfo, wrap(windowHandlers.getApplicationInfo));
+  ipcMain.handle(IpcInvokeChannels.windowMinimize, wrap(windowHandlers.minimize));
+  ipcMain.handle(IpcInvokeChannels.windowClose, wrap(windowHandlers.close));
+  ipcMain.handle(IpcInvokeChannels.windowSetAlwaysOnTop, wrap(windowHandlers.setAlwaysOnTop));
+  ipcMain.handle(IpcInvokeChannels.windowGetState, wrap(windowHandlers.getState));
+  ipcMain.handle(IpcInvokeChannels.authGetSnapshot, wrap(authHandlers.getSnapshot));
+  ipcMain.handle(IpcInvokeChannels.authSignIn, wrap(authHandlers.signIn));
+  ipcMain.handle(IpcInvokeChannels.authSignOut, wrap(authHandlers.signOut));
+  ipcMain.handle(IpcInvokeChannels.authOpenExternal, wrap(authHandlers.openExternalPath));
 
   registered = true;
   mainLogger.info('Registered desktop IPC handlers');
@@ -44,7 +52,7 @@ function wrap<TArgs extends unknown[], TResult>(
       mainLogger.error('IPC handler failed', {
         reason: error instanceof Error ? error.message : 'unknown',
       });
-      throw new Error('Window operation failed');
+      throw new Error('Desktop operation failed');
     }
   };
 }

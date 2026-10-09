@@ -5,6 +5,7 @@ import { app, type BrowserWindow } from 'electron';
 
 import { registerIpcHandlers } from '../ipc/register-ipc-handlers.js';
 import { attachWindowStateEmitters } from '../ipc/window-handlers.js';
+import { loadDesktopConfig } from '../config/desktop-config.js';
 import { DESKTOP_EVENT_WINDOW_STATE_CHANGED } from '../../shared/types/desktop-events.js';
 import { mainLogger } from '../lib/logger.js';
 import { applyDefaultDenyPermissionPolicy } from '../security/permission-policy.js';
@@ -41,10 +42,12 @@ export function resolveDesktopRuntimePaths(): DesktopRuntimePaths {
 export async function startDesktopApplication(): Promise<void> {
   await app.whenReady();
 
+  const config = loadDesktopConfig();
   applyDefaultDenyPermissionPolicy();
 
   registerIpcHandlers({
     getPrimaryWindow,
+    getConfig: () => config,
     getSenderTrustContext: () => {
       const paths = resolveDesktopRuntimePaths();
       let devServerOrigin: string | undefined;
@@ -81,6 +84,7 @@ export async function startDesktopApplication(): Promise<void> {
 
   mainLogger.info('Desktop application ready', {
     packaged: app.isPackaged,
+    apiOrigin: config.apiOrigin,
   });
 }
 
