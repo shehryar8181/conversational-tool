@@ -25,6 +25,8 @@ describe('loadAssistanceConfig', () => {
     expect(config.model).toBe('gpt-4.1-nano');
     expect(config.openaiApiKey).toBeNull();
     expect(config.maxConcurrentPerStream).toBe(1);
+    expect(config.autoDebounceMs).toBe(50);
+    expect(config.autoCooldownMs).toBe(250);
   });
 
   it('reads OPENAI_MODEL separately from transcription defaults', () => {

@@ -7,6 +7,12 @@ import {
   type TranscriptionErrorCode,
 } from '@project/realtime';
 
+import {
+  createClientSpeechEndState,
+  observeClientSpeechEnd,
+  pcm16AvgAbsEnergy,
+  type ClientSpeechEndState,
+} from './client-speech-end.js';
 import type {
   LiveTranscriptionProvider,
   LiveTranscriptionProviderEvent,
@@ -20,8 +26,14 @@ export interface OpenAiRealtimeTranscriptionConfig {
   readonly connectTimeoutMs: number;
   readonly maxPendingBytes: number;
   readonly commitSilenceMs: number;
+  /** Minimum speech before a silence commit is allowed (ms). */
+  readonly minSpeechMs?: number;
+  /** Safety commit for a continuous turn without silence (ms). */
+  readonly maxTurnMs?: number;
   readonly webSocketFactory?: typeof WebSocket;
 }
+
+const BYTES_PER_PCM16_SAMPLE = 2;
 
 /**
  * Server-side OpenAI Realtime transcription adapter.
@@ -51,7 +63,6 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
     let ready = false;
     let closed = false;
     let finalizing = false;
-    let speechActive = false;
     let uncommittedBytes = 0;
     let appendCount = 0;
     let appendBytes = 0;
@@ -62,12 +73,16 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
     let firstAppendAtMs: number | null = null;
     let firstPartialAtMs: number | null = null;
     let firstFinalAtMs: number | null = null;
+    let lastCommitReason: 'silence' | 'max_turn' | 'explicit' | 'close' | null = null;
+    let msSinceSpeechEndAtCommit: number | null = null;
+    let vadState: ClientSpeechEndState = createClientSpeechEndState();
+    const minSpeechMs = this.config.minSpeechMs ?? 250;
+    const maxTurnMs = this.config.maxTurnMs ?? 30_000;
     const nowMs = (): number =>
       typeof performance !== 'undefined' && typeof performance.now === 'function'
         ? performance.now()
         : Date.now();
     let connectTimer: NodeJS.Timeout | null = null;
-    let silenceTimer: NodeJS.Timeout | null = null;
     let resolveSession!: (session: LiveTranscriptionSession) => void;
     let rejectSession!: (error: Error) => void;
 
@@ -93,10 +108,6 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
       if (connectTimer) {
         clearTimeout(connectTimer);
         connectTimer = null;
-      }
-      if (silenceTimer) {
-        clearTimeout(silenceTimer);
-        silenceTimer = null;
       }
     };
 
@@ -149,6 +160,10 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
       const transcription: Record<string, unknown> = {
         model: options.model,
       };
+      if (options.model.includes('gpt-live-transcribe')) {
+        // Documented latency/accuracy knob for gpt-live-transcribe.
+        transcription.delay = 'low';
+      }
       if (options.languageHint) {
         if (options.model.includes('gpt-live-transcribe')) {
           transcription.languages = [options.languageHint];
@@ -182,34 +197,24 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
       };
     };
 
-    const commitIfNeeded = (): boolean => {
+    const commitIfNeeded = (
+      reason: 'silence' | 'max_turn' | 'explicit' | 'close',
+      msSinceSpeechEnd: number | null = null,
+    ): boolean => {
       if (closed || !ready || uncommittedBytes <= 0) {
         return false;
-      }
-      speechActive = false;
-      if (silenceTimer) {
-        clearTimeout(silenceTimer);
-        silenceTimer = null;
       }
       sendJson({ type: 'input_audio_buffer.commit' });
       uncommittedBytes = 0;
       commitCount += 1;
+      lastCommitReason = reason;
+      msSinceSpeechEndAtCommit = msSinceSpeechEnd;
+      if (reason === 'explicit' || reason === 'close') {
+        const priorNoise = vadState.noiseFloor;
+        vadState = createClientSpeechEndState();
+        vadState.noiseFloor = priorNoise;
+      }
       return true;
-    };
-
-    const scheduleSilenceCommit = (): void => {
-      if (usesServerVad || closed || finalizing) {
-        return;
-      }
-      if (silenceTimer) {
-        clearTimeout(silenceTimer);
-      }
-      silenceTimer = setTimeout(() => {
-        if (!speechActive || closed || finalizing) {
-          return;
-        }
-        commitIfNeeded();
-      }, this.config.commitSilenceMs);
     };
 
     const session: LiveTranscriptionSession = {
@@ -233,23 +238,28 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
         }
 
         if (!usesServerVad) {
-          let energy = 0;
-          for (let i = 0; i + 1 < pcm16le.length; i += 2) {
-            energy += Math.abs(pcm16le.readInt16LE(i));
-          }
-          const avg = energy / Math.max(1, pcm16le.length / 2);
-          // Quiet mics often sit well below 200; avoid ultra-low thresholds that
-          // finalize mid-phrase and create overlapping segment IDs.
-          if (avg > 80) {
-            speechActive = true;
-          }
-          if (speechActive) {
-            scheduleSilenceCommit();
+          const energy = pcm16AvgAbsEnergy(pcm16le);
+          const samples = Math.floor(pcm16le.length / BYTES_PER_PCM16_SAMPLE);
+          const chunkDurationMs = (samples / TRANSCRIPTION_SAMPLE_RATE_HZ) * 1_000;
+          const decision = observeClientSpeechEnd({
+            state: vadState,
+            config: {
+              commitSilenceMs: this.config.commitSilenceMs,
+              minSpeechMs,
+              maxTurnMs,
+            },
+            energy,
+            nowMs: nowMs(),
+            chunkDurationMs,
+          });
+          vadState = decision.state;
+          if (decision.action === 'commit') {
+            commitIfNeeded(decision.reason, decision.msSinceSpeechEnd);
           }
         }
       },
       commit: (): void => {
-        commitIfNeeded();
+        commitIfNeeded('explicit');
       },
       close: async (closeOptions?: { timeoutMs?: number }): Promise<void> => {
         if (closed) {
@@ -258,7 +268,7 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
         finalizing = true;
         clearTimers();
         // Only commit when the provider buffer still has uncommitted audio.
-        const didCommit = commitIfNeeded();
+        const didCommit = commitIfNeeded('close');
         const timeoutMs = closeOptions?.timeoutMs ?? 5_000;
         const finalizeWaitMs = appendCount > 0 ? Math.min(2_500, timeoutMs) : 0;
         if (finalizeWaitMs > 0) {
@@ -329,6 +339,8 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
           readyAtMs !== null && firstFinalAtMs !== null
             ? Math.round(firstFinalAtMs - readyAtMs)
             : null,
+        lastCommitReason,
+        msSinceSpeechEndAtCommit,
       }),
     };
 

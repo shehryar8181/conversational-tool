@@ -24,7 +24,7 @@ Canonical schemas live in `@project/realtime`. Binary frames remain rejected.
 - Package: `@project/ai` (`OpenAiRealtimeTranscriptionProvider`)
 - URL: `wss://api.openai.com/v1/realtime?intent=transcription` (no `model` query param)
 - Session: `session.update` with `session.type: "transcription"`
-- Default model: `gpt-live-transcribe` (`turn_detection: null`; commit turns from the client/silence path)
+- Default model: `gpt-live-transcribe` (`turn_detection: null`; client-side speech-end commit; `transcription.delay: low`)
 - GA Realtime WebSocket only — do not send the retired `OpenAI-Beta: realtime=v1` header
 - Credentials: `OPENAI_API_KEY` (server-only, root `.env` / API process env)
 - Language: optional hint on `transcription.start`; omit for automatic detection when the provider supports it. `gpt-transcribe` can return detected `languages` on finals; `gpt-live-transcribe` uses `languages` hints and does not return detected-language predictions.
@@ -69,13 +69,23 @@ Live OpenAI smoke requires `OPENAI_API_KEY` and interactive microphone access; i
 | System audio         | Supported on Windows via Electron display-media loopback (`audio: 'loopback'`). Any video track required by the API is stopped immediately and never uploaded.                                                                     |
 | Specific application | **Not claimed.** Electron window sources can be listed, but isolated external-process audio is unavailable through current Electron APIs. The UI disables this option with an explanation rather than mislabeling system loopback. |
 
-Default commit silence: `TRANSCRIPTION_COMMIT_SILENCE_MS=400`. Partial revisions update a provisional line; finals upsert by `segmentId` and collapse near-duplicate/extended revisions in the desktop UI.
+Default commit silence: `TRANSCRIPTION_COMMIT_SILENCE_MS=700` (tune 600–900 ms). Partial revisions update a provisional line; finals upsert by `segmentId` and collapse near-duplicate/extended revisions in the desktop UI.
+
+### Critical latency fix (speech-end commit)
+
+**Root cause:** continuous silent PCM chunks kept resetting a trailing-silence `setTimeout`, so `input_audio_buffer.commit` never fired until Stop Listening. That deferred final transcripts, M15 detection, and M17 answers for minutes.
+
+**Fix:** adaptive energy VAD (`client-speech-end.ts`) evaluates speech/silence on each chunk with a monotonic `lastSpeechAt` timestamp. Silent frames no longer postpone commit indefinitely. Session config sets `transcription.delay: low` for `gpt-live-transcribe`.
 
 ## Latency diagnostics (content-free)
 
-Provider session diagnostics expose `msToFirstAppend` / `msToFirstPartial` / `msToFirstFinal` (monotonic ms from session ready). The API logs `transcription-latency-stage` for the first partial and first final. Desktop DEV consoles emit `[desktop-transcription] latency` stages (`stream_ready`, `capture_active`, `first_audio_chunk`, `first_chunk_acked`, `first_partial`, `first_final`). Never log PCM, base64 audio, or transcript text.
+Provider session diagnostics expose `msToFirstAppend` / `msToFirstPartial` / `msToFirstFinal`, plus `lastCommitReason` / `msSinceSpeechEndAtCommit`. The API logs `transcription-latency-stage` for `speech_end_commit`, first partial, and first final. Desktop DEV consoles emit `[desktop-transcription] latency` stages. Never log PCM, base64 audio, or transcript text.
 
-Transcription delay / VAD settings follow the configured Realtime model contract; prefer lower commit silence only when mid-phrase fragment quality remains acceptable.
+| Stage                      | Expected local behavior after fix                          |
+| -------------------------- | ---------------------------------------------------------- |
+| Speech-end → commit        | ≈ `TRANSCRIPTION_COMMIT_SILENCE_MS` (default 700 ms)       |
+| Final → detection dispatch | debounce default 50 ms + scheduling                        |
+| Answer TTFT                | provider-bound; streamed via `assistance.suggestion_delta` |
 
 ## Out of scope
 

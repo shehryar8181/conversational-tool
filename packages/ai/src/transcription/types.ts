@@ -51,6 +51,10 @@ export interface LiveTranscriptionSessionDiagnostics {
   readonly msToFirstPartial?: number | null;
   /** Monotonic ms from session ready → first final event. */
   readonly msToFirstFinal?: number | null;
+  /** Why the latest provider commit was issued (content-free). */
+  readonly lastCommitReason?: 'silence' | 'max_turn' | 'explicit' | 'close' | null;
+  /** Trailing silence observed at the latest silence/max-turn commit (ms). */
+  readonly msSinceSpeechEndAtCommit?: number | null;
 }
 
 export interface LiveTranscriptionSession {

@@ -110,12 +110,12 @@ export function loadAssistanceConfig(): AssistanceConfig {
     ),
     autoDebounceMs: parsePositiveInt(
       getOptionalEnv('ASSISTANCE_AUTO_DEBOUNCE_MS'),
-      200,
+      50,
       'ASSISTANCE_AUTO_DEBOUNCE_MS',
     ),
     autoCooldownMs: parsePositiveInt(
       getOptionalEnv('ASSISTANCE_AUTO_COOLDOWN_MS'),
-      500,
+      250,
       'ASSISTANCE_AUTO_COOLDOWN_MS',
     ),
     maxGenerationsPerWindow: parsePositiveInt(

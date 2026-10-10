@@ -36,7 +36,7 @@ Desktop UI: assistance preferences (automatic toggle, mode, style, language) and
 
 - Deduplication is per finalized segment id (`evaluatedSegmentIds`), not a session-wide one-shot flag.
 - While a generation is in flight, a newer eligible segment is deferred (`pendingAutoSegmentId`) and drained when the active request ends.
-- Defaults: `ASSISTANCE_AUTO_DEBOUNCE_MS=200`, `ASSISTANCE_AUTO_COOLDOWN_MS=500`.
+- Defaults: `ASSISTANCE_AUTO_DEBOUNCE_MS=50`, `ASSISTANCE_AUTO_COOLDOWN_MS=250`.
 
 ### Streaming
 

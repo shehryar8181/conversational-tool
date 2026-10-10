@@ -431,13 +431,26 @@ export function handleAudioChunk(
   }
 
   try {
+    const commitCountBefore = entry.providerSession.getDiagnostics?.()?.commitCount ?? 0;
     entry.providerSession.appendAudio(decoded.bytes);
+    const diagnostics = entry.providerSession.getDiagnostics?.();
+    if (diagnostics && (diagnostics.commitCount ?? 0) > commitCountBefore) {
+      deps.logger.info('transcription-latency-stage', {
+        connectionId: connection.connectionId,
+        streamId: entry.streamId,
+        stage: 'speech_end_commit',
+        reason: diagnostics.lastCommitReason ?? null,
+        msSinceSpeechEndAtCommit: diagnostics.msSinceSpeechEndAtCommit ?? null,
+        commitCount: diagnostics.commitCount ?? null,
+      });
+    }
     if (entry.expectedSequence === 1 || entry.expectedSequence % 50 === 0) {
       deps.logger.info('transcription-audio-progress', {
         connectionId: connection.connectionId,
         streamId: entry.streamId,
         chunksAccepted: entry.expectedSequence,
         audioBytesReceived: entry.audioBytesReceived,
+        commitCount: diagnostics?.commitCount ?? null,
       });
     }
   } catch {

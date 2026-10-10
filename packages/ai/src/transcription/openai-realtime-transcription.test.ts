@@ -139,7 +139,7 @@ describe('OpenAiRealtimeTranscriptionProvider', () => {
         audio: {
           input: {
             format: { type: 'audio/pcm', rate: 24_000 },
-            transcription: { model: 'gpt-live-transcribe' },
+            transcription: { model: 'gpt-live-transcribe', delay: 'low' },
             turn_detection: null,
           },
         },
@@ -494,5 +494,68 @@ describe('OpenAiRealtimeTranscriptionProvider', () => {
     ).length;
     expect(afterFirst).toBe(1);
     expect(afterRepeat).toBe(1);
+  });
+
+  it('commits a turn after trailing silence while silent chunks keep arriving', async () => {
+    vi.useFakeTimers();
+    const socketBox: { current: FakeSocket | null } = { current: null };
+    const WebSocketFactory = Object.assign(
+      vi.fn(function WebSocketFactory(url: string, options: { headers?: Record<string, string> }) {
+        socketBox.current = new FakeSocket(url, options);
+        return socketBox.current;
+      }),
+      {
+        OPEN: FakeSocket.OPEN,
+        CONNECTING: FakeSocket.CONNECTING,
+        CLOSED: FakeSocket.CLOSED,
+      },
+    );
+
+    const provider = createOpenAiRealtimeTranscriptionProvider({
+      apiKey: 'test-key',
+      realtimeUrl: 'wss://example.test/v1/realtime?intent=transcription',
+      connectTimeoutMs: 5_000,
+      maxPendingBytes: 64_000,
+      commitSilenceMs: 700,
+      minSpeechMs: 200,
+      webSocketFactory: WebSocketFactory as unknown as typeof import('ws').default,
+    });
+
+    const sessionPromise = provider.createSession({
+      model: 'gpt-live-transcribe',
+      onEvent: () => undefined,
+    });
+    await vi.advanceTimersByTimeAsync(1);
+    const socket = socketBox.current;
+    if (!socket) {
+      throw new Error('Expected fake socket');
+    }
+    socket.emit('message', Buffer.from(JSON.stringify({ type: 'session.updated' }), 'utf8'));
+    const session = await sessionPromise;
+
+    const speech = Buffer.alloc(4_800);
+    for (let i = 0; i < 2_400; i += 1) {
+      speech.writeInt16LE(4_000, i * 2);
+    }
+    const silence = Buffer.alloc(4_800);
+
+    for (let i = 0; i < 3; i += 1) {
+      session.appendAudio(speech);
+      await vi.advanceTimersByTimeAsync(100);
+    }
+    for (let i = 0; i < 10; i += 1) {
+      session.appendAudio(silence);
+      await vi.advanceTimersByTimeAsync(100);
+    }
+
+    const commits = socket.sent.filter(
+      (payload) =>
+        typeof payload === 'object' &&
+        payload !== null &&
+        (payload as { type?: string }).type === 'input_audio_buffer.commit',
+    );
+    expect(commits.length).toBeGreaterThanOrEqual(1);
+    expect(session.getDiagnostics?.()?.lastCommitReason).toBe('silence');
+    expect(session.getDiagnostics?.()?.msSinceSpeechEndAtCommit).toBeGreaterThanOrEqual(700);
   });
 });

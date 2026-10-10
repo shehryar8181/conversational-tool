@@ -67,6 +67,16 @@ export {
 
 export { FakeLiveTranscriptionProvider } from './transcription/fake-transcription-provider.js';
 
+export {
+  createClientSpeechEndState,
+  observeClientSpeechEnd,
+  pcm16AvgAbsEnergy,
+  type ClientSpeechEndConfig,
+  type ClientSpeechEndDecision,
+  type ClientSpeechEndState,
+  type SpeechEndCommitReason,
+} from './transcription/client-speech-end.js';
+
 export type {
   AssistanceGenerationRequest,
   AssistanceGenerationResult,
