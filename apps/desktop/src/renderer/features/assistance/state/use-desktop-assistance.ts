@@ -84,6 +84,8 @@ export function useDesktopAssistance({
             requiresPersonalization: message.payload.requiresPersonalization,
             automatic: message.payload.automatic,
             sourceSegmentIds: message.payload.sourceSegmentIds,
+            questionId: message.payload.questionId,
+            sourceQuestionText: message.payload.sourceQuestionText,
           },
         });
         return;

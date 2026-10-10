@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { FakeAnswerEngine } from '../answer/fake-answer-engine.js';
+import { FakeQuestionDetectionService } from '../detection/fake-detection.js';
 import { createAiProviderError } from '../provider/errors.js';
 import { FakeTextModelProvider } from '../provider/fake-text-provider.js';
 import { assistanceModelResultSchema, normalizeAssistanceResult } from './result-schema.js';
@@ -106,6 +108,8 @@ describe('FakeConversationAssistanceService', () => {
     expect(suggest.shouldSuggest).toBe(true);
     expect(suggest.triggerType).toBe('question');
     expect(suggest.responseLanguage).toBe('ur');
+    expect(suggest.questionId).toBeTruthy();
+    expect(suggest.sourceQuestionText).toContain('approach');
   });
 
   it('uses placeholders instead of inventing personal experience', async () => {
@@ -144,47 +148,110 @@ describe('FakeConversationAssistanceService', () => {
   });
 });
 
-describe('ConversationAssistanceService via TextModelProvider', () => {
-  it('uses the neutral text provider and validates structured output', async () => {
-    const textProvider = new FakeTextModelProvider();
-    textProvider.responseText = JSON.stringify({
-      shouldSuggest: true,
-      triggerType: 'question',
-      suggestedReply: 'A short answer.',
-      responseLanguage: 'en',
-      requiresPersonalization: false,
-    });
+describe('ConversationAssistanceService orchestration (M15 + M17)', () => {
+  it('detects then generates an answer through separate services', async () => {
+    const detection = new FakeQuestionDetectionService();
+    const answerEngine = new FakeAnswerEngine();
+    const phases: string[] = [];
     const service = createConversationAssistanceService({
-      textProvider,
+      textProvider: new FakeTextModelProvider(),
       maxOutputTokens: 200,
+      detectionService: detection,
+      answerEngine,
     });
+
     const result = await service.generate({
       requestId: '00000000-0000-4000-8000-000000000010',
-      automatic: false,
+      automatic: true,
       conversationMode: 'general',
       responseStyle: 'concise',
       outputLanguage: 'same',
-      segments: [{ segmentId: 's1', text: 'What is next?', finalizedAtMs: 1 }],
+      segments: [
+        {
+          segmentId: 's1',
+          text: 'What is the difference between authentication and authorization?',
+          language: 'en',
+          finalizedAtMs: 1,
+        },
+      ],
+      onPhase: (phase) => {
+        phases.push(phase);
+      },
     });
+
     expect(result.shouldSuggest).toBe(true);
-    expect(textProvider.lastRequest?.outputFormat?.type).toBe('json_schema');
+    expect(result.suggestedReply.length).toBeGreaterThan(0);
+    expect(result.questionId).toBeTruthy();
+    expect(result.sourceQuestionText).toContain('authentication');
+    expect(answerEngine.lastRequest?.questionText).toContain('authentication');
+    expect(phases).toEqual(['evaluating', 'generating']);
   });
 
-  it('maps provider rate limits to assistance errors', async () => {
-    const textProvider = new FakeTextModelProvider();
-    textProvider.failWith = createAiProviderError('rate_limited');
+  it('skips answer generation when detection says no', async () => {
+    const detection = new FakeQuestionDetectionService();
+    detection.autoSkip = true;
+    const answerEngine = new FakeAnswerEngine();
     const service = createConversationAssistanceService({
-      textProvider,
+      textProvider: new FakeTextModelProvider(),
       maxOutputTokens: 200,
+      detectionService: detection,
+      answerEngine,
     });
+
+    const result = await service.generate({
+      requestId: '00000000-0000-4000-8000-000000000011',
+      automatic: true,
+      conversationMode: 'general',
+      responseStyle: 'concise',
+      outputLanguage: 'en',
+      segments: [{ segmentId: 's1', text: 'Just thinking out loud.', finalizedAtMs: 1 }],
+    });
+    expect(result.shouldSuggest).toBe(false);
+    expect(answerEngine.lastRequest).toBeNull();
+  });
+
+  it('manual requests still answer when automatic detection would skip', async () => {
+    const detection = new FakeQuestionDetectionService();
+    detection.autoSkip = true;
+    const answerEngine = new FakeAnswerEngine();
+    const service = createConversationAssistanceService({
+      textProvider: new FakeTextModelProvider(),
+      maxOutputTokens: 200,
+      detectionService: detection,
+      answerEngine,
+    });
+
+    const result = await service.generate({
+      requestId: '00000000-0000-4000-8000-000000000012',
+      automatic: false,
+      conversationMode: 'general',
+      responseStyle: 'concise',
+      outputLanguage: 'en',
+      segments: [{ segmentId: 's1', text: 'Please summarize the plan.', finalizedAtMs: 1 }],
+    });
+    expect(result.shouldSuggest).toBe(true);
+    expect(answerEngine.lastRequest?.questionText).toContain('summarize');
+  });
+
+  it('maps provider rate limits from the answer engine', async () => {
+    const detection = new FakeQuestionDetectionService();
+    const answerEngine = new FakeAnswerEngine();
+    answerEngine.failWith = createAiProviderError('rate_limited');
+    const service = createConversationAssistanceService({
+      textProvider: new FakeTextModelProvider(),
+      maxOutputTokens: 200,
+      detectionService: detection,
+      answerEngine,
+    });
+
     await expect(
       service.generate({
-        requestId: '00000000-0000-4000-8000-000000000011',
-        automatic: false,
+        requestId: '00000000-0000-4000-8000-000000000013',
+        automatic: true,
         conversationMode: 'general',
         responseStyle: 'concise',
         outputLanguage: 'en',
-        segments: [{ segmentId: 's1', text: 'Hello?', finalizedAtMs: 1 }],
+        segments: [{ segmentId: 's1', text: 'What should we do next?', finalizedAtMs: 1 }],
       }),
     ).rejects.toMatchObject({ code: 'ASSISTANCE_RATE_LIMITED' });
   });
@@ -202,16 +269,28 @@ describe('OpenAiAssistanceService', () => {
     ).toThrow(/not configured|configured/i);
   });
 
-  it('validates structured model output', async () => {
-    const create = vi.fn(async () => ({
-      output_text: JSON.stringify({
-        shouldSuggest: true,
-        triggerType: 'request',
-        suggestedReply: 'I can follow up tomorrow.',
-        responseLanguage: 'en',
-        requiresPersonalization: false,
-      }),
-    }));
+  it('runs detection then answer through the text provider', async () => {
+    const create = vi.fn(async (body: { text?: { format?: { name?: string } } }) => {
+      const name = body.text?.format?.name;
+      if (name === 'question_detection_result') {
+        return {
+          output_text: JSON.stringify({
+            shouldSuggest: true,
+            triggerType: 'request',
+            questionText: 'Could you send the notes?',
+            sourceSegmentId: 's1',
+            responseLanguage: 'en',
+          }),
+        };
+      }
+      return {
+        output_text: JSON.stringify({
+          answerText: 'I can follow up tomorrow.',
+          responseLanguage: 'en',
+          requiresPersonalization: false,
+        }),
+      };
+    });
     const service = createOpenAiAssistanceService({
       apiKey: 'test-key',
       model: 'gpt-4.1-nano',
@@ -229,31 +308,7 @@ describe('OpenAiAssistanceService', () => {
       segments: [{ segmentId: 's1', text: 'Could you send the notes?', finalizedAtMs: 1 }],
     });
     expect(result.shouldSuggest).toBe(true);
-    expect(create).toHaveBeenCalledOnce();
-  });
-
-  it('rejects malformed model JSON', async () => {
-    const service = createOpenAiAssistanceService({
-      apiKey: 'test-key',
-      model: 'gpt-4.1-nano',
-      requestTimeoutMs: 5_000,
-      maxOutputTokens: 200,
-      client: {
-        responses: {
-          create: async () => ({ output_text: '{"shouldSuggest": true}' }),
-        },
-      } as never,
-    });
-
-    await expect(
-      service.generate({
-        requestId: '00000000-0000-4000-8000-000000000006',
-        automatic: true,
-        conversationMode: 'general',
-        responseStyle: 'concise',
-        outputLanguage: 'en',
-        segments: [{ segmentId: 's1', text: 'Why?', finalizedAtMs: 1 }],
-      }),
-    ).rejects.toMatchObject({ code: 'ASSISTANCE_INVALID_MODEL_OUTPUT' });
+    expect(result.suggestedReply).toContain('follow up');
+    expect(create).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest';
+
+import { createAiProviderError } from '../provider/errors.js';
+import { FakeTextModelProvider } from '../provider/fake-text-provider.js';
+import { createAnswerEngine, validateAnswerRequest } from './answer-service.js';
+import { FakeAnswerEngine } from './fake-answer-engine.js';
+import { answerModelResultSchema } from './result-schema.js';
+import { buildAnswerInput, buildAnswerInstructions } from './prompt.js';
+
+const baseRequest = {
+  requestId: '00000000-0000-4000-8000-000000000001',
+  questionId: '00000000-0000-4000-8000-000000000002',
+  questionText: 'What is the difference between authentication and authorization?',
+  triggerType: 'question' as const,
+  conversationMode: 'general' as const,
+  responseStyle: 'concise' as const,
+  outputLanguage: 'same',
+  languageHint: 'en',
+  segments: [
+    {
+      segmentId: 'seg-1',
+      text: 'What is the difference between authentication and authorization?',
+      language: 'en',
+      finalizedAtMs: 1,
+    },
+  ],
+};
+
+describe('answer result schema', () => {
+  it('accepts a valid answer', () => {
+    const parsed = answerModelResultSchema.parse({
+      answerText: 'Authentication verifies identity; authorization checks permissions.',
+      responseLanguage: 'en',
+      requiresPersonalization: false,
+    });
+    expect(parsed.answerText).toContain('Authentication');
+  });
+
+  it('rejects empty answers', () => {
+    expect(
+      answerModelResultSchema.safeParse({
+        answerText: '',
+        requiresPersonalization: false,
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe('answer prompt', () => {
+  it('keeps question text out of system instructions', () => {
+    const instructions = buildAnswerInstructions();
+    expect(instructions).toMatch(/untrusted/i);
+    expect(instructions).not.toContain(baseRequest.questionText);
+
+    const input = buildAnswerInput(baseRequest);
+    expect(input).toContain(baseRequest.questionText);
+    expect(input).toContain('Mode: general');
+  });
+});
+
+describe('validateAnswerRequest', () => {
+  it('rejects empty question text', () => {
+    expect(() =>
+      validateAnswerRequest({
+        ...baseRequest,
+        questionText: '   ',
+      }),
+    ).toThrow(/context|insufficient/i);
+  });
+
+  it('rejects empty segment context', () => {
+    expect(() =>
+      validateAnswerRequest({
+        ...baseRequest,
+        segments: [],
+      }),
+    ).toThrow(/context|insufficient/i);
+  });
+});
+
+describe('FakeAnswerEngine', () => {
+  it('preserves questionId and avoids inventing personal history', async () => {
+    const engine = new FakeAnswerEngine();
+    const result = await engine.generate({
+      ...baseRequest,
+      questionText: 'Tell me about your background and experience.',
+    });
+    expect(result.questionId).toBe(baseRequest.questionId);
+    expect(result.status).toBe('completed');
+    expect(result.requiresPersonalization).toBe(true);
+    expect(result.answerText).toMatch(/\[describe a relevant project\]/);
+  });
+
+  it('uses language hint when outputLanguage is same', async () => {
+    const engine = new FakeAnswerEngine();
+    const result = await engine.generate({
+      ...baseRequest,
+      outputLanguage: 'same',
+      languageHint: 'ur',
+    });
+    expect(result.responseLanguage).toBe('ur');
+  });
+});
+
+describe('createAnswerEngine', () => {
+  it('uses the M16 text provider and validates structured output', async () => {
+    const textProvider = new FakeTextModelProvider();
+    textProvider.responseText = JSON.stringify({
+      answerText: 'Authentication verifies who you are; authorization decides what you can do.',
+      responseLanguage: 'en',
+      requiresPersonalization: false,
+    });
+    const engine = createAnswerEngine({ textProvider, maxOutputTokens: 200 });
+    const result = await engine.generate(baseRequest);
+    expect(result.answerText).toContain('Authentication');
+    expect(result.questionId).toBe(baseRequest.questionId);
+    expect(textProvider.lastRequest?.outputFormat?.type).toBe('json_schema');
+    expect(textProvider.lastRequest?.operationId).toContain(':answer');
+  });
+
+  it('rejects malformed provider JSON', async () => {
+    const textProvider = new FakeTextModelProvider();
+    textProvider.responseText = '{"answerText":""}';
+    const engine = createAnswerEngine({ textProvider, maxOutputTokens: 200 });
+    await expect(engine.generate(baseRequest)).rejects.toMatchObject({
+      code: 'ASSISTANCE_INVALID_MODEL_OUTPUT',
+    });
+  });
+
+  it('maps provider rate limits', async () => {
+    const textProvider = new FakeTextModelProvider();
+    textProvider.failWith = createAiProviderError('rate_limited');
+    const engine = createAnswerEngine({ textProvider, maxOutputTokens: 200 });
+    await expect(engine.generate(baseRequest)).rejects.toMatchObject({
+      code: 'ASSISTANCE_RATE_LIMITED',
+    });
+  });
+
+  it('handles cancellation', async () => {
+    const textProvider = new FakeTextModelProvider();
+    const controller = new AbortController();
+    controller.abort();
+    const engine = createAnswerEngine({ textProvider, maxOutputTokens: 200 });
+    await expect(
+      engine.generate({
+        ...baseRequest,
+        abortSignal: controller.signal,
+      }),
+    ).rejects.toMatchObject({ code: 'ASSISTANCE_CANCELLED' });
+  });
+});

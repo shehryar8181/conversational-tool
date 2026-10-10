@@ -1,0 +1,149 @@
+import { randomUUID } from 'node:crypto';
+
+import { createAssistanceError, isAssistanceServiceError } from '../assistance/errors.js';
+import { isAiProviderError, type AiProviderFailureCategory } from '../provider/errors.js';
+import type { TextModelProvider } from '../provider/types.js';
+import { buildAnswerInput, buildAnswerInstructions } from './prompt.js';
+import {
+  ANSWER_JSON_SCHEMA,
+  MAX_ANSWER_CHARS,
+  answerModelResultSchema,
+  normalizeAnswerResult,
+} from './result-schema.js';
+import type { AnswerEngine, AnswerGenerationRequest, AnswerGenerationResult } from './types.js';
+
+export const MAX_ANSWER_QUESTION_CHARS = 1_500;
+export const MAX_ANSWER_CONTEXT_SEGMENTS = 12;
+
+export interface AnswerEngineConfig {
+  readonly textProvider: TextModelProvider;
+  readonly maxOutputTokens: number;
+  readonly maxAnswerChars?: number;
+}
+
+export function createAnswerEngine(config: AnswerEngineConfig): AnswerEngine {
+  return new AnswerEngineImpl(config);
+}
+
+class AnswerEngineImpl implements AnswerEngine {
+  private readonly maxAnswerChars: number;
+
+  constructor(private readonly config: AnswerEngineConfig) {
+    this.maxAnswerChars = config.maxAnswerChars ?? MAX_ANSWER_CHARS;
+  }
+
+  async generate(request: AnswerGenerationRequest): Promise<AnswerGenerationResult> {
+    validateAnswerRequest(request);
+
+    if (request.abortSignal?.aborted) {
+      throw createAssistanceError('ASSISTANCE_CANCELLED', 'cancelled');
+    }
+
+    try {
+      const response = await this.config.textProvider.generate({
+        instructions: buildAnswerInstructions(),
+        input: buildAnswerInput(request),
+        maxOutputTokens: this.config.maxOutputTokens,
+        operationId: `${request.requestId}:answer`,
+        abortSignal: request.abortSignal,
+        outputFormat: {
+          type: 'json_schema',
+          name: 'answer_result',
+          strict: true,
+          schema: ANSWER_JSON_SCHEMA as unknown as Record<string, unknown>,
+        },
+      });
+
+      const rawText = response.text.trim();
+      if (!rawText) {
+        throw createAssistanceError('ASSISTANCE_INVALID_MODEL_OUTPUT', 'invalid_output');
+      }
+
+      let parsedJson: unknown;
+      try {
+        parsedJson = JSON.parse(rawText) as unknown;
+      } catch {
+        throw createAssistanceError('ASSISTANCE_INVALID_MODEL_OUTPUT', 'invalid_output');
+      }
+
+      const validated = answerModelResultSchema.safeParse(parsedJson);
+      if (!validated.success) {
+        throw createAssistanceError('ASSISTANCE_INVALID_MODEL_OUTPUT', 'invalid_output');
+      }
+
+      const normalized = normalizeAnswerResult(validated.data);
+      if (!normalized.answerText || normalized.answerText.length > this.maxAnswerChars) {
+        throw createAssistanceError('ASSISTANCE_INVALID_MODEL_OUTPUT', 'invalid_output');
+      }
+
+      return {
+        answerId: randomUUID(),
+        questionId: request.questionId,
+        status: 'completed',
+        answerText: normalized.answerText.slice(0, this.maxAnswerChars),
+        responseLanguage: normalized.responseLanguage,
+        requiresPersonalization: normalized.requiresPersonalization,
+        usage: response.usage,
+      };
+    } catch (error) {
+      if (request.abortSignal?.aborted) {
+        throw createAssistanceError('ASSISTANCE_CANCELLED', 'cancelled');
+      }
+      if (isAssistanceServiceError(error)) {
+        throw error;
+      }
+      throw mapProviderError(error);
+    }
+  }
+}
+
+export function validateAnswerRequest(request: AnswerGenerationRequest): void {
+  if (!request.questionId.trim() || !request.requestId.trim()) {
+    throw createAssistanceError('ASSISTANCE_INVALID_SETTINGS', 'invalid_output');
+  }
+  const question = request.questionText.trim();
+  if (!question || question.length > MAX_ANSWER_QUESTION_CHARS) {
+    throw createAssistanceError('ASSISTANCE_INSUFFICIENT_CONTEXT', 'invalid_output');
+  }
+  if (request.segments.length === 0 || request.segments.length > MAX_ANSWER_CONTEXT_SEGMENTS) {
+    throw createAssistanceError('ASSISTANCE_INSUFFICIENT_CONTEXT', 'invalid_output');
+  }
+}
+
+function mapProviderError(error: unknown) {
+  if (!isAiProviderError(error)) {
+    return createAssistanceError('ASSISTANCE_PROVIDER_UNAVAILABLE', 'provider_unavailable');
+  }
+  return mapCategory(error.category);
+}
+
+function mapCategory(category: AiProviderFailureCategory) {
+  switch (category) {
+    case 'missing_configuration':
+      return createAssistanceError('ASSISTANCE_NOT_CONFIGURED', 'missing_configuration');
+    case 'authentication_failed':
+      return createAssistanceError('ASSISTANCE_PROVIDER_REJECTED', 'provider_auth');
+    case 'unsupported_model':
+    case 'invalid_request':
+      return createAssistanceError('ASSISTANCE_PROVIDER_REJECTED', 'unsupported_configuration');
+    case 'invalid_response':
+      return createAssistanceError('ASSISTANCE_INVALID_MODEL_OUTPUT', 'invalid_output');
+    case 'rate_limited':
+    case 'quota_exceeded':
+      return createAssistanceError('ASSISTANCE_RATE_LIMITED', 'rate_limited');
+    case 'timeout':
+      return createAssistanceError('ASSISTANCE_PROVIDER_TIMEOUT', 'timeout');
+    case 'cancelled':
+      return createAssistanceError('ASSISTANCE_CANCELLED', 'cancelled');
+    case 'network_error':
+    case 'provider_unavailable':
+    case 'unknown_provider_error':
+      return createAssistanceError('ASSISTANCE_PROVIDER_UNAVAILABLE', 'provider_unavailable');
+    default: {
+      const _exhaustive: never = category;
+      return createAssistanceError('ASSISTANCE_PROVIDER_UNAVAILABLE', 'provider_unavailable', {
+        cause: _exhaustive,
+      });
+    }
+  }
+}

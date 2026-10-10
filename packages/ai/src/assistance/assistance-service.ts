@@ -1,18 +1,16 @@
-import { safeAssistanceErrorMessage, type AssistanceErrorCode } from '@project/realtime';
+import { randomUUID } from 'node:crypto';
 
+import { createAnswerEngine } from '../answer/answer-service.js';
+import type { AnswerEngine } from '../answer/types.js';
+import { createQuestionDetectionService } from '../detection/detection-service.js';
+import type { QuestionDetectionService } from '../detection/types.js';
 import { isAiProviderError, type AiProviderFailureCategory } from '../provider/errors.js';
 import { createTextModelProvider } from '../provider/registry.js';
 import type { TextModelProvider } from '../provider/types.js';
-import { buildAssistanceInput, buildAssistanceInstructions } from './prompt.js';
-import {
-  ASSISTANCE_JSON_SCHEMA,
-  assistanceModelResultSchema,
-  normalizeAssistanceResult,
-} from './result-schema.js';
+import { createAssistanceError, isAssistanceServiceError } from './errors.js';
 import type {
   AssistanceGenerationRequest,
   AssistanceGenerationResult,
-  AssistanceProviderFailureCategory,
   ConversationAssistanceService,
 } from './types.js';
 
@@ -20,6 +18,11 @@ export interface ConversationAssistanceServiceConfig {
   readonly textProvider: TextModelProvider;
   readonly maxOutputTokens: number;
   readonly model?: string;
+  /** Optional overrides for tests. */
+  readonly detectionService?: QuestionDetectionService;
+  readonly answerEngine?: AnswerEngine;
+  readonly detectionMaxOutputTokens?: number;
+  readonly answerMaxOutputTokens?: number;
 }
 
 export interface OpenAiAssistanceServiceConfig {
@@ -32,7 +35,8 @@ export interface OpenAiAssistanceServiceConfig {
 }
 
 /**
- * Feature-facing assistance service. Depends only on TextModelProvider.
+ * Orchestrates M15 question detection and M17 answer generation.
+ * Depends only on provider-neutral services (no OpenAI SDK types).
  */
 export function createConversationAssistanceService(
   config: ConversationAssistanceServiceConfig,
@@ -42,7 +46,6 @@ export function createConversationAssistanceService(
 
 /**
  * Convenience factory that wires the OpenAI text provider for assistance.
- * Prefer createConversationAssistanceService + createTextModelProvider in new code.
  */
 export function createOpenAiAssistanceService(
   config: OpenAiAssistanceServiceConfig,
@@ -62,7 +65,28 @@ export function createOpenAiAssistanceService(
 }
 
 class ConversationAssistanceServiceImpl implements ConversationAssistanceService {
-  constructor(private readonly config: ConversationAssistanceServiceConfig) {}
+  private readonly detectionService: QuestionDetectionService;
+  private readonly answerEngine: AnswerEngine;
+
+  constructor(config: ConversationAssistanceServiceConfig) {
+    const detectionTokens = Math.min(
+      config.detectionMaxOutputTokens ?? Math.max(120, Math.floor(config.maxOutputTokens / 2)),
+      config.maxOutputTokens,
+    );
+    const answerTokens = config.answerMaxOutputTokens ?? config.maxOutputTokens;
+    this.detectionService =
+      config.detectionService ??
+      createQuestionDetectionService({
+        textProvider: config.textProvider,
+        maxOutputTokens: detectionTokens,
+      });
+    this.answerEngine =
+      config.answerEngine ??
+      createAnswerEngine({
+        textProvider: config.textProvider,
+        maxOutputTokens: answerTokens,
+      });
+  }
 
   async generate(request: AssistanceGenerationRequest): Promise<AssistanceGenerationResult> {
     if (request.abortSignal?.aborted) {
@@ -73,38 +97,80 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
     }
 
     try {
-      const response = await this.config.textProvider.generate({
-        instructions: buildAssistanceInstructions(),
-        input: buildAssistanceInput(request),
-        maxOutputTokens: this.config.maxOutputTokens,
-        operationId: request.requestId,
+      request.onPhase?.('evaluating');
+      const detection = await this.detectionService.detect({
+        requestId: request.requestId,
+        automatic: request.automatic,
+        conversationMode: request.conversationMode,
+        responseStyle: request.responseStyle,
+        outputLanguage: request.outputLanguage,
+        segments: request.segments,
         abortSignal: request.abortSignal,
-        outputFormat: {
-          type: 'json_schema',
-          name: 'assistance_result',
-          strict: true,
-          schema: ASSISTANCE_JSON_SCHEMA as unknown as Record<string, unknown>,
-        },
       });
 
-      const rawText = response.text.trim();
-      if (!rawText) {
-        throw createAssistanceError('ASSISTANCE_INVALID_MODEL_OUTPUT', 'invalid_output');
+      if (request.abortSignal?.aborted) {
+        throw createAssistanceError('ASSISTANCE_CANCELLED', 'cancelled');
       }
 
-      let parsedJson: unknown;
-      try {
-        parsedJson = JSON.parse(rawText) as unknown;
-      } catch {
-        throw createAssistanceError('ASSISTANCE_INVALID_MODEL_OUTPUT', 'invalid_output');
+      const latest = request.segments[request.segments.length - 1]!;
+      let questionText = detection.questionText.trim();
+      let triggerType = detection.triggerType;
+      let shouldSuggest = detection.shouldSuggest;
+
+      // Manual requests may still produce an answer from meaningful context
+      // even when automatic evaluation would skip.
+      if (!shouldSuggest && !request.automatic) {
+        questionText = latest.text.trim();
+        if (!questionText) {
+          throw createAssistanceError('ASSISTANCE_INSUFFICIENT_CONTEXT', 'invalid_output');
+        }
+        shouldSuggest = true;
+        triggerType = 'conversation_response';
       }
 
-      const validated = assistanceModelResultSchema.safeParse(parsedJson);
-      if (!validated.success) {
-        throw createAssistanceError('ASSISTANCE_INVALID_MODEL_OUTPUT', 'invalid_output');
+      if (!shouldSuggest || triggerType === 'none' || !questionText) {
+        return {
+          shouldSuggest: false,
+          triggerType: 'none',
+          suggestedReply: '',
+          requiresPersonalization: false,
+          questionId: undefined,
+          sourceQuestionText: undefined,
+        };
       }
 
-      return normalizeAssistanceResult(validated.data);
+      const questionId = randomUUID();
+      const languageHint =
+        detection.responseLanguage ??
+        request.segments
+          .slice()
+          .reverse()
+          .find((segment) => segment.language)?.language;
+
+      request.onPhase?.('generating');
+      const answer = await this.answerEngine.generate({
+        requestId: request.requestId,
+        questionId,
+        questionText,
+        triggerType,
+        conversationMode: request.conversationMode,
+        responseStyle: request.responseStyle,
+        outputLanguage: request.outputLanguage,
+        languageHint,
+        segments: request.segments,
+        abortSignal: request.abortSignal,
+      });
+
+      return {
+        shouldSuggest: true,
+        triggerType,
+        suggestedReply: answer.answerText,
+        responseLanguage: answer.responseLanguage ?? detection.responseLanguage,
+        requiresPersonalization: answer.requiresPersonalization,
+        questionId: answer.questionId,
+        sourceQuestionText: questionText,
+        answerId: answer.answerId,
+      };
     } catch (error) {
       if (request.abortSignal?.aborted) {
         throw createAssistanceError('ASSISTANCE_CANCELLED', 'cancelled');
@@ -112,20 +178,15 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
       if (isAssistanceServiceError(error)) {
         throw error;
       }
-      throw mapProviderErrorToAssistance(error);
+      if (isAiProviderError(error)) {
+        throw mapProviderCategory(error.category);
+      }
+      throw createAssistanceError('ASSISTANCE_PROVIDER_UNAVAILABLE', 'provider_unavailable');
     }
   }
 }
 
-function mapProviderErrorToAssistance(error: unknown) {
-  if (isAiProviderError(error)) {
-    return mapCategoryToAssistanceError(error.category);
-  }
-  // Defensive: unexpected failures become unavailable without leaking details.
-  return createAssistanceError('ASSISTANCE_PROVIDER_UNAVAILABLE', 'provider_unavailable');
-}
-
-function mapCategoryToAssistanceError(category: AiProviderFailureCategory) {
+function mapProviderCategory(category: AiProviderFailureCategory) {
   switch (category) {
     case 'missing_configuration':
       return createAssistanceError('ASSISTANCE_NOT_CONFIGURED', 'missing_configuration');
@@ -156,31 +217,4 @@ function mapCategoryToAssistanceError(category: AiProviderFailureCategory) {
   }
 }
 
-export function createAssistanceError(
-  code: AssistanceErrorCode,
-  category: AssistanceProviderFailureCategory,
-  options?: { cause?: unknown },
-): Error & { code: AssistanceErrorCode; category: AssistanceProviderFailureCategory } {
-  const error = new Error(safeAssistanceErrorMessage(code)) as Error & {
-    code: AssistanceErrorCode;
-    category: AssistanceProviderFailureCategory;
-  };
-  error.code = code;
-  error.category = category;
-  if (options?.cause !== undefined) {
-    Object.defineProperty(error, 'cause', { value: options.cause, enumerable: false });
-  }
-  return error;
-}
-
-export function isAssistanceServiceError(
-  error: unknown,
-): error is Error & { code: AssistanceErrorCode; category: AssistanceProviderFailureCategory } {
-  return Boolean(
-    error &&
-    typeof error === 'object' &&
-    'code' in error &&
-    typeof (error as { code: unknown }).code === 'string' &&
-    String((error as { code: string }).code).startsWith('ASSISTANCE_'),
-  );
-}
+export { createAssistanceError, isAssistanceServiceError } from './errors.js';

@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest';
+
+import { FakeTextModelProvider } from '../provider/fake-text-provider.js';
+import { createQuestionDetectionService } from './detection-service.js';
+import { FakeQuestionDetectionService } from './fake-detection.js';
+import { questionDetectionModelResultSchema } from './result-schema.js';
+
+describe('question detection schema', () => {
+  it('rejects fabricated question text when skipped', () => {
+    const parsed = questionDetectionModelResultSchema.safeParse({
+      shouldSuggest: false,
+      triggerType: 'none',
+      questionText: 'still inventing',
+      responseLanguage: 'en',
+    });
+    expect(parsed.success).toBe(false);
+  });
+});
+
+describe('FakeQuestionDetectionService', () => {
+  it('skips automatic non-questions', async () => {
+    const service = new FakeQuestionDetectionService();
+    const result = await service.detect({
+      requestId: '00000000-0000-4000-8000-000000000001',
+      automatic: true,
+      conversationMode: 'general',
+      responseStyle: 'concise',
+      outputLanguage: 'en',
+      segments: [{ segmentId: 'a', text: 'The weather is nice today.', finalizedAtMs: 1 }],
+    });
+    expect(result.shouldSuggest).toBe(false);
+    expect(result.questionText).toBe('');
+  });
+
+  it('detects questions', async () => {
+    const service = new FakeQuestionDetectionService();
+    const result = await service.detect({
+      requestId: '00000000-0000-4000-8000-000000000002',
+      automatic: true,
+      conversationMode: 'general',
+      responseStyle: 'concise',
+      outputLanguage: 'same',
+      segments: [
+        {
+          segmentId: 'b',
+          text: 'What is authentication?',
+          language: 'en',
+          finalizedAtMs: 2,
+        },
+      ],
+    });
+    expect(result.shouldSuggest).toBe(true);
+    expect(result.triggerType).toBe('question');
+    expect(result.questionText).toContain('authentication');
+  });
+});
+
+describe('createQuestionDetectionService', () => {
+  it('uses the M16 text provider', async () => {
+    const textProvider = new FakeTextModelProvider();
+    textProvider.responseText = JSON.stringify({
+      shouldSuggest: true,
+      triggerType: 'question',
+      questionText: 'What is next?',
+      sourceSegmentId: 's1',
+      responseLanguage: 'en',
+    });
+    const service = createQuestionDetectionService({
+      textProvider,
+      maxOutputTokens: 120,
+    });
+    const result = await service.detect({
+      requestId: '00000000-0000-4000-8000-000000000003',
+      automatic: true,
+      conversationMode: 'meeting',
+      responseStyle: 'concise',
+      outputLanguage: 'en',
+      segments: [{ segmentId: 's1', text: 'What is next?', finalizedAtMs: 1 }],
+    });
+    expect(result.shouldSuggest).toBe(true);
+    expect(result.sourceSegmentId).toBe('s1');
+    expect(textProvider.lastRequest?.operationId).toContain(':detect');
+  });
+
+  it('drops unknown sourceSegmentId values', async () => {
+    const textProvider = new FakeTextModelProvider();
+    textProvider.responseText = JSON.stringify({
+      shouldSuggest: true,
+      triggerType: 'question',
+      questionText: 'Why?',
+      sourceSegmentId: 'not-real',
+      responseLanguage: 'en',
+    });
+    const service = createQuestionDetectionService({
+      textProvider,
+      maxOutputTokens: 120,
+    });
+    const result = await service.detect({
+      requestId: '00000000-0000-4000-8000-000000000004',
+      automatic: true,
+      conversationMode: 'general',
+      responseStyle: 'concise',
+      outputLanguage: 'en',
+      segments: [{ segmentId: 's1', text: 'Why?', finalizedAtMs: 1 }],
+    });
+    expect(result.sourceSegmentId).toBeUndefined();
+  });
+});

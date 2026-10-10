@@ -14,6 +14,8 @@ export interface DesktopAssistanceSuggestion {
   readonly requiresPersonalization: boolean;
   readonly automatic: boolean;
   readonly sourceSegmentIds: readonly string[];
+  readonly questionId?: string;
+  readonly sourceQuestionText?: string;
 }
 
 export interface DesktopAssistanceSnapshot {

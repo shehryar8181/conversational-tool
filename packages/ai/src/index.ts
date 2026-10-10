@@ -89,3 +89,48 @@ export {
 } from './assistance/result-schema.js';
 
 export { buildAssistanceInput, buildAssistanceInstructions } from './assistance/prompt.js';
+
+export type {
+  QuestionDetectionRequest,
+  QuestionDetectionResult,
+  QuestionDetectionService,
+} from './detection/types.js';
+
+export {
+  createQuestionDetectionService,
+  type QuestionDetectionServiceConfig,
+} from './detection/detection-service.js';
+
+export { FakeQuestionDetectionService } from './detection/fake-detection.js';
+
+export {
+  QUESTION_DETECTION_JSON_SCHEMA,
+  questionDetectionModelResultSchema,
+  normalizeDetectionResult,
+} from './detection/result-schema.js';
+
+export type {
+  AnswerEngine,
+  AnswerGenerationRequest,
+  AnswerGenerationResult,
+  AnswerGenerationStatus,
+} from './answer/types.js';
+
+export {
+  createAnswerEngine,
+  validateAnswerRequest,
+  MAX_ANSWER_CONTEXT_SEGMENTS,
+  MAX_ANSWER_QUESTION_CHARS,
+  type AnswerEngineConfig,
+} from './answer/answer-service.js';
+
+export { FakeAnswerEngine } from './answer/fake-answer-engine.js';
+
+export {
+  ANSWER_JSON_SCHEMA,
+  MAX_ANSWER_CHARS,
+  answerModelResultSchema,
+  normalizeAnswerResult,
+} from './answer/result-schema.js';
+
+export { buildAnswerInput, buildAnswerInstructions } from './answer/prompt.js';

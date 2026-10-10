@@ -54,6 +54,8 @@ describe('LiveAssistancePanel', () => {
             requiresPersonalization: false,
             automatic: false,
             sourceSegmentIds: ['seg-1'],
+            questionId: '44444444-4444-4444-8444-444444444444',
+            sourceQuestionText: 'Can you take this?',
           },
         }}
         transcription={{
@@ -84,6 +86,8 @@ describe('LiveAssistancePanel', () => {
     );
 
     expect(screen.getByText(/i can take that next week/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/source question/i)).toHaveTextContent(/can you take this/i);
+    expect(screen.getByLabelText(/ai-generated answer/i)).toBeInTheDocument();
     await events.click(screen.getByRole('button', { name: /^copy$/i }));
     await events.click(screen.getByRole('button', { name: /^clear$/i }));
     expect(onCopy).toHaveBeenCalledOnce();

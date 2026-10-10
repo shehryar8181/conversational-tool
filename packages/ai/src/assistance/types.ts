@@ -20,6 +20,8 @@ export interface AssistanceGenerationRequest {
   readonly outputLanguage: string;
   readonly segments: readonly AssistanceTranscriptSegment[];
   readonly abortSignal?: AbortSignal;
+  /** Optional lifecycle hook for evaluating → generating transitions (M17). */
+  readonly onPhase?: (phase: 'evaluating' | 'generating') => void;
 }
 
 export interface AssistanceGenerationResult {
@@ -28,6 +30,12 @@ export interface AssistanceGenerationResult {
   readonly suggestedReply: string;
   readonly responseLanguage?: string;
   readonly requiresPersonalization: boolean;
+  /** Stable id for the detected question when an answer was generated (M17). */
+  readonly questionId?: string;
+  /** Finalized question text associated with the answer (M17). */
+  readonly sourceQuestionText?: string;
+  /** Stable answer id from the answer engine (M17). */
+  readonly answerId?: string;
 }
 
 export interface ConversationAssistanceService {

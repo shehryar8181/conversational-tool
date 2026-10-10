@@ -1,4 +1,4 @@
-# Conversation assistance (M15)
+# Conversation assistance (M15 + M17)
 
 Context-aware reply suggestions for the authenticated desktop shell, built on M13 realtime and M14 finalized transcripts.
 
@@ -7,10 +7,11 @@ Context-aware reply suggestions for the authenticated desktop shell, built on M1
 1. Desktop captures audio and receives `transcript.final` events (unchanged M14 path).
 2. The API keeps a **transient in-memory** bounded segment buffer per transcription stream.
 3. Assistance requests use the existing authenticated WebSocket (`/api/v1/realtime`).
-4. The assistance feature calls `TextModelProvider` (M16). The OpenAI adapter uses the **Responses API** with Structured Outputs (`json_schema`, `strict: true`).
-5. Validated suggestions return as `assistance.suggestion` (never as transcript text).
+4. **M15** `QuestionDetectionService` decides whether a reply is warranted and extracts question text.
+5. **M17** `AnswerEngine` generates a validated answer through the M16 `TextModelProvider` (OpenAI Responses API + Structured Outputs).
+6. Validated answers return as `assistance.suggestion` (never as transcript text), optionally with `questionId` / `sourceQuestionText`.
 
-Provider credentials (`OPENAI_API_KEY`) stay server-only. Electron never contacts OpenAI. See [ai-provider-abstraction.md](./ai-provider-abstraction.md).
+Provider credentials (`OPENAI_API_KEY`) stay server-only. Electron never contacts OpenAI. See [ai-provider-abstraction.md](./ai-provider-abstraction.md) and [ai-answer-engine.md](./ai-answer-engine.md).
 
 ## Models
 

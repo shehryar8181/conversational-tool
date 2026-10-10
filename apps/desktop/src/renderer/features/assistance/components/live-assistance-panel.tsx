@@ -91,7 +91,7 @@ export function LiveAssistancePanel({
     <Card>
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between gap-2">
-          <CardTitle className="text-base">Response assistance</CardTitle>
+          <CardTitle className="text-base">AI answer assistance</CardTitle>
           <Badge variant="outline" aria-live="polite">
             {statusLabel}
           </Badge>
@@ -187,7 +187,7 @@ export function LiveAssistancePanel({
 
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" onClick={onSuggest} disabled={!canSuggest}>
-              Suggest response
+              Suggest answer
             </Button>
             <Button
               type="button"
@@ -236,10 +236,11 @@ export function LiveAssistancePanel({
             <div
               className="rounded-md border bg-muted/30 p-3"
               role="region"
-              aria-label="Suggested response"
+              aria-label="AI-generated answer"
             >
               <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <Badge variant="secondary">{assistance.suggestion.triggerType}</Badge>
+                <Badge variant="secondary">AI answer</Badge>
+                <Badge variant="outline">{assistance.suggestion.triggerType}</Badge>
                 {assistance.suggestion.automatic ? (
                   <Badge variant="outline">Automatic</Badge>
                 ) : null}
@@ -250,6 +251,11 @@ export function LiveAssistancePanel({
                   <span>Language: {assistance.suggestion.responseLanguage}</span>
                 ) : null}
               </div>
+              {assistance.suggestion.sourceQuestionText ? (
+                <p className="mb-2 text-xs text-muted-foreground" aria-label="Source question">
+                  For: {assistance.suggestion.sourceQuestionText}
+                </p>
+              ) : null}
               <p className="whitespace-pre-wrap text-sm text-foreground">
                 {assistance.suggestion.suggestedReply}
               </p>

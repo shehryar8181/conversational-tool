@@ -1,5 +1,5 @@
 /**
- * OpenAI-backed conversation assistance (M15), now routed through the M16 text provider.
+ * OpenAI-backed conversation assistance orchestration (M15 + M17).
  * Prefer createConversationAssistanceService + createTextModelProvider for new wiring.
  */
 export {

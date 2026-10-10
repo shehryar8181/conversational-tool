@@ -251,15 +251,6 @@ async function runAssistanceGeneration(options: {
   }
 
   const generationSeq = ctx.generationSeq;
-  send(
-    socket,
-    createAssistanceStatusMessage({
-      streamId,
-      requestId,
-      phase: automatic ? 'evaluating' : 'generating',
-    }),
-  );
-
   logger.info(automatic ? 'assistance-auto-started' : 'assistance-manual-started', {
     connectionId: connection.connectionId,
     streamId,
@@ -269,17 +260,6 @@ async function runAssistanceGeneration(options: {
 
   const started = Date.now();
   try {
-    if (!automatic) {
-      send(
-        socket,
-        createAssistanceStatusMessage({
-          streamId,
-          requestId,
-          phase: 'generating',
-        }),
-      );
-    }
-
     const result = await service.generate({
       requestId,
       automatic,
@@ -288,6 +268,19 @@ async function runAssistanceGeneration(options: {
       outputLanguage: ctx.settings.outputLanguage,
       segments: [...ctx.segments],
       abortSignal: controller.signal,
+      onPhase: (phase) => {
+        if (ctx.generationSeq !== generationSeq || streams.get(streamId)?.cleanedUp) {
+          return;
+        }
+        send(
+          socket,
+          createAssistanceStatusMessage({
+            streamId,
+            requestId,
+            phase,
+          }),
+        );
+      },
     });
 
     if (ctx.generationSeq !== generationSeq || streams.get(streamId)?.cleanedUp) {
@@ -333,13 +326,14 @@ async function runAssistanceGeneration(options: {
       return;
     }
 
-    const suggestionId = randomUUID();
+    const suggestionId = result.answerId ?? randomUUID();
     const sourceSegmentIds = ctx.segments.map((segment) => segment.segmentId).slice(-8);
     logger.info('assistance-suggestion-completed', {
       connectionId: connection.connectionId,
       streamId,
       requestId,
       suggestionId,
+      questionId: result.questionId,
       automatic,
       triggerType: result.triggerType,
       requiresPersonalization: result.requiresPersonalization,
@@ -360,6 +354,8 @@ async function runAssistanceGeneration(options: {
         triggerType: result.triggerType,
         requiresPersonalization: result.requiresPersonalization,
         automatic,
+        questionId: result.questionId,
+        sourceQuestionText: result.sourceQuestionText?.slice(0, 500),
       }),
     );
     send(

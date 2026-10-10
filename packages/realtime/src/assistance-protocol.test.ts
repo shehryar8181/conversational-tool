@@ -52,6 +52,8 @@ describe('assistance protocol', () => {
         triggerType: 'request',
         requiresPersonalization: false,
         automatic: false,
+        questionId: '44444444-4444-4444-8444-444444444444',
+        sourceQuestionText: 'Can you take that next?',
       }),
       createAssistanceSkippedMessage({
         streamId: STREAM_ID,

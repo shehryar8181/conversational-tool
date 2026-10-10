@@ -4,6 +4,7 @@ import {
   ASSISTANCE_CONVERSATION_MODES,
   ASSISTANCE_LANGUAGE_PRESETS,
   ASSISTANCE_MAX_CUSTOM_LANGUAGE_LENGTH,
+  ASSISTANCE_MAX_SOURCE_QUESTION_LENGTH,
   ASSISTANCE_MAX_SOURCE_SEGMENT_IDS,
   ASSISTANCE_MAX_SUGGESTION_LENGTH,
   ASSISTANCE_RESPONSE_STYLES,
@@ -69,6 +70,10 @@ export const assistanceSuggestionPayloadSchema = z
     triggerType: z.enum(ASSISTANCE_TRIGGER_TYPES),
     requiresPersonalization: z.boolean(),
     automatic: z.boolean(),
+    /** Stable detected-question id from the answer engine (M17). */
+    questionId: messageIdSchema.optional(),
+    /** Finalized question text associated with the answer (M17). */
+    sourceQuestionText: z.string().min(1).max(ASSISTANCE_MAX_SOURCE_QUESTION_LENGTH).optional(),
   })
   .strict();
 
