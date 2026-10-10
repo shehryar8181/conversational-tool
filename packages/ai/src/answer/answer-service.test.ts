@@ -36,10 +36,20 @@ describe('answer result schema', () => {
     expect(parsed.answerText).toContain('Authentication');
   });
 
+  it('accepts null responseLanguage for strict schemas', () => {
+    const parsed = answerModelResultSchema.parse({
+      answerText: 'A short answer.',
+      responseLanguage: null,
+      requiresPersonalization: false,
+    });
+    expect(parsed.responseLanguage).toBeNull();
+  });
+
   it('rejects empty answers', () => {
     expect(
       answerModelResultSchema.safeParse({
         answerText: '',
+        responseLanguage: null,
         requiresPersonalization: false,
       }).success,
     ).toBe(false);

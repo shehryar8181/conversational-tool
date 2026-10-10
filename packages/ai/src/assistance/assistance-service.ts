@@ -179,35 +179,41 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
         throw error;
       }
       if (isAiProviderError(error)) {
-        throw mapProviderCategory(error.category);
+        throw mapProviderCategory(error.category, error);
       }
-      throw createAssistanceError('ASSISTANCE_PROVIDER_UNAVAILABLE', 'provider_unavailable');
+      throw createAssistanceError('ASSISTANCE_PROVIDER_UNAVAILABLE', 'provider_unavailable', {
+        cause: error,
+      });
     }
   }
 }
 
-function mapProviderCategory(category: AiProviderFailureCategory) {
+function mapProviderCategory(category: AiProviderFailureCategory, cause: unknown) {
   switch (category) {
     case 'missing_configuration':
-      return createAssistanceError('ASSISTANCE_NOT_CONFIGURED', 'missing_configuration');
+      return createAssistanceError('ASSISTANCE_NOT_CONFIGURED', 'missing_configuration', { cause });
     case 'authentication_failed':
-      return createAssistanceError('ASSISTANCE_PROVIDER_REJECTED', 'provider_auth');
+      return createAssistanceError('ASSISTANCE_PROVIDER_REJECTED', 'provider_auth', { cause });
     case 'unsupported_model':
     case 'invalid_request':
-      return createAssistanceError('ASSISTANCE_PROVIDER_REJECTED', 'unsupported_configuration');
+      return createAssistanceError('ASSISTANCE_PROVIDER_REJECTED', 'unsupported_configuration', {
+        cause,
+      });
     case 'invalid_response':
-      return createAssistanceError('ASSISTANCE_INVALID_MODEL_OUTPUT', 'invalid_output');
+      return createAssistanceError('ASSISTANCE_INVALID_MODEL_OUTPUT', 'invalid_output', { cause });
     case 'rate_limited':
     case 'quota_exceeded':
-      return createAssistanceError('ASSISTANCE_RATE_LIMITED', 'rate_limited');
+      return createAssistanceError('ASSISTANCE_RATE_LIMITED', 'rate_limited', { cause });
     case 'timeout':
-      return createAssistanceError('ASSISTANCE_PROVIDER_TIMEOUT', 'timeout');
+      return createAssistanceError('ASSISTANCE_PROVIDER_TIMEOUT', 'timeout', { cause });
     case 'cancelled':
-      return createAssistanceError('ASSISTANCE_CANCELLED', 'cancelled');
+      return createAssistanceError('ASSISTANCE_CANCELLED', 'cancelled', { cause });
     case 'network_error':
     case 'provider_unavailable':
     case 'unknown_provider_error':
-      return createAssistanceError('ASSISTANCE_PROVIDER_UNAVAILABLE', 'provider_unavailable');
+      return createAssistanceError('ASSISTANCE_PROVIDER_UNAVAILABLE', 'provider_unavailable', {
+        cause,
+      });
     default: {
       const _exhaustive: never = category;
       return createAssistanceError('ASSISTANCE_PROVIDER_UNAVAILABLE', 'provider_unavailable', {

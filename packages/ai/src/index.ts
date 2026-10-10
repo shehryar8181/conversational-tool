@@ -15,9 +15,14 @@ export type {
 
 export { TEXT_PROVIDER_IDS } from './provider-types.js';
 
-export type { AiProviderFailureCategory, AiProviderError } from './provider/errors.js';
+export type {
+  AiProviderFailureCategory,
+  AiProviderError,
+  AiProviderErrorDiagnostics,
+} from './provider/errors.js';
 export {
   createAiProviderError,
+  extractSafeProviderDiagnostics,
   isAiProviderError,
   isRetryableCategory,
   normalizeProviderFailure,

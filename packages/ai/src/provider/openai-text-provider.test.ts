@@ -118,6 +118,23 @@ describe('OpenAiTextProvider', () => {
     ).rejects.toMatchObject({ category: 'invalid_response' });
   });
 
+  it('normalizes invalid_json_schema as invalid_request with diagnostics', () => {
+    const normalized = normalizeProviderFailure(
+      Object.assign(new Error('Invalid schema'), {
+        status: 400,
+        code: 'invalid_json_schema',
+        type: 'invalid_request_error',
+        param: 'text.format.schema',
+      }),
+    );
+    expect(normalized.category).toBe('invalid_request');
+    expect(normalized.diagnostics).toMatchObject({
+      status: 400,
+      code: 'invalid_json_schema',
+      param: 'text.format.schema',
+    });
+  });
+
   it('normalizes auth failures', async () => {
     const provider = createOpenAiTextProvider({
       apiKey: 'test-key',

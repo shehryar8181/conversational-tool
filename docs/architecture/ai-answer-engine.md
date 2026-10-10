@@ -48,6 +48,8 @@ Automatic evaluation runs detection first. If detection skips, no answer call is
 
 Answers use structured JSON schema validation even when the provider claims schema-constrained output. Empty, oversized, or malformed output is rejected — no fake fallback answers.
 
+OpenAI Responses Structured Outputs (`strict: true`) require every key in `properties` to appear in `required`. Optional application fields must use nullable JSON Schema types (for example `sourceSegmentId: ["string","null"]`) and be normalized after parsing.
+
 ## Provider integration
 
 `createAnswerEngine({ textProvider, maxOutputTokens })` uses `createTextModelProvider` / an injected `TextModelProvider`. The answer engine never constructs an OpenAI client itself.

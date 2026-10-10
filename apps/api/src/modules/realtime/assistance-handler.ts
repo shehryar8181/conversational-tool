@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import type { ConversationAssistanceService } from '@project/ai';
-import { isAssistanceServiceError } from '@project/ai';
+import { isAiProviderError, isAssistanceServiceError } from '@project/ai';
 import type { AssistanceConfig } from '@project/config';
 import {
   createAssistanceErrorMessage,
@@ -378,11 +378,25 @@ async function runAssistanceGeneration(options: {
     const code: AssistanceErrorCode = isAssistanceServiceError(error)
       ? error.code
       : 'ASSISTANCE_INTERNAL_ERROR';
+    const providerCause =
+      error && typeof error === 'object' && 'cause' in error
+        ? (error as { cause?: unknown }).cause
+        : undefined;
+    const providerDiagnostics = isAiProviderError(providerCause)
+      ? providerCause.diagnostics
+      : isAiProviderError(error)
+        ? error.diagnostics
+        : undefined;
     logger.warn('assistance-generation-failed', {
       connectionId: connection.connectionId,
       streamId,
       requestId,
       code,
+      category: isAssistanceServiceError(error) ? error.category : undefined,
+      providerStatus: providerDiagnostics?.status,
+      providerCode: providerDiagnostics?.code,
+      providerType: providerDiagnostics?.type,
+      providerParam: providerDiagnostics?.param,
       durationMs: Date.now() - started,
     });
     send(

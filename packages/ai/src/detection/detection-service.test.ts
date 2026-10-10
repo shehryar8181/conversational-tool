@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { FakeTextModelProvider } from '../provider/fake-text-provider.js';
 import { createQuestionDetectionService } from './detection-service.js';
 import { FakeQuestionDetectionService } from './fake-detection.js';
-import { questionDetectionModelResultSchema } from './result-schema.js';
+import {
+  QUESTION_DETECTION_JSON_SCHEMA,
+  questionDetectionModelResultSchema,
+} from './result-schema.js';
 
 describe('question detection schema', () => {
   it('rejects fabricated question text when skipped', () => {
@@ -11,9 +14,16 @@ describe('question detection schema', () => {
       shouldSuggest: false,
       triggerType: 'none',
       questionText: 'still inventing',
+      sourceSegmentId: null,
       responseLanguage: 'en',
     });
     expect(parsed.success).toBe(false);
+  });
+
+  it('requires every property key for OpenAI strict Structured Outputs', () => {
+    const propertyKeys = Object.keys(QUESTION_DETECTION_JSON_SCHEMA.properties).sort();
+    const requiredKeys = [...QUESTION_DETECTION_JSON_SCHEMA.required].sort();
+    expect(requiredKeys).toEqual(propertyKeys);
   });
 });
 
@@ -89,7 +99,7 @@ describe('createQuestionDetectionService', () => {
       triggerType: 'question',
       questionText: 'Why?',
       sourceSegmentId: 'not-real',
-      responseLanguage: 'en',
+      responseLanguage: null,
     });
     const service = createQuestionDetectionService({
       textProvider,

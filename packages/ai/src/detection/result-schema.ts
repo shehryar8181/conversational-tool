@@ -4,13 +4,18 @@ import { ASSISTANCE_TRIGGER_TYPES } from '@project/realtime';
 
 export const MAX_DETECTION_QUESTION_CHARS = 1_500;
 
+/**
+ * Runtime Zod schema for detection model output.
+ * OpenAI strict Structured Outputs require every property key in `required`;
+ * optional fields use nullable JSON Schema types and are normalized here.
+ */
 export const questionDetectionModelResultSchema = z
   .object({
     shouldSuggest: z.boolean(),
     triggerType: z.enum(ASSISTANCE_TRIGGER_TYPES),
     questionText: z.string().max(MAX_DETECTION_QUESTION_CHARS),
-    sourceSegmentId: z.string().min(1).max(128).optional(),
-    responseLanguage: z.string().min(2).max(32).optional(),
+    sourceSegmentId: z.union([z.string().min(1).max(128), z.null()]),
+    responseLanguage: z.union([z.string().min(2).max(32), z.null()]),
   })
   .strict()
   .superRefine((value, ctx) => {
@@ -49,35 +54,46 @@ export const questionDetectionModelResultSchema = z
 
 export type QuestionDetectionModelResult = z.infer<typeof questionDetectionModelResultSchema>;
 
+/**
+ * Strict Structured Outputs schema for Responses API.
+ * Every key in `properties` must appear in `required` (OpenAI invalid_json_schema otherwise).
+ */
 export const QUESTION_DETECTION_JSON_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['shouldSuggest', 'triggerType', 'questionText', 'responseLanguage'],
+  required: ['shouldSuggest', 'triggerType', 'questionText', 'sourceSegmentId', 'responseLanguage'],
   properties: {
     shouldSuggest: { type: 'boolean' },
     triggerType: {
       type: 'string',
       enum: [...ASSISTANCE_TRIGGER_TYPES],
     },
-    questionText: { type: 'string', maxLength: MAX_DETECTION_QUESTION_CHARS },
-    sourceSegmentId: { type: 'string', maxLength: 128 },
-    responseLanguage: { type: 'string', maxLength: 32 },
+    questionText: { type: 'string' },
+    sourceSegmentId: { type: ['string', 'null'] },
+    responseLanguage: { type: ['string', 'null'] },
   },
 } as const;
 
-export function normalizeDetectionResult(
-  value: QuestionDetectionModelResult,
-): QuestionDetectionModelResult {
+export function normalizeDetectionResult(value: QuestionDetectionModelResult): {
+  shouldSuggest: boolean;
+  triggerType: QuestionDetectionModelResult['triggerType'];
+  questionText: string;
+  sourceSegmentId?: string;
+  responseLanguage?: string;
+} {
   if (!value.shouldSuggest) {
     return {
       shouldSuggest: false,
       triggerType: 'none',
       questionText: '',
-      responseLanguage: value.responseLanguage,
+      responseLanguage: value.responseLanguage ?? undefined,
     };
   }
   return {
-    ...value,
+    shouldSuggest: true,
+    triggerType: value.triggerType,
     questionText: value.questionText.trim().slice(0, MAX_DETECTION_QUESTION_CHARS),
+    sourceSegmentId: value.sourceSegmentId ?? undefined,
+    responseLanguage: value.responseLanguage ?? undefined,
   };
 }
