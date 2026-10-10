@@ -73,6 +73,14 @@ function createAuthApi(overrides?: Partial<DesktopAPI['auth']>): DesktopAPI {
       copyText: vi.fn(async () => ({ ok: true })),
       onProtocolMessage: vi.fn(() => () => undefined),
     },
+    audioSources: {
+      listApplicationSources: vi.fn(async () => ({
+        ok: true,
+        sources: [],
+        systemAudioSupported: true,
+      })),
+      setLoopbackCaptureAllowed: vi.fn(async (allowed: boolean) => ({ ok: true, allowed })),
+    },
   };
 }
 

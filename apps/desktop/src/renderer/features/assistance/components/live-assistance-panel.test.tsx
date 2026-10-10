@@ -11,61 +11,24 @@ describe('LiveAssistancePanel', () => {
     cleanup();
   });
 
-  it('defaults automatic suggestions off and shows empty guidance', () => {
+  it('keeps the assistant panel focused on answers without settings controls', () => {
     render(
       <LiveAssistancePanel
         assistance={INITIAL_ASSISTANCE_SNAPSHOT}
         transcription={INITIAL_TRANSCRIPTION_SNAPSHOT}
         statusLabel="Idle"
-        showDisclosure={false}
         busy={false}
-        onToggleAutomatic={vi.fn()}
-        onAcknowledgeDisclosure={vi.fn()}
-        onCancelDisclosure={vi.fn()}
-        onModeChange={vi.fn()}
-        onStyleChange={vi.fn()}
-        onLanguageChange={vi.fn()}
+        audioSourceLabel="Default microphone"
         onSuggest={vi.fn()}
         onCopy={vi.fn()}
         onDismiss={vi.fn()}
       />,
     );
 
-    expect(screen.getByLabelText(/automatic suggestions/i)).not.toBeChecked();
-    expect(screen.getByText(/capture a finalized transcript/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/automatic suggestions/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/conversation mode/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/configure automatic suggestions in settings/i)).toBeInTheDocument();
     expect(screen.queryByText(/assistance issue/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/no active transcription stream/i)).not.toBeInTheDocument();
-  });
-
-  it('keeps Start Listening unrelated controls usable when an assistance error is shown', () => {
-    render(
-      <LiveAssistancePanel
-        assistance={{
-          ...INITIAL_ASSISTANCE_SNAPSHOT,
-          phase: 'error',
-          errorCode: 'ASSISTANCE_STREAM_NOT_FOUND',
-          errorMessage:
-            'Start listening and let the app capture a question before requesting an answer.',
-        }}
-        transcription={INITIAL_TRANSCRIPTION_SNAPSHOT}
-        statusLabel="Assistance error"
-        showDisclosure={false}
-        busy={false}
-        onToggleAutomatic={vi.fn()}
-        onAcknowledgeDisclosure={vi.fn()}
-        onCancelDisclosure={vi.fn()}
-        onModeChange={vi.fn()}
-        onStyleChange={vi.fn()}
-        onLanguageChange={vi.fn()}
-        onSuggest={vi.fn()}
-        onCopy={vi.fn()}
-        onDismiss={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByText(/assistance issue/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /suggest answer/i })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /^clear$/i })).toBeEnabled();
   });
 
   it('shows an automatic answer without requiring Suggest answer', () => {
@@ -103,21 +66,14 @@ describe('LiveAssistancePanel', () => {
           ],
         }}
         statusLabel="Suggestion ready"
-        showDisclosure={false}
         busy={false}
-        onToggleAutomatic={vi.fn()}
-        onAcknowledgeDisclosure={vi.fn()}
-        onCancelDisclosure={vi.fn()}
-        onModeChange={vi.fn()}
-        onStyleChange={vi.fn()}
-        onLanguageChange={vi.fn()}
+        audioSourceLabel="Default microphone"
         onSuggest={vi.fn()}
         onCopy={vi.fn()}
         onDismiss={vi.fn()}
       />,
     );
 
-    expect(screen.getByLabelText(/automatic suggestions/i)).toBeChecked();
     expect(screen.getByText(/javascript is a programming language/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /suggest answer/i })).toBeEnabled();
   });
@@ -148,6 +104,7 @@ describe('LiveAssistancePanel', () => {
         transcription={{
           ...INITIAL_TRANSCRIPTION_SNAPSHOT,
           streamId: '11111111-1111-4111-8111-111111111111',
+          streamPhase: 'ready',
           segments: [
             {
               segmentId: 'seg-1',
@@ -158,14 +115,8 @@ describe('LiveAssistancePanel', () => {
           ],
         }}
         statusLabel="Suggestion ready"
-        showDisclosure={false}
         busy={false}
-        onToggleAutomatic={vi.fn()}
-        onAcknowledgeDisclosure={vi.fn()}
-        onCancelDisclosure={vi.fn()}
-        onModeChange={vi.fn()}
-        onStyleChange={vi.fn()}
-        onLanguageChange={vi.fn()}
+        audioSourceLabel="Default microphone"
         onSuggest={vi.fn()}
         onCopy={onCopy}
         onDismiss={onDismiss}
@@ -173,8 +124,6 @@ describe('LiveAssistancePanel', () => {
     );
 
     expect(screen.getByText(/i can take that next week/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/source question/i)).toHaveTextContent(/can you take this/i);
-    expect(screen.getByLabelText(/ai-generated answer/i)).toBeInTheDocument();
     await events.click(screen.getByRole('button', { name: /^copy$/i }));
     await events.click(screen.getByRole('button', { name: /^clear$/i }));
     expect(onCopy).toHaveBeenCalledOnce();

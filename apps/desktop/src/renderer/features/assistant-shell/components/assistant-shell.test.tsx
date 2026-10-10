@@ -11,6 +11,7 @@ function createMockApi(overrides?: {
   realtime?: Partial<DesktopAPI['realtime']>;
   transcription?: Partial<DesktopAPI['transcription']>;
   assistance?: Partial<DesktopAPI['assistance']>;
+  audioSources?: Partial<DesktopAPI['audioSources']>;
 }): DesktopAPI {
   const windowState = {
     isVisible: true,
@@ -81,6 +82,15 @@ function createMockApi(overrides?: {
       copyText: vi.fn(async () => ({ ok: true })),
       onProtocolMessage: vi.fn(() => () => undefined),
       ...overrides?.assistance,
+    },
+    audioSources: {
+      listApplicationSources: vi.fn(async () => ({
+        ok: true,
+        sources: [],
+        systemAudioSupported: true,
+      })),
+      setLoopbackCaptureAllowed: vi.fn(async (allowed: boolean) => ({ ok: true, allowed })),
+      ...overrides?.audioSources,
     },
   };
 }
@@ -169,5 +179,38 @@ describe('AssistantShell', () => {
 
     await user.click(screen.getByLabelText(/minimize window/i));
     expect(await screen.findByRole('alert')).toHaveTextContent('Window operation failed');
+  });
+
+  it('switches between Assistant and Settings views when authenticated', async () => {
+    const user = userEvent.setup();
+    window.desktopAPI = createMockApi({
+      auth: {
+        getSnapshot: vi.fn(async () => ({
+          ok: true,
+          snapshot: {
+            phase: 'authenticated' as const,
+            user: {
+              id: '550e8400-e29b-41d4-a716-446655440000',
+              email: 'ada@example.com',
+              displayName: 'Ada Lovelace',
+              emailVerified: true,
+            },
+            errorMessage: null,
+          },
+        })),
+      },
+    });
+
+    render(<AssistantShell />);
+    expect(await screen.findByRole('button', { name: /start listening/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /^settings$/i }));
+    expect(await screen.findByText(/audio input/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/automatic suggestions/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /start listening/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /^assistant$/i }));
+    expect(await screen.findByRole('button', { name: /start listening/i })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/automatic suggestions/i)).not.toBeInTheDocument();
   });
 });

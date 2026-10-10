@@ -61,6 +61,22 @@ See `.env.example` `TRANSCRIPTION_*` and raised `REALTIME_MAX_MESSAGE_BYTES` / m
 
 Live OpenAI smoke requires `OPENAI_API_KEY` and interactive microphone access; it is not claimed passed unless executed.
 
+## Audio sources (desktop Settings)
+
+| Source               | Support                                                                                                                                                                                                                            |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Microphone           | Supported. Device picker enumerates `audioinput` devices. Capture starts only on Start Listening.                                                                                                                                  |
+| System audio         | Supported on Windows via Electron display-media loopback (`audio: 'loopback'`). Any video track required by the API is stopped immediately and never uploaded.                                                                     |
+| Specific application | **Not claimed.** Electron window sources can be listed, but isolated external-process audio is unavailable through current Electron APIs. The UI disables this option with an explanation rather than mislabeling system loopback. |
+
+Default commit silence: `TRANSCRIPTION_COMMIT_SILENCE_MS=400`. Partial revisions update a provisional line; finals upsert by `segmentId` and collapse near-duplicate/extended revisions in the desktop UI.
+
+## Latency diagnostics (content-free)
+
+Provider session diagnostics expose `msToFirstAppend` / `msToFirstPartial` / `msToFirstFinal` (monotonic ms from session ready). The API logs `transcription-latency-stage` for the first partial and first final. Desktop DEV consoles emit `[desktop-transcription] latency` stages (`stream_ready`, `capture_active`, `first_audio_chunk`, `first_chunk_acked`, `first_partial`, `first_final`). Never log PCM, base64 audio, or transcript text.
+
+Transcription delay / VAD settings follow the configured Realtime model contract; prefer lower commit silence only when mid-phrase fragment quality remains acceptable.
+
 ## Out of scope
 
-System audio, screen capture, automatic translation workflows, transcript history persistence, billing. Reply suggestions build on finalized transcripts — see `conversation-assistance.md` (M15).
+Automatic translation workflows, transcript history persistence, billing, screenshot/video pipelines. Reply suggestions build on finalized transcripts — see `conversation-assistance.md` (M15).

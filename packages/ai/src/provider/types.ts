@@ -62,6 +62,11 @@ export interface TextGenerationResponse {
   readonly providerRequestId?: string;
 }
 
+export interface TextGenerationStreamHandlers {
+  /** Incremental safe text deltas (never raw provider event objects). */
+  readonly onDelta?: (delta: string) => void;
+}
+
 /**
  * Capability interface for ordinary text / structured-text generation.
  * Do not force realtime transcription into this contract.
@@ -69,6 +74,14 @@ export interface TextGenerationResponse {
 export interface TextModelProvider {
   readonly id: TextProviderId;
   generate(request: TextGenerationRequest): Promise<TextGenerationResponse>;
+  /**
+   * Optional streaming generation. Adapters that do not support streaming may
+   * omit this; callers should fall back to `generate`.
+   */
+  generateStream?(
+    request: TextGenerationRequest,
+    handlers?: TextGenerationStreamHandlers,
+  ): Promise<TextGenerationResponse>;
 }
 
 /** @deprecated Prefer TextModelProvider / TextGenerationRequest (M16). */

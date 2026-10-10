@@ -21,6 +21,7 @@ import {
   type AssistanceRequestPayload,
   type AssistanceSkippedMessage,
   type AssistanceStatusMessage,
+  type AssistanceSuggestionDeltaMessage,
   type AssistanceSuggestionMessage,
   type AudioChunkMessage,
   type ClientToServerMessage,
@@ -398,6 +399,18 @@ export function createAssistanceSuggestionMessage(
     protocolVersion: REALTIME_PROTOCOL_VERSION,
     messageId: createMessageId(),
     type: 'assistance.suggestion',
+    timestamp: nowIsoTimestamp(),
+    payload,
+  };
+}
+
+export function createAssistanceSuggestionDeltaMessage(
+  payload: AssistanceSuggestionDeltaMessage['payload'],
+): AssistanceSuggestionDeltaMessage {
+  return {
+    protocolVersion: REALTIME_PROTOCOL_VERSION,
+    messageId: createMessageId(),
+    type: 'assistance.suggestion_delta',
     timestamp: nowIsoTimestamp(),
     payload,
   };

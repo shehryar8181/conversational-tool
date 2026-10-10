@@ -26,9 +26,33 @@ Do not use the transcription model for text generation.
 ## Protocol (v1 additive)
 
 Client → server: `assistance.configure`, `assistance.request`  
-Server → client: `assistance.status`, `assistance.suggestion`, `assistance.skipped`, `assistance.error`
+Server → client: `assistance.status`, `assistance.suggestion`, `assistance.suggestion_delta`, `assistance.skipped`, `assistance.error`
 
-Automatic mode requires `disclosureAcknowledged: true`. Manual “Suggest response” works while automatic is off.
+Automatic mode requires `disclosureAcknowledged: true`. Manual “Suggest answer” works while automatic is off.
+
+Desktop UI: assistance preferences (automatic toggle, mode, style, language) and audio-source selection live in the **Settings** view. The Assistant view focuses on listening, transcript, and answers.
+
+### Automatic consecutive questions
+
+- Deduplication is per finalized segment id (`evaluatedSegmentIds`), not a session-wide one-shot flag.
+- While a generation is in flight, a newer eligible segment is deferred (`pendingAutoSegmentId`) and drained when the active request ends.
+- Defaults: `ASSISTANCE_AUTO_DEBOUNCE_MS=200`, `ASSISTANCE_AUTO_COOLDOWN_MS=500`.
+
+### Streaming
+
+When the OpenAI adapter supports Responses streaming, answer text may arrive as `assistance.suggestion_delta` events before the final `assistance.suggestion`. Detection remains a non-streaming structured call.
+
+### Latency diagnostics (content-free)
+
+Server logs `assistance-latency-stage` (`detection_complete`, `first_answer_delta`) and includes `detectionMs` / `firstDeltaMs` on `assistance-suggestion-completed`. Desktop DEV consoles emit `[desktop-assistance] latency` for generation start, first rendered delta, and completed answer. No transcript, answer text, or prompts are logged.
+
+Measured local targets after this integration (dev machine; excludes provider network variance):
+
+| Stage                                 | Target                        | Notes                                         |
+| ------------------------------------- | ----------------------------- | --------------------------------------------- |
+| Final transcript → detection dispatch | ≤ 300 ms p95 local            | Debounce default 200 ms + scheduling          |
+| First visible answer delta            | Aim ≤ 2.5 s after dispatch    | Provider-bound; document actual smoke timings |
+| Consecutive distinct questions        | Second answer without restart | Covered by API integration test               |
 
 ## Modes and styles
 

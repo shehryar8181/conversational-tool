@@ -1,0 +1,78 @@
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { INITIAL_ASSISTANCE_SNAPSHOT } from '../../../../shared/types/assistance-types.js';
+import { INITIAL_AUDIO_SOURCE_SNAPSHOT } from '../../../../shared/types/audio-source-types.js';
+import { SettingsPanel } from './settings-panel.js';
+
+describe('SettingsPanel', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('exposes audio source and answer assistance controls', async () => {
+    const user = userEvent.setup();
+    const onSourceKindChange = vi.fn();
+    const onToggleAutomatic = vi.fn();
+
+    render(
+      <SettingsPanel
+        assistance={INITIAL_ASSISTANCE_SNAPSHOT}
+        audio={INITIAL_AUDIO_SOURCE_SNAPSHOT}
+        recording={false}
+        showDisclosure={false}
+        onRefreshDevices={vi.fn()}
+        onSourceKindChange={onSourceKindChange}
+        onMicrophoneDeviceChange={vi.fn()}
+        onApplicationSourceChange={vi.fn()}
+        onToggleAutomatic={onToggleAutomatic}
+        onAcknowledgeDisclosure={vi.fn()}
+        onCancelDisclosure={vi.fn()}
+        onModeChange={vi.fn()}
+        onStyleChange={vi.fn()}
+        onLanguageChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/audio input/i)).toBeInTheDocument();
+    expect(screen.getByText(/answer assistance/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/audio source type/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/microphone device/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/automatic suggestions/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/conversation mode/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/response style/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/response language/i)).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText(/audio source type/i), 'system');
+    expect(onSourceKindChange).toHaveBeenCalledWith('system');
+  });
+
+  it('disables source changes while recording and documents unsupported app capture', () => {
+    render(
+      <SettingsPanel
+        assistance={INITIAL_ASSISTANCE_SNAPSHOT}
+        audio={{
+          ...INITIAL_AUDIO_SOURCE_SNAPSHOT,
+          kind: 'application',
+        }}
+        recording
+        showDisclosure={false}
+        onRefreshDevices={vi.fn()}
+        onSourceKindChange={vi.fn()}
+        onMicrophoneDeviceChange={vi.fn()}
+        onApplicationSourceChange={vi.fn()}
+        onToggleAutomatic={vi.fn()}
+        onAcknowledgeDisclosure={vi.fn()}
+        onCancelDisclosure={vi.fn()}
+        onModeChange={vi.fn()}
+        onStyleChange={vi.fn()}
+        onLanguageChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/recording in progress/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/audio source type/i)).toBeDisabled();
+    expect(screen.getByText(/application audio unavailable/i)).toBeInTheDocument();
+  });
+});

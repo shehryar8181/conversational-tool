@@ -30,6 +30,8 @@ export function useDesktopAssistance({
   const transcriptionRef = useRef(transcriptionSnapshot);
   transcriptionRef.current = transcriptionSnapshot;
   const generationRef = useRef(0);
+  const requestStartedAtRef = useRef<Map<string, number>>(new Map());
+  const firstDeltaLoggedRef = useRef<Set<string>>(new Set());
 
   const publish = useCallback((patch: Partial<DesktopAssistanceSnapshot>) => {
     setSnapshot((current) => {
@@ -52,16 +54,81 @@ export function useDesktopAssistance({
     }
     return api.assistance.onProtocolMessage((message) => {
       if (message.type === 'assistance.status') {
+        const nextPending =
+          message.payload.phase === 'evaluating' || message.payload.phase === 'generating'
+            ? (message.payload.requestId ?? snapshotRef.current.pendingRequestId)
+            : message.payload.phase === 'idle'
+              ? null
+              : snapshotRef.current.pendingRequestId;
+        const startingNewRequest =
+          Boolean(message.payload.requestId) &&
+          (message.payload.phase === 'evaluating' || message.payload.phase === 'generating') &&
+          message.payload.requestId !== snapshotRef.current.suggestion?.requestId;
+        if (
+          startingNewRequest &&
+          message.payload.requestId &&
+          !requestStartedAtRef.current.has(message.payload.requestId)
+        ) {
+          requestStartedAtRef.current.set(message.payload.requestId, performance.now());
+          if (import.meta.env.DEV) {
+            // eslint-disable-next-line no-console -- content-free latency diagnostics
+            console.info('[desktop-assistance] latency', {
+              stage: 'generation_started',
+              requestId: message.payload.requestId,
+              phase: message.payload.phase,
+            });
+          }
+        }
         publish({
           phase: message.payload.phase,
-          pendingRequestId:
-            message.payload.phase === 'evaluating' || message.payload.phase === 'generating'
-              ? (message.payload.requestId ?? snapshotRef.current.pendingRequestId)
-              : message.payload.phase === 'idle'
-                ? null
-                : snapshotRef.current.pendingRequestId,
+          pendingRequestId: nextPending,
           errorCode: message.payload.phase === 'error' ? snapshotRef.current.errorCode : null,
           errorMessage: message.payload.phase === 'error' ? snapshotRef.current.errorMessage : null,
+          // Clear prior answer when a new generation begins so consecutive questions update the UI.
+          ...(startingNewRequest ? { suggestion: null } : {}),
+        });
+        return;
+      }
+      if (message.type === 'assistance.suggestion_delta') {
+        const pending = snapshotRef.current.pendingRequestId;
+        if (pending && message.payload.requestId !== pending) {
+          return;
+        }
+        if (!firstDeltaLoggedRef.current.has(message.payload.requestId)) {
+          firstDeltaLoggedRef.current.add(message.payload.requestId);
+          const started = requestStartedAtRef.current.get(message.payload.requestId);
+          if (import.meta.env.DEV) {
+            // eslint-disable-next-line no-console -- content-free latency diagnostics
+            console.info('[desktop-assistance] latency', {
+              stage: 'first_answer_delta_rendered',
+              requestId: message.payload.requestId,
+              msSinceStart: started !== undefined ? Math.round(performance.now() - started) : null,
+            });
+          }
+        }
+        const prior =
+          snapshotRef.current.suggestion?.requestId === message.payload.requestId
+            ? snapshotRef.current.suggestion.suggestedReply
+            : '';
+        publish({
+          phase: 'generating',
+          pendingRequestId: message.payload.requestId,
+          errorCode: null,
+          errorMessage: null,
+          suggestion: {
+            suggestionId:
+              snapshotRef.current.suggestion?.requestId === message.payload.requestId
+                ? snapshotRef.current.suggestion.suggestionId
+                : message.payload.requestId,
+            requestId: message.payload.requestId,
+            suggestedReply: `${prior}${message.payload.delta}`.slice(0, 2_000),
+            triggerType: snapshotRef.current.suggestion?.triggerType ?? 'question',
+            requiresPersonalization:
+              snapshotRef.current.suggestion?.requiresPersonalization ?? false,
+            automatic: snapshotRef.current.suggestion?.automatic ?? true,
+            sourceSegmentIds: snapshotRef.current.suggestion?.sourceSegmentIds ?? [],
+            streaming: true,
+          },
         });
         return;
       }
@@ -72,6 +139,17 @@ export function useDesktopAssistance({
         if (pending && message.payload.requestId !== pending) {
           return;
         }
+        const started = requestStartedAtRef.current.get(message.payload.requestId);
+        if (import.meta.env.DEV) {
+          // eslint-disable-next-line no-console -- content-free latency diagnostics
+          console.info('[desktop-assistance] latency', {
+            stage: 'answer_completed_rendered',
+            requestId: message.payload.requestId,
+            msSinceStart: started !== undefined ? Math.round(performance.now() - started) : null,
+          });
+        }
+        requestStartedAtRef.current.delete(message.payload.requestId);
+        firstDeltaLoggedRef.current.delete(message.payload.requestId);
         publish({
           phase: 'completed',
           pendingRequestId: null,
@@ -88,6 +166,7 @@ export function useDesktopAssistance({
             sourceSegmentIds: message.payload.sourceSegmentIds,
             questionId: message.payload.questionId,
             sourceQuestionText: message.payload.sourceQuestionText,
+            streaming: false,
           },
         });
         return;

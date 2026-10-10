@@ -128,6 +128,23 @@ export const assistanceSuggestionMessageSchema = z
   })
   .strict();
 
+export const assistanceSuggestionDeltaPayloadSchema = z
+  .object({
+    streamId: streamIdSchema,
+    requestId: messageIdSchema,
+    delta: z.string().min(1).max(ASSISTANCE_MAX_SUGGESTION_LENGTH),
+    sequence: z.number().int().nonnegative(),
+  })
+  .strict();
+
+export const assistanceSuggestionDeltaMessageSchema = z
+  .object({
+    ...envelopeBase,
+    type: z.literal('assistance.suggestion_delta'),
+    payload: assistanceSuggestionDeltaPayloadSchema,
+  })
+  .strict();
+
 export const assistanceSkippedMessageSchema = z
   .object({
     ...envelopeBase,
@@ -148,7 +165,13 @@ export type AssistanceConfigureMessage = z.infer<typeof assistanceConfigureMessa
 export type AssistanceRequestMessage = z.infer<typeof assistanceRequestMessageSchema>;
 export type AssistanceStatusMessage = z.infer<typeof assistanceStatusMessageSchema>;
 export type AssistanceSuggestionMessage = z.infer<typeof assistanceSuggestionMessageSchema>;
+export type AssistanceSuggestionDeltaMessage = z.infer<
+  typeof assistanceSuggestionDeltaMessageSchema
+>;
 export type AssistanceSkippedMessage = z.infer<typeof assistanceSkippedMessageSchema>;
 export type AssistanceErrorMessage = z.infer<typeof assistanceErrorMessageSchema>;
 export type AssistanceConfigurePayload = z.infer<typeof assistanceConfigurePayloadSchema>;
 export type AssistanceRequestPayload = z.infer<typeof assistanceRequestPayloadSchema>;
+export type AssistanceSuggestionDeltaPayload = z.infer<
+  typeof assistanceSuggestionDeltaPayloadSchema
+>;

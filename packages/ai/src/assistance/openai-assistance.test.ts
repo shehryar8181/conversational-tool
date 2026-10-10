@@ -270,27 +270,35 @@ describe('OpenAiAssistanceService', () => {
   });
 
   it('runs detection then answer through the text provider', async () => {
-    const create = vi.fn(async (body: { text?: { format?: { name?: string } } }) => {
-      const name = body.text?.format?.name;
-      if (name === 'question_detection_result') {
-        return {
-          output_text: JSON.stringify({
-            shouldSuggest: true,
-            triggerType: 'request',
-            questionText: 'Could you send the notes?',
-            sourceSegmentId: 's1',
-            responseLanguage: 'en',
-          }),
-        };
-      }
-      return {
-        output_text: JSON.stringify({
-          answerText: 'I can follow up tomorrow.',
-          responseLanguage: 'en',
-          requiresPersonalization: false,
-        }),
-      };
-    });
+    const create = vi.fn(
+      async (body: { stream?: boolean; text?: { format?: { name?: string } } }) => {
+        const name = body.text?.format?.name;
+        const payload =
+          name === 'question_detection_result'
+            ? JSON.stringify({
+                shouldSuggest: true,
+                triggerType: 'request',
+                questionText: 'Could you send the notes?',
+                sourceSegmentId: 's1',
+                responseLanguage: 'en',
+              })
+            : JSON.stringify({
+                answerText: 'I can follow up tomorrow.',
+                responseLanguage: 'en',
+                requiresPersonalization: false,
+              });
+        if (body.stream) {
+          return (async function* () {
+            yield { type: 'response.output_text.delta', delta: payload };
+            yield {
+              type: 'response.completed',
+              response: { id: 'resp_test', model: 'gpt-4.1-nano', output_text: payload },
+            };
+          })();
+        }
+        return { output_text: payload };
+      },
+    );
     const service = createOpenAiAssistanceService({
       apiKey: 'test-key',
       model: 'gpt-4.1-nano',
@@ -299,6 +307,7 @@ describe('OpenAiAssistanceService', () => {
       client: { responses: { create } } as never,
     });
 
+    const deltas: string[] = [];
     const result = await service.generate({
       requestId: '00000000-0000-4000-8000-000000000005',
       automatic: false,
@@ -306,9 +315,13 @@ describe('OpenAiAssistanceService', () => {
       responseStyle: 'concise',
       outputLanguage: 'same',
       segments: [{ segmentId: 's1', text: 'Could you send the notes?', finalizedAtMs: 1 }],
+      onAnswerDelta: (delta) => {
+        deltas.push(delta);
+      },
     });
     expect(result.shouldSuggest).toBe(true);
     expect(result.suggestedReply).toContain('follow up');
     expect(create).toHaveBeenCalledTimes(2);
+    expect(deltas.join('')).toContain('follow up');
   });
 });

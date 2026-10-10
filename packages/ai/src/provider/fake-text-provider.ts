@@ -1,5 +1,10 @@
 import { createAiProviderError } from './errors.js';
-import type { TextGenerationRequest, TextGenerationResponse, TextModelProvider } from './types.js';
+import type {
+  TextGenerationRequest,
+  TextGenerationResponse,
+  TextGenerationStreamHandlers,
+  TextModelProvider,
+} from './types.js';
 
 /**
  * Deterministic text provider for unit/integration tests.
@@ -26,5 +31,16 @@ export class FakeTextModelProvider implements TextModelProvider {
       status: 'completed',
       text: this.responseText,
     };
+  }
+
+  async generateStream(
+    request: TextGenerationRequest,
+    handlers?: TextGenerationStreamHandlers,
+  ): Promise<TextGenerationResponse> {
+    const result = await this.generate(request);
+    if (handlers?.onDelta && result.text) {
+      handlers.onDelta(result.text);
+    }
+    return result;
   }
 }

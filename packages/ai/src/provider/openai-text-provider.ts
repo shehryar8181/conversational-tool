@@ -7,6 +7,7 @@ import type {
   TextGenerationRequest,
   TextGenerationResponse,
   TextGenerationStatus,
+  TextGenerationStreamHandlers,
   TextModelProvider,
   TextOutputFormat,
 } from './types.js';
@@ -57,24 +58,40 @@ export class OpenAiTextProvider implements TextModelProvider {
 
     try {
       const response = await this.client.responses.create(
+        buildResponsesCreateParams(this.model, request, outputFormat),
         {
-          model: this.model,
-          instructions: request.instructions,
-          input: request.input,
-          max_output_tokens: request.maxOutputTokens,
-          store: false,
-          ...(outputFormat.type === 'json_schema'
-            ? {
-                text: {
-                  format: {
-                    type: 'json_schema' as const,
-                    name: outputFormat.name,
-                    strict: outputFormat.strict ?? true,
-                    schema: outputFormat.schema,
-                  },
-                },
-              }
-            : {}),
+          signal: request.abortSignal,
+          timeout: timeoutMs,
+        },
+      );
+
+      return finalizeResponse(this.id, this.model, response);
+    } catch (error) {
+      if (request.abortSignal?.aborted) {
+        throw createAiProviderError('cancelled');
+      }
+      throw normalizeProviderFailure(error);
+    }
+  }
+
+  async generateStream(
+    request: TextGenerationRequest,
+    handlers?: TextGenerationStreamHandlers,
+  ): Promise<TextGenerationResponse> {
+    validateTextGenerationRequest(request);
+
+    if (request.abortSignal?.aborted) {
+      throw createAiProviderError('cancelled');
+    }
+
+    const timeoutMs = request.timeoutMs ?? this.defaultTimeoutMs;
+    const outputFormat = request.outputFormat ?? { type: 'text' as const };
+
+    try {
+      const created = await this.client.responses.create(
+        {
+          ...buildResponsesCreateParams(this.model, request, outputFormat),
+          stream: true,
         },
         {
           signal: request.abortSignal,
@@ -82,26 +99,99 @@ export class OpenAiTextProvider implements TextModelProvider {
         },
       );
 
-      const text = typeof response.output_text === 'string' ? response.output_text.trim() : '';
-      const status = mapCompletionStatus(response.status);
+      // Official SDK returns an async-iterable stream. Non-iterable shapes (tests /
+      // unexpected SDK responses) are normalized into a single-completion stream.
+      const stream =
+        created &&
+        typeof created === 'object' &&
+        Symbol.asyncIterator in created &&
+        typeof (created as AsyncIterable<unknown>)[Symbol.asyncIterator] === 'function'
+          ? (created as AsyncIterable<unknown>)
+          : (async function* () {
+              const text =
+                created &&
+                typeof created === 'object' &&
+                'output_text' in created &&
+                typeof (created as { output_text?: unknown }).output_text === 'string'
+                  ? (created as { output_text: string }).output_text
+                  : '';
+              if (text) {
+                yield { type: 'response.output_text.delta', delta: text };
+              }
+              yield { type: 'response.completed', response: created };
+            })();
 
-      if (status === 'cancelled') {
-        throw createAiProviderError('cancelled');
+      let accumulated = '';
+      let emittedVisible = '';
+      let model = this.model;
+      let providerRequestId: string | undefined;
+      let usage: TextGenerationResponse['usage'];
+
+      for await (const event of stream) {
+        if (request.abortSignal?.aborted) {
+          throw createAiProviderError('cancelled');
+        }
+        const eventType =
+          event && typeof event === 'object' && 'type' in event
+            ? String((event as { type: unknown }).type)
+            : '';
+        if (eventType === 'response.output_text.delta') {
+          const delta =
+            event && typeof event === 'object' && 'delta' in event
+              ? String((event as { delta: unknown }).delta ?? '')
+              : '';
+          if (delta) {
+            accumulated += delta;
+            if (outputFormat.type === 'json_schema') {
+              const visible = extractJsonStringField(accumulated, 'answerText') ?? '';
+              if (visible.length > emittedVisible.length) {
+                const piece = visible.slice(emittedVisible.length);
+                emittedVisible = visible;
+                handlers?.onDelta?.(piece);
+              }
+            } else {
+              handlers?.onDelta?.(delta);
+              emittedVisible += delta;
+            }
+          }
+        }
+        if (eventType === 'response.completed') {
+          const response =
+            event && typeof event === 'object' && 'response' in event
+              ? (event as unknown as { response?: Record<string, unknown> }).response
+              : undefined;
+          if (response) {
+            if (typeof response.output_text === 'string' && response.output_text) {
+              accumulated = response.output_text;
+            }
+            if (typeof response.model === 'string' && response.model) {
+              model = response.model;
+            }
+            if (typeof response.id === 'string') {
+              providerRequestId = response.id;
+            }
+            usage = mapUsage(
+              response.usage as {
+                input_tokens?: number;
+                output_tokens?: number;
+                total_tokens?: number;
+              },
+            );
+          }
+        }
       }
-      if (status === 'failed' || status === 'incomplete') {
-        throw createAiProviderError('invalid_response');
-      }
+
+      const text = accumulated.trim();
       if (!text) {
         throw createAiProviderError('invalid_response');
       }
-
       return {
         provider: this.id,
-        model: typeof response.model === 'string' && response.model ? response.model : this.model,
+        model,
         status: 'completed',
         text,
-        usage: mapUsage(response.usage),
-        providerRequestId: typeof response.id === 'string' ? response.id : undefined,
+        usage,
+        providerRequestId,
       };
     } catch (error) {
       if (request.abortSignal?.aborted) {
@@ -109,6 +199,84 @@ export class OpenAiTextProvider implements TextModelProvider {
       }
       throw normalizeProviderFailure(error);
     }
+  }
+}
+
+function buildResponsesCreateParams(
+  model: string,
+  request: TextGenerationRequest,
+  outputFormat: TextOutputFormat,
+): Record<string, unknown> {
+  return {
+    model,
+    instructions: request.instructions,
+    input: request.input,
+    max_output_tokens: request.maxOutputTokens,
+    store: false,
+    ...(outputFormat.type === 'json_schema'
+      ? {
+          text: {
+            format: {
+              type: 'json_schema' as const,
+              name: outputFormat.name,
+              strict: outputFormat.strict ?? true,
+              schema: outputFormat.schema,
+            },
+          },
+        }
+      : {}),
+  };
+}
+
+function finalizeResponse(
+  provider: 'openai',
+  fallbackModel: string,
+  response: {
+    output_text?: string | null;
+    status?: string | null;
+    model?: string | null;
+    id?: string | null;
+    usage?: {
+      input_tokens?: number;
+      output_tokens?: number;
+      total_tokens?: number;
+    } | null;
+  },
+): TextGenerationResponse {
+  const text = typeof response.output_text === 'string' ? response.output_text.trim() : '';
+  const status = mapCompletionStatus(response.status);
+
+  if (status === 'cancelled') {
+    throw createAiProviderError('cancelled');
+  }
+  if (status === 'failed' || status === 'incomplete') {
+    throw createAiProviderError('invalid_response');
+  }
+  if (!text) {
+    throw createAiProviderError('invalid_response');
+  }
+
+  return {
+    provider,
+    model: typeof response.model === 'string' && response.model ? response.model : fallbackModel,
+    status: 'completed',
+    text,
+    usage: mapUsage(response.usage),
+    providerRequestId: typeof response.id === 'string' ? response.id : undefined,
+  };
+}
+
+/** Best-effort extraction of a JSON string field from a partial JSON document. */
+export function extractJsonStringField(partialJson: string, field: string): string | null {
+  const pattern = new RegExp(`"${field}"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)`);
+  const match = pattern.exec(partialJson);
+  if (!match) {
+    return null;
+  }
+  try {
+    return JSON.parse(`"${match[1]}"`) as string;
+  } catch {
+    return match[1] ?? null;
   }
 }
 

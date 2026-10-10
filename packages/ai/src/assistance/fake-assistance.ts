@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import type {
   AssistanceGenerationRequest,
   AssistanceGenerationResult,
@@ -54,7 +56,6 @@ export class FakeConversationAssistanceService implements ConversationAssistance
     request.onPhase?.('generating');
 
     const needsPersonal = /experience|yourself|your background|tell me about you/.test(text);
-    const questionId = '00000000-0000-4000-8000-0000000000f1';
     return {
       shouldSuggest: true,
       triggerType: looksLikeQuestion ? 'question' : 'conversation_response',
@@ -64,9 +65,9 @@ export class FakeConversationAssistanceService implements ConversationAssistance
       responseLanguage:
         request.outputLanguage === 'same' ? (latest.language ?? 'en') : request.outputLanguage,
       requiresPersonalization: needsPersonal,
-      questionId,
+      questionId: randomUUID(),
       sourceQuestionText: latest.text.trim(),
-      answerId: '00000000-0000-4000-8000-0000000000f2',
+      answerId: randomUUID(),
     };
   }
 }

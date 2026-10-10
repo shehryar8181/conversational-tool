@@ -6,6 +6,7 @@ import type {
   ApplicationInfo,
   DesktopAPI,
   DesktopAssistanceApi,
+  DesktopAudioSourcesApi,
   DesktopAuthApi,
   DesktopRealtimeApi,
   DesktopTranscriptionApi,
@@ -107,6 +108,23 @@ function createAssistanceApi(): DesktopAssistanceApi {
   };
 }
 
+function createAudioSourcesApi(): DesktopAudioSourcesApi {
+  return {
+    listApplicationSources: () =>
+      ipcRenderer.invoke(IpcInvokeChannels.audioListSources) as Promise<{
+        ok: boolean;
+        sources: readonly { id: string; name: string }[];
+        systemAudioSupported: boolean;
+        message?: string;
+      }>,
+    setLoopbackCaptureAllowed: (allowed: boolean) =>
+      ipcRenderer.invoke(IpcInvokeChannels.audioSetLoopbackAllowed, allowed) as Promise<{
+        ok: boolean;
+        allowed: boolean;
+      }>,
+  };
+}
+
 export function createDesktopApi(): DesktopAPI {
   return {
     getApplicationInfo: () =>
@@ -127,5 +145,6 @@ export function createDesktopApi(): DesktopAPI {
     realtime: createRealtimeApi(),
     transcription: createTranscriptionApi(),
     assistance: createAssistanceApi(),
+    audioSources: createAudioSourcesApi(),
   };
 }

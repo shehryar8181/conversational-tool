@@ -22,6 +22,8 @@ export const IpcInvokeChannels = {
   assistanceConfigure: 'desktop:assistance:configure',
   assistanceRequest: 'desktop:assistance:request',
   assistanceCopyText: 'desktop:assistance:copy-text',
+  audioListSources: 'desktop:audio:list-sources',
+  audioSetLoopbackAllowed: 'desktop:audio:set-loopback-allowed',
 } as const;
 
 export type IpcInvokeChannel = (typeof IpcInvokeChannels)[keyof typeof IpcInvokeChannels];

@@ -38,6 +38,15 @@ const DEFAULT_SETTINGS: AssistanceStreamSettings = {
   outputLanguage: 'same',
 };
 
+function shouldMergeAssistanceSegments(previous: string, next: string): boolean {
+  const a = previous.trim().toLowerCase().replace(/\s+/g, ' ');
+  const b = next.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!a || !b || a === b) {
+    return Boolean(a && b);
+  }
+  return a.startsWith(b) || b.startsWith(a);
+}
+
 export class AssistanceContextRegistry {
   private readonly byStream = new Map<string, AssistanceStreamContext>();
   private globalActive = 0;
@@ -124,7 +133,16 @@ export class AssistanceContextRegistry {
     if (existingIndex >= 0) {
       entry.segments[existingIndex] = next;
     } else {
-      entry.segments.push(next);
+      const last = entry.segments[entry.segments.length - 1];
+      if (last && shouldMergeAssistanceSegments(last.text, text)) {
+        entry.segments[entry.segments.length - 1] = {
+          ...next,
+          segmentId: last.segmentId,
+          language: next.language ?? last.language,
+        };
+      } else {
+        entry.segments.push(next);
+      }
     }
     entry.segments.sort((a, b) => a.finalizedAtMs - b.finalizedAtMs);
     while (entry.segments.length > this.config.maxContextSegments) {
@@ -168,6 +186,17 @@ export class AssistanceContextRegistry {
     entry.activeRequestId = null;
     entry.activeAbort = null;
     this.globalActive = Math.max(0, this.globalActive - 1);
+  }
+
+  /** Abort the in-flight generation without clearing pending automatic work. */
+  abortActiveGeneration(streamId: string): void {
+    const entry = this.byStream.get(streamId);
+    if (!entry || !entry.activeRequestId) {
+      return;
+    }
+    const requestId = entry.activeRequestId;
+    entry.activeAbort?.abort();
+    this.endGeneration(streamId, requestId);
   }
 
   cancelActive(streamId: string): void {

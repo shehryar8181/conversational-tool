@@ -129,7 +129,7 @@ export function loadTranscriptionConfig(): TranscriptionConfig {
     ),
     commitSilenceMs: parsePositiveInt(
       getOptionalEnv('TRANSCRIPTION_COMMIT_SILENCE_MS'),
-      700,
+      400,
       'TRANSCRIPTION_COMMIT_SILENCE_MS',
     ),
   };

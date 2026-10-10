@@ -1,7 +1,10 @@
+import { useState } from 'react';
+
 import { getDesktopApi } from '../../../hooks/use-desktop-api.js';
 import { useDesktopAssistance } from '../../assistance/state/use-desktop-assistance.js';
 import { useDesktopAuth } from '../../auth/state/use-desktop-auth.js';
 import { useDesktopRealtime } from '../../realtime/state/use-desktop-realtime.js';
+import { useDesktopAudioSource } from '../../settings/state/use-desktop-audio-source.js';
 import { useDesktopTranscription } from '../../transcription/state/use-desktop-transcription.js';
 import { useAssistantShell } from '../state/use-assistant-shell.js';
 import { AssistantContent } from './assistant-content.js';
@@ -14,10 +17,12 @@ export function AssistantShell() {
   const { snapshot: realtimeSnapshot } = useDesktopRealtime();
   const authenticated =
     Boolean(api) && (snapshot.phase === 'authenticated' || snapshot.phase === 'signing-out');
+  const audioSource = useDesktopAudioSource({ api, authenticated });
   const transcription = useDesktopTranscription({
     api,
     authenticated,
     realtimeSnapshot,
+    audioSource: audioSource.snapshot,
   });
   const assistance = useDesktopAssistance({
     api,
@@ -25,6 +30,7 @@ export function AssistantShell() {
     realtimeSnapshot,
     transcriptionSnapshot: transcription.snapshot,
   });
+  const [activeView, setActiveView] = useState<'assistant' | 'settings'>('assistant');
   const productName = state.applicationInfo?.productName ?? 'Conversational Tool';
   const environmentLabel =
     state.applicationInfo?.environment === 'packaged' ? 'Packaged' : 'Development';
@@ -58,6 +64,10 @@ export function AssistantShell() {
         assistanceSnapshot={assistance.snapshot}
         assistanceStatusLabel={assistance.statusLabel}
         assistanceShowDisclosure={assistance.showDisclosure}
+        audioSourceSnapshot={audioSource.snapshot}
+        audioSourceLabel={audioSource.sourceLabel}
+        activeView={activeView}
+        onActiveViewChange={setActiveView}
         onSignIn={signIn}
         onSignOut={() => {
           void transcription.stopListening();
@@ -75,6 +85,12 @@ export function AssistantShell() {
           void transcription.stopListening();
         }}
         onClearTranscript={transcription.clearTranscript}
+        onRefreshAudioDevices={() => {
+          void audioSource.refresh();
+        }}
+        onAudioSourceKindChange={audioSource.setKind}
+        onMicrophoneDeviceChange={audioSource.setMicrophoneDeviceId}
+        onApplicationSourceChange={audioSource.setApplicationSourceId}
         onToggleAutomatic={(enabled) => {
           if (enabled) {
             assistance.requestEnableAutomatic();

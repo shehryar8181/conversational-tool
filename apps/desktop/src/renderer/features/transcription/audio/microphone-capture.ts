@@ -23,6 +23,10 @@ export interface MicrophoneCaptureOptions {
   readonly getUserMedia?: typeof navigator.mediaDevices.getUserMedia;
   readonly audioContextFactory?: typeof AudioContext;
   readonly workletUrl?: string;
+  /** Preferred microphone device id when capturing microphone input. */
+  readonly deviceId?: string | null;
+  /** Optional stream factory for system/loopback capture paths. */
+  readonly acquireStream?: () => Promise<MediaStream>;
 }
 
 /**
@@ -97,15 +101,37 @@ export class MicrophoneCapture {
 
     let stream: MediaStream;
     try {
-      stream = await getUserMedia({
-        audio: {
-          channelCount: 1,
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-        video: false,
-      });
+      if (this.options.acquireStream) {
+        stream = await this.options.acquireStream();
+      } else {
+        stream = await getUserMedia({
+          audio: {
+            channelCount: 1,
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+            ...(this.options.deviceId ? { deviceId: { exact: this.options.deviceId } } : {}),
+          },
+          video: false,
+        });
+      }
+      // Display-capture APIs may attach a video track; never keep or process it.
+      for (const track of stream.getVideoTracks()) {
+        track.stop();
+        stream.removeTrack(track);
+      }
+      if (stream.getAudioTracks().length === 0) {
+        for (const track of stream.getTracks()) {
+          track.stop();
+        }
+        this.setPhase('device-unavailable');
+        this.emit({
+          type: 'error',
+          phase: 'device-unavailable',
+          message: 'No audio track is available from the selected source.',
+        });
+        return;
+      }
     } catch (error) {
       if (generation !== this.generation) {
         return;

@@ -14,6 +14,7 @@ import {
   assistanceRequestMessageSchema,
   assistanceSkippedMessageSchema,
   assistanceStatusMessageSchema,
+  assistanceSuggestionDeltaMessageSchema,
   assistanceSuggestionMessageSchema,
 } from './assistance-protocol.js';
 import { REALTIME_ERROR_CODES } from './error-codes.js';
@@ -30,6 +31,8 @@ export {
   assistanceSkippedPayloadSchema,
   assistanceStatusMessageSchema,
   assistanceStatusPayloadSchema,
+  assistanceSuggestionDeltaMessageSchema,
+  assistanceSuggestionDeltaPayloadSchema,
   assistanceSuggestionMessageSchema,
   assistanceSuggestionPayloadSchema,
   type AssistanceConfigureMessage,
@@ -39,6 +42,8 @@ export {
   type AssistanceRequestPayload,
   type AssistanceSkippedMessage,
   type AssistanceStatusMessage,
+  type AssistanceSuggestionDeltaMessage,
+  type AssistanceSuggestionDeltaPayload,
   type AssistanceSuggestionMessage,
 } from './assistance-protocol.js';
 
@@ -312,6 +317,7 @@ export const serverToClientMessageSchema = z.discriminatedUnion('type', [
   transcriptionErrorMessageSchema,
   assistanceStatusMessageSchema,
   assistanceSuggestionMessageSchema,
+  assistanceSuggestionDeltaMessageSchema,
   assistanceSkippedMessageSchema,
   assistanceErrorMessageSchema,
 ]);
@@ -365,6 +371,7 @@ export const SERVER_TO_CLIENT_MESSAGE_TYPES = [
   'transcription.error',
   'assistance.status',
   'assistance.suggestion',
+  'assistance.suggestion_delta',
   'assistance.skipped',
   'assistance.error',
 ] as const satisfies readonly ServerToClientMessageType[];

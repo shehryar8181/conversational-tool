@@ -1,5 +1,6 @@
 import { ipcMain } from 'electron';
 
+import { createAudioSourceHandlers } from '../audio/audio-source-handlers.js';
 import { createAuthHandlers, type AuthHandlerContext } from '../auth/auth-handlers.js';
 import { createAssistanceHandlers } from '../realtime/assistance-handlers.js';
 import { createRealtimeHandlers } from '../realtime/realtime-handlers.js';
@@ -23,6 +24,7 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
   const realtimeHandlers = createRealtimeHandlers(context);
   const transcriptionHandlers = createTranscriptionHandlers(context);
   const assistanceHandlers = createAssistanceHandlers(context);
+  const audioSourceHandlers = createAudioSourceHandlers();
 
   ipcMain.handle(IpcInvokeChannels.applicationGetInfo, wrap(windowHandlers.getApplicationInfo));
   ipcMain.handle(IpcInvokeChannels.windowMinimize, wrap(windowHandlers.minimize));
@@ -49,6 +51,16 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
   ipcMain.handle(IpcInvokeChannels.assistanceConfigure, wrap(assistanceHandlers.configure));
   ipcMain.handle(IpcInvokeChannels.assistanceRequest, wrap(assistanceHandlers.request));
   ipcMain.handle(IpcInvokeChannels.assistanceCopyText, wrap(assistanceHandlers.copyText));
+  ipcMain.handle(
+    IpcInvokeChannels.audioListSources,
+    wrap(async () => audioSourceHandlers.listApplicationSources()),
+  );
+  ipcMain.handle(
+    IpcInvokeChannels.audioSetLoopbackAllowed,
+    wrap(async (_event, allowed: boolean) =>
+      audioSourceHandlers.setLoopbackCaptureAllowed(allowed),
+    ),
+  );
 
   registered = true;
   mainLogger.info('Registered desktop IPC handlers');

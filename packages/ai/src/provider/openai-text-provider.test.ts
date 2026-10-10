@@ -170,6 +170,21 @@ describe('OpenAiTextProvider', () => {
   });
 });
 
+describe('extractJsonStringField', () => {
+  it('reads a partial answerText field while JSON is still streaming', async () => {
+    const { extractJsonStringField } = await import('./openai-text-provider.js');
+    expect(extractJsonStringField('{"answerText":"JavaScript is', 'answerText')).toBe(
+      'JavaScript is',
+    );
+    expect(
+      extractJsonStringField(
+        '{"answerText":"Hello \\"world\\"","requiresPersonalization":false}',
+        'answerText',
+      ),
+    ).toBe('Hello "world"');
+  });
+});
+
 describe('FakeTextModelProvider', () => {
   it('returns configured text without SDK types', async () => {
     const provider = new FakeTextModelProvider();

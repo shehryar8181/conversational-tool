@@ -24,7 +24,9 @@ describe('MicrophoneCapture graph setup', () => {
     };
     const stream = {
       getAudioTracks: () => [track],
+      getVideoTracks: () => [],
       getTracks: () => [track],
+      removeTrack: vi.fn(),
     };
 
     const port = { onmessage: null as ((event: MessageEvent) => void) | null };

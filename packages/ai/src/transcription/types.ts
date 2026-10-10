@@ -45,6 +45,12 @@ export interface LiveTranscriptionSessionDiagnostics {
   readonly closed: boolean;
   readonly commitCount?: number;
   readonly uncommittedBytes?: number;
+  /** Monotonic ms from session ready → first append (content-free). */
+  readonly msToFirstAppend?: number | null;
+  /** Monotonic ms from session ready → first partial event. */
+  readonly msToFirstPartial?: number | null;
+  /** Monotonic ms from session ready → first final event. */
+  readonly msToFirstFinal?: number | null;
 }
 
 export interface LiveTranscriptionSession {

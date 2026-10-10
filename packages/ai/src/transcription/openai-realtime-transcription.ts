@@ -58,6 +58,14 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
     let partialEventCount = 0;
     let finalEventCount = 0;
     let commitCount = 0;
+    let readyAtMs: number | null = null;
+    let firstAppendAtMs: number | null = null;
+    let firstPartialAtMs: number | null = null;
+    let firstFinalAtMs: number | null = null;
+    const nowMs = (): number =>
+      typeof performance !== 'undefined' && typeof performance.now === 'function'
+        ? performance.now()
+        : Date.now();
     let connectTimer: NodeJS.Timeout | null = null;
     let silenceTimer: NodeJS.Timeout | null = null;
     let resolveSession!: (session: LiveTranscriptionSession) => void;
@@ -164,8 +172,8 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
                 ? {
                     type: 'server_vad',
                     threshold: 0.5,
-                    prefix_padding_ms: 300,
-                    silence_duration_ms: 500,
+                    prefix_padding_ms: 200,
+                    silence_duration_ms: 300,
                   }
                 : null,
             },
@@ -220,6 +228,9 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
         appendCount += 1;
         appendBytes += pcm16le.length;
         uncommittedBytes += pcm16le.length;
+        if (firstAppendAtMs === null) {
+          firstAppendAtMs = nowMs();
+        }
 
         if (!usesServerVad) {
           let energy = 0;
@@ -227,8 +238,9 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
             energy += Math.abs(pcm16le.readInt16LE(i));
           }
           const avg = energy / Math.max(1, pcm16le.length / 2);
-          // Quiet mics often sit well below 200; keep threshold low for client-side turn ends.
-          if (avg > 40) {
+          // Quiet mics often sit well below 200; avoid ultra-low thresholds that
+          // finalize mid-phrase and create overlapping segment IDs.
+          if (avg > 80) {
             speechActive = true;
           }
           if (speechActive) {
@@ -305,6 +317,18 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
         closed,
         commitCount,
         uncommittedBytes,
+        msToFirstAppend:
+          readyAtMs !== null && firstAppendAtMs !== null
+            ? Math.round(firstAppendAtMs - readyAtMs)
+            : null,
+        msToFirstPartial:
+          readyAtMs !== null && firstPartialAtMs !== null
+            ? Math.round(firstPartialAtMs - readyAtMs)
+            : null,
+        msToFirstFinal:
+          readyAtMs !== null && firstFinalAtMs !== null
+            ? Math.round(firstFinalAtMs - readyAtMs)
+            : null,
       }),
     };
 
@@ -334,6 +358,7 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
         if (!settled) {
           settled = true;
           ready = true;
+          readyAtMs = nowMs();
           clearTimers();
           resolveSession(session);
         }
@@ -374,6 +399,9 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
         const revision = (segmentRevisions.get(itemId) ?? 0) + 1;
         segmentRevisions.set(itemId, revision);
         partialEventCount += 1;
+        if (firstPartialAtMs === null) {
+          firstPartialAtMs = nowMs();
+        }
         emit({
           kind: 'partial',
           segmentId: itemId,
@@ -406,6 +434,9 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
           language = event.language;
         }
         finalEventCount += 1;
+        if (firstFinalAtMs === null) {
+          firstFinalAtMs = nowMs();
+        }
         emit({
           kind: 'final',
           segmentId: itemId,

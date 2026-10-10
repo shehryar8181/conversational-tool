@@ -16,6 +16,7 @@ import type {
   TranscriptionStartRequest,
   TranscriptionStopRequest,
 } from './transcription-types.js';
+import type { DesktopAudioApplicationSource } from './audio-source-types.js';
 import type { WindowStateSnapshot } from './window-types.js';
 
 export type DesktopRuntimeEnvironment = 'development' | 'packaged';
@@ -66,6 +67,16 @@ export interface DesktopAssistanceApi {
   onProtocolMessage(callback: (message: DesktopAssistanceProtocolMessage) => void): () => void;
 }
 
+export interface DesktopAudioSourcesApi {
+  listApplicationSources(): Promise<{
+    ok: boolean;
+    sources: readonly DesktopAudioApplicationSource[];
+    systemAudioSupported: boolean;
+    message?: string;
+  }>;
+  setLoopbackCaptureAllowed(allowed: boolean): Promise<{ ok: boolean; allowed: boolean }>;
+}
+
 export interface DesktopAPI {
   getApplicationInfo(): Promise<ApplicationInfo>;
   windowControls: DesktopWindowControls;
@@ -73,6 +84,7 @@ export interface DesktopAPI {
   realtime: DesktopRealtimeApi;
   transcription: DesktopTranscriptionApi;
   assistance: DesktopAssistanceApi;
+  audioSources: DesktopAudioSourcesApi;
 }
 
 declare global {

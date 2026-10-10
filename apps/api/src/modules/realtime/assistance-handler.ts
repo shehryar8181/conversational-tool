@@ -7,6 +7,7 @@ import {
   createAssistanceErrorMessage,
   createAssistanceSkippedMessage,
   createAssistanceStatusMessage,
+  createAssistanceSuggestionDeltaMessage,
   createAssistanceSuggestionMessage,
   serializeRealtimeMessage,
   type AssistanceConfigureMessage,
@@ -88,6 +89,8 @@ export function handleAssistanceRequest(
   message: AssistanceRequestMessage,
   deps: AssistanceHandlerDeps,
 ): void {
+  // Manual requests supersede in-flight automatic work for the same stream.
+  deps.assistance.abortActiveGeneration(message.payload.streamId);
   void runAssistanceGeneration({
     socket,
     connection,
@@ -299,6 +302,17 @@ async function runAssistanceGeneration(options: {
 
   const controller = assistance.beginGeneration(streamId, requestId);
   if (!controller) {
+    // Automatic: keep the newest pending segment and retry after the active request ends.
+    // Do not surface concurrency as a fatal assistance error that blocks listening.
+    if (automatic && focusSegmentId) {
+      ctx.pendingAutoSegmentId = focusSegmentId;
+      logger.info('assistance-auto-deferred', {
+        connectionId: connection.connectionId,
+        streamId,
+        requestId,
+      });
+      return;
+    }
     const code: AssistanceErrorCode =
       ctx.activeRequestId !== null ? 'ASSISTANCE_CONCURRENCY_LIMIT' : 'ASSISTANCE_RATE_LIMITED';
     send(
@@ -320,6 +334,10 @@ async function runAssistanceGeneration(options: {
   });
 
   const started = Date.now();
+  let phaseStartedAt = started;
+  let detectionMs: number | null = null;
+  let firstDeltaMs: number | null = null;
+  let deltaSequence = 0;
   try {
     const result = await service.generate({
       requestId,
@@ -333,6 +351,17 @@ async function runAssistanceGeneration(options: {
         if (ctx.generationSeq !== generationSeq || streams.get(streamId)?.cleanedUp) {
           return;
         }
+        if (phase === 'generating' && detectionMs === null) {
+          detectionMs = Date.now() - phaseStartedAt;
+          logger.info('assistance-latency-stage', {
+            connectionId: connection.connectionId,
+            streamId,
+            requestId,
+            stage: 'detection_complete',
+            durationMs: detectionMs,
+          });
+          phaseStartedAt = Date.now();
+        }
         send(
           socket,
           createAssistanceStatusMessage({
@@ -341,6 +370,34 @@ async function runAssistanceGeneration(options: {
             phase,
           }),
         );
+      },
+      onAnswerDelta: (delta) => {
+        if (ctx.generationSeq !== generationSeq || streams.get(streamId)?.cleanedUp) {
+          return;
+        }
+        if (!delta) {
+          return;
+        }
+        if (firstDeltaMs === null) {
+          firstDeltaMs = Date.now() - started;
+          logger.info('assistance-latency-stage', {
+            connectionId: connection.connectionId,
+            streamId,
+            requestId,
+            stage: 'first_answer_delta',
+            durationMs: firstDeltaMs,
+          });
+        }
+        send(
+          socket,
+          createAssistanceSuggestionDeltaMessage({
+            streamId,
+            requestId,
+            delta: delta.slice(0, config.maxSuggestionChars),
+            sequence: deltaSequence,
+          }),
+        );
+        deltaSequence += 1;
       },
     });
 
@@ -400,6 +457,8 @@ async function runAssistanceGeneration(options: {
       requiresPersonalization: result.requiresPersonalization,
       replyLength: result.suggestedReply.length,
       durationMs,
+      detectionMs,
+      firstDeltaMs,
     });
 
     ctx.lastAutoCompletedAtMs = Date.now();
@@ -477,5 +536,25 @@ async function runAssistanceGeneration(options: {
     );
   } finally {
     assistance.endGeneration(streamId, requestId);
+    // Drain the newest deferred automatic segment after the active generation clears.
+    const pending = assistance.get(streamId);
+    if (
+      pending &&
+      pending.settings.automaticEnabled &&
+      pending.settings.disclosureAcknowledged &&
+      pending.pendingAutoSegmentId &&
+      !pending.evaluatedSegmentIds.has(pending.pendingAutoSegmentId) &&
+      !pending.activeRequestId &&
+      !streams.get(streamId)?.cleanedUp
+    ) {
+      scheduleAutomaticAssistance({
+        socket,
+        connection,
+        streamId,
+        segmentId: pending.pendingAutoSegmentId,
+        delayMs: 0,
+        deps,
+      });
+    }
   }
 }

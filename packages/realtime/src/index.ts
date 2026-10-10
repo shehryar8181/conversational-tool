@@ -95,6 +95,7 @@ export {
   createAssistanceRequestMessage,
   createAssistanceSkippedMessage,
   createAssistanceStatusMessage,
+  createAssistanceSuggestionDeltaMessage,
   createAssistanceSuggestionMessage,
   createAudioChunkMessage,
   createConnectionCloseMessage,
@@ -168,6 +169,7 @@ export {
   assistanceRequestPayloadSchema,
   assistanceSkippedMessageSchema,
   assistanceStatusMessageSchema,
+  assistanceSuggestionDeltaMessageSchema,
   assistanceSuggestionMessageSchema,
   type AssistanceConfigureMessage,
   type AssistanceConfigurePayload,
@@ -176,5 +178,6 @@ export {
   type AssistanceRequestPayload,
   type AssistanceSkippedMessage,
   type AssistanceStatusMessage,
+  type AssistanceSuggestionDeltaMessage,
   type AssistanceSuggestionMessage,
 } from './protocol.js';

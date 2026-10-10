@@ -159,6 +159,7 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
         languageHint,
         segments: request.segments,
         abortSignal: request.abortSignal,
+        onDelta: request.onAnswerDelta,
       });
 
       return {

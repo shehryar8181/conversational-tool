@@ -1,11 +1,25 @@
 import type { RealtimeClientSnapshot } from '@project/realtime/browser';
-import { Alert, AlertDescription, AlertTitle, Button, Card, CardContent, Stack } from '@project/ui';
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+  Button,
+  Card,
+  CardContent,
+  Stack,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@project/ui';
 
 import { LiveAssistancePanel } from '../../assistance/components/live-assistance-panel.js';
 import { AuthenticatedSessionPanel } from '../../auth/components/authenticated-session-panel.js';
 import { SignInForm } from '../../auth/components/sign-in-form.js';
+import { SettingsPanel } from '../../settings/components/settings-panel.js';
 import { LiveTranscriptionPanel } from '../../transcription/components/live-transcription-panel.js';
 import type { DesktopAssistanceSnapshot } from '../../../../shared/types/assistance-types.js';
+import type { DesktopAudioSourceSnapshot } from '../../../../shared/types/audio-source-types.js';
 import type { DesktopAuthSnapshot } from '../../../../shared/types/auth-types.js';
 import type { DesktopTranscriptionSnapshot } from '../../../../shared/types/transcription-types.js';
 import type { AssistantShellState } from '../types/shell-state.js';
@@ -19,6 +33,10 @@ export interface AssistantContentProps {
   readonly assistanceSnapshot: DesktopAssistanceSnapshot;
   readonly assistanceStatusLabel: string;
   readonly assistanceShowDisclosure: boolean;
+  readonly audioSourceSnapshot: DesktopAudioSourceSnapshot;
+  readonly audioSourceLabel: string;
+  readonly activeView: 'assistant' | 'settings';
+  readonly onActiveViewChange: (view: 'assistant' | 'settings') => void;
   readonly onSignIn: (input: {
     email: string;
     password: string;
@@ -29,6 +47,10 @@ export interface AssistantContentProps {
   readonly onStartListening: () => void;
   readonly onStopListening: () => void;
   readonly onClearTranscript: () => void;
+  readonly onRefreshAudioDevices: () => void;
+  readonly onAudioSourceKindChange: Parameters<typeof SettingsPanel>[0]['onSourceKindChange'];
+  readonly onMicrophoneDeviceChange: (deviceId: string) => void;
+  readonly onApplicationSourceChange: (sourceId: string) => void;
   readonly onToggleAutomatic: (enabled: boolean) => void;
   readonly onAcknowledgeDisclosure: () => void;
   readonly onCancelDisclosure: () => void;
@@ -49,6 +71,10 @@ export function AssistantContent({
   assistanceSnapshot,
   assistanceStatusLabel,
   assistanceShowDisclosure,
+  audioSourceSnapshot,
+  audioSourceLabel,
+  activeView,
+  onActiveViewChange,
   onSignIn,
   onSignOut,
   onOpenExternal,
@@ -56,6 +82,10 @@ export function AssistantContent({
   onStartListening,
   onStopListening,
   onClearTranscript,
+  onRefreshAudioDevices,
+  onAudioSourceKindChange,
+  onMicrophoneDeviceChange,
+  onApplicationSourceChange,
   onToggleAutomatic,
   onAcknowledgeDisclosure,
   onCancelDisclosure,
@@ -123,33 +153,65 @@ export function AssistantContent({
                 realtimeSnapshot={realtimeSnapshot}
                 onSignOut={onSignOut}
               />
-              <LiveTranscriptionPanel
-                realtimeSnapshot={realtimeSnapshot}
-                transcription={transcriptionSnapshot}
-                statusLabel={transcriptionStatusLabel}
-                onStart={onStartListening}
-                onStop={onStopListening}
-                onClear={onClearTranscript}
-              />
-              <LiveAssistancePanel
-                assistance={assistanceSnapshot}
-                transcription={transcriptionSnapshot}
-                statusLabel={assistanceStatusLabel}
-                showDisclosure={assistanceShowDisclosure}
-                busy={
-                  assistanceSnapshot.phase === 'evaluating' ||
-                  assistanceSnapshot.phase === 'generating'
+              <Tabs
+                value={activeView}
+                onValueChange={(value) =>
+                  onActiveViewChange(value === 'settings' ? 'settings' : 'assistant')
                 }
-                onToggleAutomatic={onToggleAutomatic}
-                onAcknowledgeDisclosure={onAcknowledgeDisclosure}
-                onCancelDisclosure={onCancelDisclosure}
-                onModeChange={onAssistanceModeChange}
-                onStyleChange={onAssistanceStyleChange}
-                onLanguageChange={onAssistanceLanguageChange}
-                onSuggest={onSuggestResponse}
-                onCopy={onCopySuggestion}
-                onDismiss={onDismissSuggestion}
-              />
+                className="gap-3"
+              >
+                <TabsList aria-label="Desktop views">
+                  <TabsTrigger value="assistant">Assistant</TabsTrigger>
+                  <TabsTrigger value="settings">Settings</TabsTrigger>
+                </TabsList>
+                <TabsContent value="assistant" className="mt-0">
+                  <Stack gap="md">
+                    <LiveTranscriptionPanel
+                      realtimeSnapshot={realtimeSnapshot}
+                      transcription={transcriptionSnapshot}
+                      statusLabel={transcriptionStatusLabel}
+                      onStart={onStartListening}
+                      onStop={onStopListening}
+                      onClear={onClearTranscript}
+                    />
+                    <LiveAssistancePanel
+                      assistance={assistanceSnapshot}
+                      transcription={transcriptionSnapshot}
+                      statusLabel={assistanceStatusLabel}
+                      audioSourceLabel={audioSourceLabel}
+                      busy={
+                        assistanceSnapshot.phase === 'evaluating' ||
+                        assistanceSnapshot.phase === 'generating'
+                      }
+                      onSuggest={onSuggestResponse}
+                      onCopy={onCopySuggestion}
+                      onDismiss={onDismissSuggestion}
+                    />
+                  </Stack>
+                </TabsContent>
+                <TabsContent value="settings" className="mt-0">
+                  <SettingsPanel
+                    assistance={assistanceSnapshot}
+                    audio={audioSourceSnapshot}
+                    recording={
+                      transcriptionSnapshot.recording ||
+                      transcriptionSnapshot.streamPhase === 'starting' ||
+                      transcriptionSnapshot.streamPhase === 'ready'
+                    }
+                    showDisclosure={assistanceShowDisclosure}
+                    onRefreshDevices={onRefreshAudioDevices}
+                    onSourceKindChange={onAudioSourceKindChange}
+                    onMicrophoneDeviceChange={onMicrophoneDeviceChange}
+                    onApplicationSourceChange={onApplicationSourceChange}
+                    onToggleAutomatic={onToggleAutomatic}
+                    onAcknowledgeDisclosure={onAcknowledgeDisclosure}
+                    onCancelDisclosure={onCancelDisclosure}
+                    onModeChange={onAssistanceModeChange}
+                    onStyleChange={onAssistanceStyleChange}
+                    onLanguageChange={onAssistanceLanguageChange}
+                  />
+                </TabsContent>
+              </Tabs>
             </>
           )
         : null}

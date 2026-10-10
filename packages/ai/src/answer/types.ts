@@ -25,6 +25,8 @@ export interface AnswerGenerationRequest {
   readonly languageHint?: string;
   readonly segments: readonly AssistanceTranscriptSegment[];
   readonly abortSignal?: AbortSignal;
+  /** Optional incremental answer-text callback (provider-neutral streaming). */
+  readonly onDelta?: (delta: string) => void;
 }
 
 export interface AnswerGenerationResult {

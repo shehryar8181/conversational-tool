@@ -3,6 +3,7 @@ import { session, type WebContents } from 'electron';
 import { mainLogger } from '../lib/logger.js';
 
 let microphoneCaptureAllowed = false;
+let loopbackCaptureAllowed = false;
 let trustedWebContentsId: number | null = null;
 
 /**
@@ -15,6 +16,15 @@ export function setMicrophoneCaptureAllowed(allowed: boolean): void {
 
 export function isMicrophoneCaptureAllowed(): boolean {
   return microphoneCaptureAllowed;
+}
+
+/** Gate system-audio / display-media loopback behind explicit Start Listening. */
+export function setLoopbackCaptureAllowed(allowed: boolean): void {
+  loopbackCaptureAllowed = allowed;
+}
+
+export function isLoopbackCaptureAllowed(): boolean {
+  return loopbackCaptureAllowed;
 }
 
 export function setTrustedTranscriptionWebContents(webContents: WebContents | null): void {
@@ -48,12 +58,43 @@ function isMediaPermission(permission: string): boolean {
   return permission === 'media' || permission === 'microphone';
 }
 
+function isDisplayCapturePermission(permission: string): boolean {
+  return permission === 'display-capture' || permission === 'media';
+}
+
 /**
  * Default-deny Electron permission policy with a narrow microphone allowlist for M14.
- * Camera, display-capture, and unrelated permissions stay denied.
+ * Camera stays denied. Display-capture is allowed only when loopback capture is enabled.
  */
 export function applyDefaultDenyPermissionPolicy(): void {
   const defaultSession = session.defaultSession;
+
+  defaultSession.setDisplayMediaRequestHandler((_request, callback) => {
+    void (async () => {
+      // Enabled only via explicit Start Listening IPC from the trusted shell.
+      if (!loopbackCaptureAllowed) {
+        mainLogger.info('Denied display-media request (loopback not enabled)');
+        callback({});
+        return;
+      }
+      try {
+        const { desktopCapturer } = await import('electron');
+        const sources = await desktopCapturer.getSources({
+          types: ['screen'],
+          fetchWindowIcons: false,
+        });
+        const source = sources[0];
+        if (!source) {
+          callback({});
+          return;
+        }
+        mainLogger.info('Allowed system-audio loopback display-media request');
+        callback({ video: source, audio: 'loopback' });
+      } catch {
+        callback({});
+      }
+    })();
+  });
 
   defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
     if (
@@ -65,12 +106,31 @@ export function applyDefaultDenyPermissionPolicy(): void {
         details && typeof details === 'object' && 'mediaTypes' in details
           ? (details as { mediaTypes?: string[] }).mediaTypes
           : undefined;
-      if (Array.isArray(mediaTypes) && mediaTypes.some((type) => type !== 'audio')) {
-        mainLogger.info('Denied non-audio media permission request', { permission });
+      if (
+        Array.isArray(mediaTypes) &&
+        mediaTypes.some((type) => type !== 'audio' && type !== 'video')
+      ) {
+        mainLogger.info('Denied unsupported media permission request', { permission });
         callback(false);
         return;
       }
-      mainLogger.info('Allowed microphone permission request');
+      // Video is only accepted when paired with an enabled loopback session; tracks are
+      // discarded in the renderer immediately after the audio stream is obtained.
+      if (Array.isArray(mediaTypes) && mediaTypes.includes('video') && !loopbackCaptureAllowed) {
+        callback(false);
+        return;
+      }
+      mainLogger.info('Allowed media permission request');
+      callback(true);
+      return;
+    }
+
+    if (
+      isDisplayCapturePermission(permission) &&
+      loopbackCaptureAllowed &&
+      isTrustedRequester(webContents)
+    ) {
+      mainLogger.info('Allowed display-capture permission request');
       callback(true);
       return;
     }
@@ -84,6 +144,14 @@ export function applyDefaultDenyPermissionPolicy(): void {
       webContents &&
       isMediaPermission(permission) &&
       microphoneCaptureAllowed &&
+      isTrustedRequester(webContents)
+    ) {
+      return true;
+    }
+    if (
+      webContents &&
+      isDisplayCapturePermission(permission) &&
+      loopbackCaptureAllowed &&
       isTrustedRequester(webContents)
     ) {
       return true;

@@ -40,19 +40,24 @@ class AnswerEngineImpl implements AnswerEngine {
     }
 
     try {
-      const response = await this.config.textProvider.generate({
+      const generationRequest = {
         instructions: buildAnswerInstructions(),
         input: buildAnswerInput(request),
         maxOutputTokens: this.config.maxOutputTokens,
         operationId: `${request.requestId}:answer`,
         abortSignal: request.abortSignal,
         outputFormat: {
-          type: 'json_schema',
+          type: 'json_schema' as const,
           name: 'answer_result',
           strict: true,
           schema: ANSWER_JSON_SCHEMA as unknown as Record<string, unknown>,
         },
-      });
+      };
+      const response = this.config.textProvider.generateStream
+        ? await this.config.textProvider.generateStream(generationRequest, {
+            onDelta: request.onDelta,
+          })
+        : await this.config.textProvider.generate(generationRequest);
 
       const rawText = response.text.trim();
       if (!rawText) {

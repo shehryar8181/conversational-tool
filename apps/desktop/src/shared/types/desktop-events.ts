@@ -29,6 +29,7 @@ export type DesktopAssistanceProtocolMessage = Extract<
   ServerToClientMessage,
   | { type: 'assistance.status' }
   | { type: 'assistance.suggestion' }
+  | { type: 'assistance.suggestion_delta' }
   | { type: 'assistance.skipped' }
   | { type: 'assistance.error' }
 >;

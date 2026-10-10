@@ -388,4 +388,84 @@ describe('Realtime assistance (M15)', () => {
     expect(assistanceService.lastRequest).toBeNull();
     socket.close();
   }, 60_000);
+
+  it('generates a second automatic answer for a later distinct question in the same stream', async () => {
+    transcriptionProvider.respondEveryChunk = true;
+    transcriptionProvider.finalText = 'What is JavaScript?';
+    const socket = await openAuthedSocket();
+    const streamId = randomUUID();
+
+    socket.send(
+      serializeRealtimeMessage(
+        createTranscriptionStartMessage({
+          streamId,
+          audioFormat: {
+            encoding: TRANSCRIPTION_AUDIO_ENCODING,
+            sampleRateHz: TRANSCRIPTION_SAMPLE_RATE_HZ,
+            channelCount: TRANSCRIPTION_CHANNEL_COUNT,
+          },
+        }),
+      ),
+    );
+    await waitForType(socket, 'transcription.ready');
+
+    socket.send(
+      serializeRealtimeMessage(
+        createAssistanceConfigureMessage({
+          streamId,
+          automaticEnabled: true,
+          conversationMode: 'general',
+          responseStyle: 'concise',
+          outputLanguage: 'en',
+          disclosureAcknowledged: true,
+        }),
+      ),
+    );
+    await waitForType(socket, 'assistance.status');
+
+    socket.send(
+      serializeRealtimeMessage(
+        createAudioChunkMessage({
+          streamId,
+          sequence: 0,
+          encoding: TRANSCRIPTION_AUDIO_ENCODING,
+          sampleRateHz: TRANSCRIPTION_SAMPLE_RATE_HZ,
+          channelCount: TRANSCRIPTION_CHANNEL_COUNT,
+          audioBase64: Buffer.alloc(200).toString('base64'),
+        }),
+      ),
+    );
+    await waitForType(socket, 'transcript.final');
+    const first = await waitForType(socket, 'assistance.suggestion', 15_000);
+    expect(first.ok).toBe(true);
+    if (!first.ok || first.message.type !== 'assistance.suggestion') {
+      throw new Error('expected first assistance.suggestion');
+    }
+    const firstRequestId = first.message.payload.requestId;
+
+    transcriptionProvider.finalText = 'What is TypeScript?';
+    socket.send(
+      serializeRealtimeMessage(
+        createAudioChunkMessage({
+          streamId,
+          sequence: 1,
+          encoding: TRANSCRIPTION_AUDIO_ENCODING,
+          sampleRateHz: TRANSCRIPTION_SAMPLE_RATE_HZ,
+          channelCount: TRANSCRIPTION_CHANNEL_COUNT,
+          audioBase64: Buffer.alloc(200).toString('base64'),
+        }),
+      ),
+    );
+    await waitForType(socket, 'transcript.final');
+    const second = await waitForType(socket, 'assistance.suggestion', 15_000);
+    expect(second.ok).toBe(true);
+    if (second.ok && second.message.type === 'assistance.suggestion') {
+      expect(second.message.payload.automatic).toBe(true);
+      expect(second.message.payload.requestId).not.toBe(firstRequestId);
+      expect(second.message.payload.suggestedReply.length).toBeGreaterThan(0);
+    }
+
+    transcriptionProvider.respondEveryChunk = false;
+    socket.close();
+  }, 60_000);
 });

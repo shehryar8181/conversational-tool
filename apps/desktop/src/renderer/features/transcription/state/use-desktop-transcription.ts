@@ -6,6 +6,7 @@ import {
   type RealtimeClientSnapshot,
 } from '@project/realtime/browser';
 
+import type { DesktopAudioSourceSnapshot } from '../../../../shared/types/audio-source-types.js';
 import type { DesktopAPI } from '../../../../shared/types/desktop-api.js';
 import {
   INITIAL_TRANSCRIPTION_SNAPSHOT,
@@ -20,10 +21,21 @@ export interface UseDesktopTranscriptionOptions {
   readonly api: DesktopAPI | null;
   readonly authenticated: boolean;
   readonly realtimeSnapshot: RealtimeClientSnapshot;
+  readonly audioSource: DesktopAudioSourceSnapshot;
 }
 
 /** Keep accepting transcript events briefly after stop so finals are not dropped. */
 const STOPPING_ACCEPT_MS = 3_500;
+
+/** Collapse provider revisions that restate/extend the previous finalized turn. */
+export function shouldMergeTranscriptSegments(previous: string, next: string): boolean {
+  const a = previous.trim().toLowerCase().replace(/\s+/g, ' ');
+  const b = next.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!a || !b || a === b) {
+    return Boolean(a && b);
+  }
+  return a.startsWith(b) || b.startsWith(a);
+}
 
 function debugTranscription(event: string, details: Record<string, number | string | null>): void {
   if (!import.meta.env.DEV) {
@@ -34,10 +46,29 @@ function debugTranscription(event: string, details: Record<string, number | stri
   console.info(`[desktop-transcription] ${event}`, details);
 }
 
+function latencyNowMs(): number {
+  return typeof performance !== 'undefined' && typeof performance.now === 'function'
+    ? performance.now()
+    : Date.now();
+}
+
+async function acquireSystemAudioStream(): Promise<MediaStream> {
+  const stream = await navigator.mediaDevices.getDisplayMedia({
+    video: true,
+    audio: true,
+  });
+  for (const track of stream.getVideoTracks()) {
+    track.stop();
+    stream.removeTrack(track);
+  }
+  return stream;
+}
+
 export function useDesktopTranscription({
   api,
   authenticated,
   realtimeSnapshot,
+  audioSource,
 }: UseDesktopTranscriptionOptions) {
   const [snapshot, setSnapshot] = useState<DesktopTranscriptionSnapshot>(
     INITIAL_TRANSCRIPTION_SNAPSHOT,
@@ -54,6 +85,10 @@ export function useDesktopTranscription({
   const chunksRejectedRef = useRef(0);
   const pendingSendsRef = useRef<Promise<unknown>[]>([]);
   const stopInFlightRef = useRef(false);
+  const listenStartedAtRef = useRef<number | null>(null);
+  const firstChunkAtRef = useRef<number | null>(null);
+  const firstPartialAtRef = useRef<number | null>(null);
+  const firstFinalAtRef = useRef<number | null>(null);
 
   const publish = useCallback((patch: Partial<DesktopTranscriptionSnapshot>) => {
     setSnapshot((prev) => ({
@@ -116,6 +151,7 @@ export function useDesktopTranscription({
         captureRef.current?.dispose();
         captureRef.current = null;
         await api.transcription.setMicrophoneAllowed(false);
+        await api.audioSources.setLoopbackCaptureAllowed(false);
 
         if (options?.notifyServer !== false && streamId) {
           await api.transcription.stop({
@@ -167,6 +203,14 @@ export function useDesktopTranscription({
         chunksSentRef.current = 0;
         bytesSentRef.current = 0;
         chunksRejectedRef.current = 0;
+        listenStartedAtRef.current = latencyNowMs();
+        firstChunkAtRef.current = null;
+        firstPartialAtRef.current = null;
+        firstFinalAtRef.current = null;
+        debugTranscription('latency', {
+          stage: 'stream_ready',
+          correlation: message.payload.streamId,
+        });
         publish({
           streamPhase: 'ready',
           streamId: message.payload.streamId,
@@ -174,17 +218,42 @@ export function useDesktopTranscription({
           errorMessage: null,
         });
         void (async () => {
+          const useLoopback = audioSource.kind === 'system';
+          if (useLoopback) {
+            await api.audioSources.setLoopbackCaptureAllowed(true);
+          }
           await api.transcription.setMicrophoneAllowed(true);
           if (generation !== generationRef.current) {
             return;
           }
-          const capture = new MicrophoneCapture();
+          if (audioSource.kind === 'application') {
+            publish({
+              streamPhase: 'error',
+              capturePhase: 'device-unavailable',
+              recording: false,
+              errorCode: 'MICROPHONE_UNAVAILABLE',
+              errorMessage:
+                'Specific-application audio is not available in this build. Choose microphone or system audio in Settings.',
+            });
+            void stopCaptureAndStream({ notifyServer: true });
+            return;
+          }
+          const capture = new MicrophoneCapture({
+            deviceId: audioSource.microphoneDeviceId,
+            acquireStream: useLoopback ? acquireSystemAudioStream : undefined,
+          });
           captureRef.current = capture;
           capture.subscribe((event) => {
             if (generation !== generationRef.current) {
               return;
             }
             if (event.type === 'phase') {
+              if (event.phase === 'recording' && listenStartedAtRef.current !== null) {
+                debugTranscription('latency', {
+                  stage: 'capture_active',
+                  msSinceReady: Math.round(latencyNowMs() - listenStartedAtRef.current),
+                });
+              }
               publish({
                 capturePhase: event.phase,
                 recording: event.phase === 'recording',
@@ -219,6 +288,13 @@ export function useDesktopTranscription({
               return;
             }
             if (event.type === 'chunk' && streamIdRef.current) {
+              if (firstChunkAtRef.current === null && listenStartedAtRef.current !== null) {
+                firstChunkAtRef.current = latencyNowMs();
+                debugTranscription('latency', {
+                  stage: 'first_audio_chunk',
+                  msSinceReady: Math.round(firstChunkAtRef.current - listenStartedAtRef.current),
+                });
+              }
               const audioBytes = new Uint8Array(event.pcm16le);
               const sendPromise = api.transcription
                 .sendAudioChunk({
@@ -230,6 +306,12 @@ export function useDesktopTranscription({
                   if (result.ok) {
                     chunksSentRef.current += 1;
                     bytesSentRef.current += audioBytes.byteLength;
+                    if (chunksSentRef.current === 1 && listenStartedAtRef.current !== null) {
+                      debugTranscription('latency', {
+                        stage: 'first_chunk_acked',
+                        msSinceReady: Math.round(latencyNowMs() - listenStartedAtRef.current),
+                      });
+                    }
                   } else {
                     chunksRejectedRef.current += 1;
                     if (chunksRejectedRef.current <= 3) {
@@ -252,6 +334,13 @@ export function useDesktopTranscription({
       }
 
       if (message.type === 'transcript.partial') {
+        if (firstPartialAtRef.current === null && listenStartedAtRef.current !== null) {
+          firstPartialAtRef.current = latencyNowMs();
+          debugTranscription('latency', {
+            stage: 'first_partial',
+            msSinceReady: Math.round(firstPartialAtRef.current - listenStartedAtRef.current),
+          });
+        }
         partialRef.current = {
           segmentId: message.payload.segmentId,
           text: message.payload.text,
@@ -262,6 +351,13 @@ export function useDesktopTranscription({
       }
 
       if (message.type === 'transcript.final') {
+        if (firstFinalAtRef.current === null && listenStartedAtRef.current !== null) {
+          firstFinalAtRef.current = latencyNowMs();
+          debugTranscription('latency', {
+            stage: 'first_final',
+            msSinceReady: Math.round(firstFinalAtRef.current - listenStartedAtRef.current),
+          });
+        }
         const next: TranscriptSegmentView = {
           segmentId: message.payload.segmentId,
           text: message.payload.text,
@@ -270,8 +366,24 @@ export function useDesktopTranscription({
           language: message.payload.language,
         };
         const without = segmentsRef.current.filter((seg) => seg.segmentId !== next.segmentId);
-        segmentsRef.current = [...without, next].slice(-TRANSCRIPTION_MAX_VISIBLE_SEGMENTS);
-        if (partialRef.current?.segmentId === next.segmentId) {
+        const last = without[without.length - 1];
+        // Provider mid-phrase commits can emit a new segmentId whose text extends
+        // (or is extended by) the previous final. Collapse those revisions so the
+        // UI does not show duplicated fragments.
+        if (last && shouldMergeTranscriptSegments(last.text, next.text)) {
+          without[without.length - 1] = {
+            ...next,
+            segmentId: last.segmentId,
+            language: next.language ?? last.language,
+          };
+          segmentsRef.current = without.slice(-TRANSCRIPTION_MAX_VISIBLE_SEGMENTS);
+        } else {
+          segmentsRef.current = [...without, next].slice(-TRANSCRIPTION_MAX_VISIBLE_SEGMENTS);
+        }
+        if (
+          partialRef.current?.segmentId === next.segmentId ||
+          (last && partialRef.current?.segmentId === last.segmentId)
+        ) {
           partialRef.current = null;
         }
         publish({
@@ -317,7 +429,15 @@ export function useDesktopTranscription({
       }
     });
     return unsubscribe;
-  }, [api, beginAcceptingStoppedStream, isAcceptingStream, publish, stopCaptureAndStream]);
+  }, [
+    api,
+    audioSource.kind,
+    audioSource.microphoneDeviceId,
+    beginAcceptingStoppedStream,
+    isAcceptingStream,
+    publish,
+    stopCaptureAndStream,
+  ]);
 
   useEffect(() => {
     if (!authenticated) {

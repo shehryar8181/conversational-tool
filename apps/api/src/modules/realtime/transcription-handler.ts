@@ -218,6 +218,16 @@ export async function handleTranscriptionStart(
           return;
         }
         if (event.kind === 'partial') {
+          const diagnostics = current.providerSession?.getDiagnostics?.();
+          if (diagnostics?.partialEventCount === 1) {
+            logger.info('transcription-latency-stage', {
+              connectionId: connection.connectionId,
+              streamId: entry.streamId,
+              stage: 'first_partial',
+              msToFirstAppend: diagnostics.msToFirstAppend ?? null,
+              msToFirstPartial: diagnostics.msToFirstPartial ?? null,
+            });
+          }
           sendJson(
             socket,
             createTranscriptPartialMessage({
@@ -231,6 +241,17 @@ export async function handleTranscriptionStart(
           return;
         }
         if (event.kind === 'final') {
+          const diagnostics = current.providerSession?.getDiagnostics?.();
+          if (diagnostics?.finalEventCount === 1) {
+            logger.info('transcription-latency-stage', {
+              connectionId: connection.connectionId,
+              streamId: entry.streamId,
+              stage: 'first_final',
+              msToFirstAppend: diagnostics.msToFirstAppend ?? null,
+              msToFirstPartial: diagnostics.msToFirstPartial ?? null,
+              msToFirstFinal: diagnostics.msToFirstFinal ?? null,
+            });
+          }
           sendJson(
             socket,
             createTranscriptFinalMessage({

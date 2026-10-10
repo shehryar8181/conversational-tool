@@ -16,6 +16,8 @@ export interface DesktopAssistanceSuggestion {
   readonly sourceSegmentIds: readonly string[];
   readonly questionId?: string;
   readonly sourceQuestionText?: string;
+  /** True while streaming deltas; cleared when the final suggestion arrives. */
+  readonly streaming?: boolean;
 }
 
 export interface DesktopAssistanceSnapshot {

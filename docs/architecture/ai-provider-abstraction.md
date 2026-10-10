@@ -36,6 +36,7 @@ Realtime transcription uses a separate provider id (`openai-realtime`) and is **
 ### `TextModelProvider`
 
 - `generate(request: TextGenerationRequest): Promise<TextGenerationResponse>`
+- Optional `generateStream(request, handlers?)` for incremental text: adapters emit provider-neutral `onDelta` string chunks; structured `json_schema` answers may surface progressive `answerText` extraction. Non-streaming `generate` remains required for all providers.
 - Request keeps **instructions** and **input** separate, supports optional structured `json_schema` output, `maxOutputTokens`, timeout, abort signal, and a safe `operationId`.
 - Response returns validated text (or JSON text for structured calls), provider id, resolved model, completion status, and optional usage / provider request id.
 - SDK response objects and provider exception types do not leave the adapter.

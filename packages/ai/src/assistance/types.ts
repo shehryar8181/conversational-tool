@@ -22,6 +22,8 @@ export interface AssistanceGenerationRequest {
   readonly abortSignal?: AbortSignal;
   /** Optional lifecycle hook for evaluating → generating transitions (M17). */
   readonly onPhase?: (phase: 'evaluating' | 'generating') => void;
+  /** Optional incremental answer text while the answer engine streams. */
+  readonly onAnswerDelta?: (delta: string) => void;
 }
 
 export interface AssistanceGenerationResult {
