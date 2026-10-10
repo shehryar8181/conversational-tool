@@ -40,6 +40,8 @@ export class FakeConversationAssistanceService implements ConversationAssistance
       text.includes('?') ||
       /^(what|why|how|when|where|who|can|could|would|do|does|is|are)\b/.test(text.trim());
 
+    request.onPhase?.('evaluating');
+
     if (this.autoSkip || (request.automatic && !looksLikeQuestion)) {
       return {
         shouldSuggest: false,
@@ -48,6 +50,8 @@ export class FakeConversationAssistanceService implements ConversationAssistance
         requiresPersonalization: false,
       };
     }
+
+    request.onPhase?.('generating');
 
     const needsPersonal = /experience|yourself|your background|tell me about you/.test(text);
     const questionId = '00000000-0000-4000-8000-0000000000f1';

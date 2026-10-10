@@ -6,10 +6,7 @@ import type {
   DesktopSignInRequest,
   DesktopAuthSnapshot,
 } from './auth-types.js';
-import type {
-  AssistanceConfigureRequest,
-  AssistanceRequestRequest,
-} from './assistance-types.js';
+import type { AssistanceConfigureRequest, AssistanceRequestRequest } from './assistance-types.js';
 import type {
   DesktopAssistanceProtocolMessage,
   DesktopTranscriptionProtocolMessage,

@@ -13,6 +13,8 @@ export class FakeLiveTranscriptionProvider implements LiveTranscriptionProvider 
   readonly sessions: LiveTranscriptionSession[] = [];
   failOnCreate: Error | null = null;
   autoRespond = true;
+  /** Finalized transcript text emitted after the first audio chunk. */
+  finalText = 'hello world';
   /** When set, emit this error from close()/commit() while finalizing. */
   errorOnCommit: { code: string; message?: string; recoverable?: boolean } | null = null;
   closeDelayMs = 0;
@@ -38,11 +40,12 @@ export class FakeLiveTranscriptionProvider implements LiveTranscriptionProvider 
       }
       emitted = true;
       partialEventCount += 1;
+      const finalText = this.finalText;
       options.onEvent({
         kind: 'partial',
         segmentId: 'seg-1',
         revision: 1,
-        text: 'hello',
+        text: finalText.slice(0, Math.max(1, Math.floor(finalText.length / 2))),
         language: options.languageHint,
       });
       // Defer final across a macrotask gap so websocket clients can attach
@@ -56,7 +59,7 @@ export class FakeLiveTranscriptionProvider implements LiveTranscriptionProvider 
           kind: 'final',
           segmentId: 'seg-1',
           revision: 2,
-          text: 'hello world',
+          text: finalText,
           language: options.languageHint ?? 'en',
         });
       }, 15);

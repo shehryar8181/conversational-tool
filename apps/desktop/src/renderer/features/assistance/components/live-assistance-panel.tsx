@@ -122,7 +122,8 @@ export function LiveAssistancePanel({
             <div>
               <Label htmlFor="assistance-auto">Automatic suggestions</Label>
               <p className="text-xs text-muted-foreground">
-                Off by default. Uses finalized turns only.
+                Off by default. Uses finalized turns only. Start listening so the setting can sync
+                to the server.
               </p>
             </div>
             <Switch

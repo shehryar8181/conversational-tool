@@ -3,10 +3,28 @@ import { describe, expect, it } from 'vitest';
 import { FakeTextModelProvider } from '../provider/fake-text-provider.js';
 import { createQuestionDetectionService } from './detection-service.js';
 import { FakeQuestionDetectionService } from './fake-detection.js';
+import { buildDetectionInput, buildDetectionInstructions } from './prompt.js';
 import {
   QUESTION_DETECTION_JSON_SCHEMA,
   questionDetectionModelResultSchema,
 } from './result-schema.js';
+
+describe('detection prompt', () => {
+  it('frames automatic evaluation to accept clear questions and skip statements', () => {
+    const automatic = buildDetectionInput({
+      requestId: '00000000-0000-4000-8000-0000000000aa',
+      automatic: true,
+      conversationMode: 'general',
+      responseStyle: 'concise',
+      outputLanguage: 'en',
+      segments: [{ segmentId: 'seg-1', text: 'What is JavaScript?', finalizedAtMs: 1 }],
+    });
+    expect(automatic).toContain('automatic_evaluation');
+    expect(automatic).toContain('clear question or request');
+    expect(automatic).toContain('ordinary statement');
+    expect(buildDetectionInstructions()).toMatch(/clear interrogatives/i);
+  });
+});
 
 describe('question detection schema', () => {
   it('rejects fabricated question text when skipped', () => {

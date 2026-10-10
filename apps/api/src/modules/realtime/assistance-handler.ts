@@ -124,40 +124,101 @@ export function onAssistanceTranscriptFinal(
   });
 
   if (!ctx.settings.automaticEnabled || !ctx.settings.disclosureAcknowledged) {
+    logger.info('assistance-auto-inactive', {
+      connectionId: connection.connectionId,
+      streamId: input.streamId,
+      automaticEnabled: ctx.settings.automaticEnabled,
+      disclosureAcknowledged: ctx.settings.disclosureAcknowledged,
+    });
     return;
   }
   if (ctx.evaluatedSegmentIds.has(input.segmentId)) {
     return;
   }
 
-  ctx.pendingAutoSegmentId = input.segmentId;
+  scheduleAutomaticAssistance({
+    socket,
+    connection,
+    streamId: input.streamId,
+    segmentId: input.segmentId,
+    delayMs: config.autoDebounceMs,
+    deps,
+  });
+}
+
+function scheduleAutomaticAssistance(options: {
+  socket: WebSocket;
+  connection: RegisteredRealtimeConnection;
+  streamId: string;
+  segmentId: string;
+  delayMs: number;
+  deps: AssistanceHandlerDeps;
+}): void {
+  const { socket, connection, streamId, segmentId, delayMs, deps } = options;
+  const { assistance, config, logger } = deps;
+  const ctx = assistance.get(streamId);
+  if (!ctx) {
+    return;
+  }
+
+  ctx.pendingAutoSegmentId = segmentId;
   if (ctx.debounceTimer) {
     clearTimeout(ctx.debounceTimer);
   }
-  ctx.debounceTimer = setTimeout(() => {
-    ctx.debounceTimer = null;
-    const segmentId = ctx.pendingAutoSegmentId;
-    ctx.pendingAutoSegmentId = null;
-    if (!segmentId || ctx.evaluatedSegmentIds.has(segmentId)) {
-      return;
-    }
-    if (Date.now() - ctx.lastAutoCompletedAtMs < config.autoCooldownMs) {
-      logger.info('assistance-auto-cooldown', {
-        connectionId: connection.connectionId,
-        streamId: input.streamId,
+  ctx.debounceTimer = setTimeout(
+    () => {
+      ctx.debounceTimer = null;
+      const active = assistance.get(streamId);
+      if (!active) {
+        return;
+      }
+      const pendingSegmentId = active.pendingAutoSegmentId;
+      active.pendingAutoSegmentId = null;
+      if (!pendingSegmentId || active.evaluatedSegmentIds.has(pendingSegmentId)) {
+        return;
+      }
+      if (!active.settings.automaticEnabled || !active.settings.disclosureAcknowledged) {
+        logger.info('assistance-auto-inactive', {
+          connectionId: connection.connectionId,
+          streamId,
+          automaticEnabled: active.settings.automaticEnabled,
+          disclosureAcknowledged: active.settings.disclosureAcknowledged,
+        });
+        return;
+      }
+
+      const remainingCooldownMs =
+        config.autoCooldownMs - (Date.now() - active.lastAutoCompletedAtMs);
+      if (remainingCooldownMs > 0) {
+        logger.info('assistance-auto-cooldown', {
+          connectionId: connection.connectionId,
+          streamId,
+          retryInMs: remainingCooldownMs,
+        });
+        // Do not drop the eligible segment — retry after the remaining cooldown.
+        scheduleAutomaticAssistance({
+          socket,
+          connection,
+          streamId,
+          segmentId: pendingSegmentId,
+          delayMs: remainingCooldownMs,
+          deps,
+        });
+        return;
+      }
+
+      void runAssistanceGeneration({
+        socket,
+        connection,
+        streamId,
+        requestId: randomUUID(),
+        automatic: true,
+        focusSegmentId: pendingSegmentId,
+        deps,
       });
-      return;
-    }
-    void runAssistanceGeneration({
-      socket,
-      connection,
-      streamId: input.streamId,
-      requestId: randomUUID(),
-      automatic: true,
-      focusSegmentId: segmentId,
-      deps,
-    });
-  }, config.autoDebounceMs);
+    },
+    Math.max(0, delayMs),
+  );
 }
 
 export function cleanupConnectionAssistance(

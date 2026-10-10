@@ -308,4 +308,84 @@ describe('Realtime assistance (M15)', () => {
     await waitForType(socket, 'assistance.status');
     socket.close();
   }, 60_000);
+
+  it('automatically generates an answer for an eligible finalized question when enabled', async () => {
+    transcriptionProvider.finalText = 'What is JavaScript?';
+    const socket = await openAuthedSocket();
+    const streamId = randomUUID();
+
+    socket.send(
+      serializeRealtimeMessage(
+        createTranscriptionStartMessage({
+          streamId,
+          audioFormat: {
+            encoding: TRANSCRIPTION_AUDIO_ENCODING,
+            sampleRateHz: TRANSCRIPTION_SAMPLE_RATE_HZ,
+            channelCount: TRANSCRIPTION_CHANNEL_COUNT,
+          },
+        }),
+      ),
+    );
+    await waitForType(socket, 'transcription.ready');
+
+    // Configure automatic assistance before the finalized transcript arrives.
+    socket.send(
+      serializeRealtimeMessage(
+        createAssistanceConfigureMessage({
+          streamId,
+          automaticEnabled: true,
+          conversationMode: 'general',
+          responseStyle: 'concise',
+          outputLanguage: 'en',
+          disclosureAcknowledged: true,
+        }),
+      ),
+    );
+    await waitForType(socket, 'assistance.status');
+
+    socket.send(
+      serializeRealtimeMessage(
+        createAudioChunkMessage({
+          streamId,
+          sequence: 0,
+          encoding: TRANSCRIPTION_AUDIO_ENCODING,
+          sampleRateHz: TRANSCRIPTION_SAMPLE_RATE_HZ,
+          channelCount: TRANSCRIPTION_CHANNEL_COUNT,
+          audioBase64: Buffer.alloc(200).toString('base64'),
+        }),
+      ),
+    );
+    await waitForType(socket, 'transcript.final');
+
+    const suggestion = await waitForType(socket, 'assistance.suggestion', 15_000);
+    expect(suggestion.ok).toBe(true);
+    if (suggestion.ok && suggestion.message.type === 'assistance.suggestion') {
+      expect(suggestion.message.payload.automatic).toBe(true);
+      expect(suggestion.message.payload.suggestedReply.length).toBeGreaterThan(0);
+      expect(suggestion.message.payload.triggerType).toBe('question');
+    }
+
+    expect(assistanceService.lastRequest?.automatic).toBe(true);
+    socket.close();
+  }, 60_000);
+
+  it('does not auto-generate when automatic suggestions remain disabled', async () => {
+    transcriptionProvider.finalText = 'What is TypeScript?';
+    const socket = await openAuthedSocket();
+    await startWithFinal(socket);
+    const seen: string[] = [];
+    socket.on('message', (data) => {
+      const text = typeof data === 'string' ? data : data.toString('utf8');
+      const parsed = parseServerToClientMessage(text);
+      if (parsed.ok) {
+        seen.push(parsed.message.type);
+      }
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    expect(seen.includes('assistance.suggestion')).toBe(false);
+    expect(seen.includes('assistance.skipped')).toBe(false);
+    expect(assistanceService.lastRequest).toBeNull();
+    socket.close();
+  }, 60_000);
 });

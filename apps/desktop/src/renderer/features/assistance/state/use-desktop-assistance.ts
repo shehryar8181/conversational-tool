@@ -64,10 +64,10 @@ export function useDesktopAssistance({
         return;
       }
       if (message.type === 'assistance.suggestion') {
-        if (
-          snapshotRef.current.pendingRequestId &&
-          message.payload.requestId !== snapshotRef.current.pendingRequestId
-        ) {
+        const pending = snapshotRef.current.pendingRequestId;
+        // Reject only when a different in-flight request is tracked. Automatic
+        // results set pending via assistance.status (evaluating/generating).
+        if (pending && message.payload.requestId !== pending) {
           return;
         }
         publish({
@@ -149,6 +149,24 @@ export function useDesktopAssistance({
     },
     [api, realtimeSnapshot.phase, transcriptionSnapshot.streamId],
   );
+
+  /**
+   * Server assistance context is per-stream and resets on stop/start.
+   * Re-apply the client's desired settings whenever a stream becomes active so
+   * automatic suggestions actually enable on the server (not only in the UI).
+   */
+  useEffect(() => {
+    if (!api || !authenticated) {
+      return;
+    }
+    if (!transcriptionSnapshot.streamId) {
+      return;
+    }
+    if (realtimeSnapshot.phase !== 'connected') {
+      return;
+    }
+    void syncConfigure(snapshotRef.current);
+  }, [api, authenticated, realtimeSnapshot.phase, syncConfigure, transcriptionSnapshot.streamId]);
 
   const setConversationMode = useCallback(
     async (conversationMode: DesktopAssistanceSnapshot['conversationMode']) => {
