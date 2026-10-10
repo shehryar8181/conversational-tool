@@ -39,8 +39,8 @@ describe('useDesktopAssistance', () => {
     cleanup();
   });
 
-  it('defaults automatic suggestions off', () => {
-    const { api } = createApi();
+  it('defaults automatic suggestions off and stays idle without a stream', () => {
+    const { api, configure } = createApi();
     const { result } = renderHook(() =>
       useDesktopAssistance({
         api,
@@ -51,12 +51,15 @@ describe('useDesktopAssistance', () => {
     );
     expect(result.current.snapshot.automaticEnabled).toBe(false);
     expect(result.current.snapshot.disclosureAcknowledged).toBe(false);
+    expect(result.current.snapshot.phase).toBe('idle');
+    expect(result.current.snapshot.errorMessage).toBeNull();
+    expect(configure).not.toHaveBeenCalled();
   });
 
-  it('re-syncs assistance settings when a transcription stream becomes active', async () => {
+  it('does not configure assistance while the stream is only starting', async () => {
     const { api, configure } = createApi();
     const { result, rerender } = renderHook(
-      (props: { streamId: string | null }) =>
+      (props: { streamId: string | null; streamPhase: 'idle' | 'starting' | 'ready' }) =>
         useDesktopAssistance({
           api,
           authenticated: true,
@@ -64,19 +67,35 @@ describe('useDesktopAssistance', () => {
           transcriptionSnapshot: {
             ...INITIAL_TRANSCRIPTION_SNAPSHOT,
             streamId: props.streamId,
-            streamPhase: props.streamId ? 'ready' : 'idle',
+            streamPhase: props.streamPhase,
           },
         }),
-      { initialProps: { streamId: null as string | null } },
+      {
+        initialProps: {
+          streamId: null as string | null,
+          streamPhase: 'idle' as 'idle' | 'starting' | 'ready',
+        },
+      },
     );
 
     await act(async () => {
       await result.current.acknowledgeDisclosureAndEnable();
     });
-    expect(result.current.snapshot.automaticEnabled).toBe(true);
     expect(configure).not.toHaveBeenCalled();
 
-    rerender({ streamId: '22222222-2222-4222-8222-222222222222' });
+    rerender({
+      streamId: '22222222-2222-4222-8222-222222222222',
+      streamPhase: 'starting',
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(configure).not.toHaveBeenCalled();
+
+    rerender({
+      streamId: '22222222-2222-4222-8222-222222222222',
+      streamPhase: 'ready',
+    });
 
     await waitFor(() => {
       expect(configure).toHaveBeenCalled();
@@ -88,6 +107,54 @@ describe('useDesktopAssistance', () => {
         disclosureAcknowledged: true,
       }),
     );
+  });
+
+  it('ignores unsolicited ASSISTANCE_STREAM_NOT_FOUND errors', async () => {
+    const { api, listeners } = createApi();
+    const { result } = renderHook(() =>
+      useDesktopAssistance({
+        api,
+        authenticated: true,
+        realtimeSnapshot: connectedRealtime,
+        transcriptionSnapshot: INITIAL_TRANSCRIPTION_SNAPSHOT,
+      }),
+    );
+
+    act(() => {
+      for (const listener of listeners) {
+        listener({
+          type: 'assistance.error',
+          payload: {
+            code: 'ASSISTANCE_STREAM_NOT_FOUND',
+            message: 'No active transcription stream is available for assistance.',
+            streamId: null,
+            requestId: null,
+          },
+        });
+      }
+    });
+
+    expect(result.current.snapshot.phase).toBe('idle');
+    expect(result.current.snapshot.errorMessage).toBeNull();
+  });
+
+  it('shows an actionable message when Suggest is clicked without a ready stream', async () => {
+    const { api } = createApi();
+    const { result } = renderHook(() =>
+      useDesktopAssistance({
+        api,
+        authenticated: true,
+        realtimeSnapshot: connectedRealtime,
+        transcriptionSnapshot: INITIAL_TRANSCRIPTION_SNAPSHOT,
+      }),
+    );
+
+    await act(async () => {
+      await result.current.suggestResponse();
+    });
+
+    expect(result.current.snapshot.phase).toBe('error');
+    expect(result.current.snapshot.errorMessage).toMatch(/start listening/i);
   });
 
   it('renders automatic suggestions delivered from the server', async () => {

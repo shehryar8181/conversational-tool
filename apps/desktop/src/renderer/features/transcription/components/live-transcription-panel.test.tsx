@@ -36,6 +36,26 @@ describe('LiveTranscriptionPanel', () => {
     expect(screen.getByText(/microphone idle/i)).toBeInTheDocument();
   });
 
+  it('keeps Start listening enabled while stream is idle even if transport is connected', () => {
+    render(
+      <LiveTranscriptionPanel
+        realtimeSnapshot={realtimeConnected}
+        transcription={{
+          ...INITIAL_TRANSCRIPTION_SNAPSHOT,
+          streamPhase: 'idle',
+          streamId: null,
+        }}
+        statusLabel="Idle"
+        onStart={vi.fn()}
+        onStop={vi.fn()}
+        onClear={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: /start listening/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /start listening/i })).not.toBeDisabled();
+  });
+
   it('shows recording state and final transcript segments', async () => {
     const events = userEvent.setup();
     const onStop = vi.fn();

@@ -54,7 +54,7 @@ export function safeAssistanceErrorMessage(code: AssistanceErrorCode): string {
     case 'ASSISTANCE_INVALID_MODEL_OUTPUT':
       return 'The assistance model returned an unusable response.';
     case 'ASSISTANCE_STREAM_NOT_FOUND':
-      return 'No active transcription stream is available for assistance.';
+      return 'Start listening and let the app capture a question before requesting an answer.';
     case 'ASSISTANCE_STALE_REQUEST':
       return 'The assistance request is no longer valid.';
     case 'ASSISTANCE_CANCELLED':

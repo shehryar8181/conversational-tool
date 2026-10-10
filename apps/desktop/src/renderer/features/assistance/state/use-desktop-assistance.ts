@@ -27,6 +27,8 @@ export function useDesktopAssistance({
   const [showDisclosure, setShowDisclosure] = useState(false);
   const snapshotRef = useRef(snapshot);
   snapshotRef.current = snapshot;
+  const transcriptionRef = useRef(transcriptionSnapshot);
+  transcriptionRef.current = transcriptionSnapshot;
   const generationRef = useRef(0);
 
   const publish = useCallback((patch: Partial<DesktopAssistanceSnapshot>) => {
@@ -100,11 +102,23 @@ export function useDesktopAssistance({
         return;
       }
       if (message.type === 'assistance.error') {
+        // Missing stream is expected before listening / during startup races.
+        // Never treat it as a fatal shell error unless the user explicitly requested help.
+        if (
+          message.payload.code === 'ASSISTANCE_STREAM_NOT_FOUND' &&
+          !snapshotRef.current.pendingRequestId
+        ) {
+          return;
+        }
+        const errorMessage =
+          message.payload.code === 'ASSISTANCE_STREAM_NOT_FOUND'
+            ? 'Start listening and let the app capture a question before requesting an answer.'
+            : message.payload.message;
         publish({
           phase: 'error',
           pendingRequestId: null,
           errorCode: message.payload.code,
-          errorMessage: message.payload.message,
+          errorMessage,
         });
       }
     });
@@ -127,12 +141,27 @@ export function useDesktopAssistance({
           pendingRequestId: null,
         });
       }
+      // Idle without a stream is normal — clear stale stream-lifecycle assistance errors.
+      if (snapshotRef.current.errorCode === 'ASSISTANCE_STREAM_NOT_FOUND') {
+        publish({
+          phase: 'idle',
+          pendingRequestId: null,
+          errorCode: null,
+          errorMessage: null,
+        });
+      }
     }
   }, [publish, transcriptionSnapshot.streamId, transcriptionSnapshot.streamPhase]);
 
   const syncConfigure = useCallback(
     async (next: DesktopAssistanceSnapshot) => {
-      if (!api || !transcriptionSnapshot.streamId) {
+      // Preferences may change in the UI at any time; server sync requires a
+      // server-acknowledged stream (transcription.ready), not merely a local start ID.
+      if (
+        !api ||
+        !transcriptionSnapshot.streamId ||
+        transcriptionSnapshot.streamPhase !== 'ready'
+      ) {
         return { ok: false as const, message: 'Start listening before configuring assistance.' };
       }
       if (realtimeSnapshot.phase !== 'connected') {
@@ -147,13 +176,18 @@ export function useDesktopAssistance({
         disclosureAcknowledged: next.disclosureAcknowledged,
       });
     },
-    [api, realtimeSnapshot.phase, transcriptionSnapshot.streamId],
+    [
+      api,
+      realtimeSnapshot.phase,
+      transcriptionSnapshot.streamId,
+      transcriptionSnapshot.streamPhase,
+    ],
   );
 
   /**
    * Server assistance context is per-stream and resets on stop/start.
-   * Re-apply the client's desired settings whenever a stream becomes active so
-   * automatic suggestions actually enable on the server (not only in the UI).
+   * Re-apply the client's desired settings only after transcription.ready so
+   * configure cannot race ahead of server stream registration.
    */
   useEffect(() => {
     if (!api || !authenticated) {
@@ -162,11 +196,21 @@ export function useDesktopAssistance({
     if (!transcriptionSnapshot.streamId) {
       return;
     }
+    if (transcriptionSnapshot.streamPhase !== 'ready') {
+      return;
+    }
     if (realtimeSnapshot.phase !== 'connected') {
       return;
     }
     void syncConfigure(snapshotRef.current);
-  }, [api, authenticated, realtimeSnapshot.phase, syncConfigure, transcriptionSnapshot.streamId]);
+  }, [
+    api,
+    authenticated,
+    realtimeSnapshot.phase,
+    syncConfigure,
+    transcriptionSnapshot.streamId,
+    transcriptionSnapshot.streamPhase,
+  ]);
 
   const setConversationMode = useCallback(
     async (conversationMode: DesktopAssistanceSnapshot['conversationMode']) => {
@@ -225,11 +269,12 @@ export function useDesktopAssistance({
   }, [publish, syncConfigure]);
 
   const suggestResponse = useCallback(async () => {
-    if (!api || !transcriptionSnapshot.streamId) {
+    if (!api || !transcriptionSnapshot.streamId || transcriptionSnapshot.streamPhase !== 'ready') {
       publish({
         phase: 'error',
         errorCode: 'ASSISTANCE_STREAM_NOT_FOUND',
-        errorMessage: 'Start listening and capture a finalized transcript first.',
+        errorMessage:
+          'Start listening and let the app capture a question before requesting an answer.',
       });
       return;
     }
@@ -253,6 +298,20 @@ export function useDesktopAssistance({
       errorMessage: null,
     });
     await syncConfigure(snapshotRef.current);
+    // Stream may have stopped while settings synced.
+    if (
+      transcriptionRef.current.streamId !== transcriptionSnapshot.streamId ||
+      transcriptionRef.current.streamPhase !== 'ready'
+    ) {
+      publish({
+        phase: 'error',
+        pendingRequestId: null,
+        errorCode: 'ASSISTANCE_STREAM_NOT_FOUND',
+        errorMessage:
+          'Start listening and let the app capture a question before requesting an answer.',
+      });
+      return;
+    }
     const result = await api.assistance.request({
       streamId: transcriptionSnapshot.streamId,
       requestId,
@@ -271,6 +330,7 @@ export function useDesktopAssistance({
     syncConfigure,
     transcriptionSnapshot.segments.length,
     transcriptionSnapshot.streamId,
+    transcriptionSnapshot.streamPhase,
   ]);
 
   const copySuggestion = useCallback(async () => {
