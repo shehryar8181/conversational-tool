@@ -178,6 +178,13 @@ export {
 } from './answer/technical-interview-policy.js';
 
 export {
+  buildSystemDesignGuidance,
+  classifySystemDesignShape,
+  isSystemDesignQuestion,
+  type SystemDesignShape,
+} from './answer/system-design-policy.js';
+
+export {
   classifyAnswerDepth,
   resolveAnswerOutputTokens,
   buildAnswerDepthGuidance,

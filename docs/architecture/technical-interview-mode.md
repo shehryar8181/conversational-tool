@@ -4,7 +4,7 @@ Dedicated conversation mode for conceptual, factual, and experience-independent 
 
 ## Purpose
 
-When Settings → Conversation mode is **Technical interview** (`technical_interview`), eligible technical questions receive focused mechanism/trade-off guidance inside the existing M17 answer request. Behavioral STAR storytelling remains M20-only. Full system-design, coding-solution, and debugging workflows remain M22–M24.
+When Settings → Conversation mode is **Technical interview** (`technical_interview`), eligible technical questions receive focused mechanism/trade-off guidance inside the existing M17 answer request. Behavioral STAR storytelling remains M20-only. Full system-design is M22; coding-solution and debugging workflows remain M23–M24.
 
 ## Mode contract
 
@@ -63,5 +63,5 @@ Live OpenAI quality checks require API credits and are not part of default CI.
 
 - Lightweight deterministic recognition supplements M15; it does not replace detection eligibility.
 - Seniority calibration is a hint from user-supplied role text, not a claim about ability.
-- M22 system design, M23 coding, and M24 debugging workflows are out of scope.
+- M22 system design (separate mode), M23 coding, and M24 debugging workflows are out of scope for this mode’s policy.
 - Live provider answer quality may be unverified when OpenAI credits are exhausted.

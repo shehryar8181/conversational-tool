@@ -38,8 +38,8 @@ export class FakeQuestionDetectionService implements QuestionDetectionService {
     const looksLikeQuestion =
       text.includes('?') ||
       /^(what|why|how|when|where|who|can|could|would|do|does|is|are)\b/.test(text.trim()) ||
-      // Behavioral interview prompts (M20) often omit a trailing "?" but are still eligible.
-      /\b(tell me about a time|describe a time|give me an example|have you ever|walk me through a time)\b/.test(
+      // Behavioral (M20) and system-design (M22) prompts often omit a trailing "?" but are still eligible.
+      /\b(tell me about a time|describe a time|give me an example|have you ever|walk me through a time|design (a|an|the)|how would you (design|build|architect|scale)|system design)\b/.test(
         text,
       );
     const incomplete =

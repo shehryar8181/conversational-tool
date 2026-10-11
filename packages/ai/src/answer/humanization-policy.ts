@@ -140,6 +140,8 @@ export function buildModeHumanizationGuidance(
       return `Mode: behavioral_interview — natural first-person behavioral answers when the question asks for a past example; use flexible STAR structure without stiff headings; never invent personal experiences.${complexNote}`;
     case 'technical_interview':
       return `Mode: technical_interview — clear, accurate, speakable conceptual technical answers; lead with the direct answer, explain mechanisms and material trade-offs, and never invent personal experience or unsupported guarantees.${complexNote}`;
+    case 'system_design':
+      return `Mode: system_design — coherent spoken architecture reasoning with requirements, components, data flows, scale, reliability, and explicit trade-offs; use ASCII sketches when helpful; never invent capacity figures or personal production experience.${complexNote}`;
     case 'meeting':
       return `Mode: meeting — collaborative workplace replies that sound natural in discussion.${complexNote}`;
     case 'client_call':

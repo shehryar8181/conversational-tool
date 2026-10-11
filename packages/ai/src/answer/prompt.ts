@@ -10,6 +10,7 @@ import {
   buildStyleHumanizationGuidance,
 } from './humanization-policy.js';
 import { formatProfileContextForPrompt } from './profile-context.js';
+import { buildSystemDesignGuidance, isSystemDesignQuestion } from './system-design-policy.js';
 import {
   buildTechnicalInterviewGuidance,
   isTechnicalQuestion,
@@ -69,6 +70,14 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
   ) {
     depth = 'explanatory';
   }
+  // System-design prompts need the complex budget for architecture completeness.
+  if (
+    request.conversationMode === 'system_design' &&
+    isSystemDesignQuestion(request.questionText) &&
+    depth !== 'complex'
+  ) {
+    depth = 'complex';
+  }
 
   const behavioralGuidance =
     request.conversationMode === 'behavioral_interview'
@@ -81,6 +90,14 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
   const technicalGuidance =
     request.conversationMode === 'technical_interview'
       ? buildTechnicalInterviewGuidance({
+          questionText: request.questionText,
+          profileContext: request.profileContext,
+        })
+      : null;
+
+  const systemDesignGuidance =
+    request.conversationMode === 'system_design'
+      ? buildSystemDesignGuidance({
           questionText: request.questionText,
           profileContext: request.profileContext,
         })
@@ -125,6 +142,15 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
     lines.push(
       '',
       'Technical interview mode is active, but this question is not a conceptual technical prompt — answer normally without forcing a technical deep-dive, coding solution, or system-design exercise.',
+    );
+  }
+
+  if (systemDesignGuidance) {
+    lines.push('', systemDesignGuidance);
+  } else if (request.conversationMode === 'system_design') {
+    lines.push(
+      '',
+      'System design mode is active, but this question is not an architecture/design prompt — answer normally without forcing a full system-design template, capacity exercise, or diagram.',
     );
   }
 

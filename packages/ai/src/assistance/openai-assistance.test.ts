@@ -622,4 +622,61 @@ describe('OpenAiAssistanceService', () => {
     expect(answerEngine.lastRequest?.conversationMode).toBe('behavioral_interview');
     expect(answerEngine.lastRequest?.questionText).toContain('took ownership');
   });
+
+  it('passes system_design mode into M17 and isolates technical/behavioral policies', async () => {
+    const detection = new FakeQuestionDetectionService();
+    detection.forceCompleteness = 'complete';
+    const answerEngine = new FakeAnswerEngine();
+    const service = createConversationAssistanceService({
+      textProvider: new FakeTextModelProvider(),
+      maxOutputTokens: 900,
+      detectionService: detection,
+      answerEngine,
+    });
+
+    const designQuestion = 'Design a URL shortener.';
+    await service.generate({
+      requestId: '00000000-0000-4000-8000-000000000041',
+      automatic: true,
+      conversationMode: 'system_design',
+      responseStyle: 'balanced',
+      outputLanguage: 'same',
+      segments: [
+        {
+          segmentId: 's-design',
+          text: designQuestion,
+          language: 'en',
+          finalizedAtMs: 1,
+        },
+      ],
+      profileFacts: {
+        personalizationEnabled: false,
+        skills: ['Redis'],
+        projects: [],
+        achievements: [],
+      },
+    });
+
+    expect(detection.lastRequest?.conversationMode).toBe('system_design');
+    expect(answerEngine.lastRequest?.conversationMode).toBe('system_design');
+    expect(answerEngine.lastRequest?.questionText).toContain('URL shortener');
+    expect(answerEngine.lastRequest?.profileContext).toBeFalsy();
+
+    await service.generate({
+      requestId: '00000000-0000-4000-8000-000000000042',
+      automatic: false,
+      conversationMode: 'technical_interview',
+      responseStyle: 'balanced',
+      outputLanguage: 'same',
+      segments: [
+        {
+          segmentId: 's-tech-2',
+          text: 'Explain how garbage collection works.',
+          language: 'en',
+          finalizedAtMs: 2,
+        },
+      ],
+    });
+    expect(answerEngine.lastRequest?.conversationMode).toBe('technical_interview');
+  });
 });

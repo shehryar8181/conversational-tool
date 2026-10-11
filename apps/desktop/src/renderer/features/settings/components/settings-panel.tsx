@@ -29,6 +29,7 @@ const MODE_LABELS: Record<(typeof ASSISTANCE_CONVERSATION_MODES)[number], string
   interview: 'Interview',
   behavioral_interview: 'Behavioral interview',
   technical_interview: 'Technical interview',
+  system_design: 'System design',
   meeting: 'Meeting',
   client_call: 'Client call',
   language_support: 'Language support',
