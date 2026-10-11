@@ -13,7 +13,7 @@ M25 provides:
 
 M25 does **not** provide:
 
-- Continuous recording or background monitoring (M26)
+- Continuous recording or background monitoring (see [Screen Change Detection (M26)](./screen-change-detection.md))
 - Vision / OCR / image understanding (M27)
 - Screen-based coding assistance (M28)
 - Screen-based debugging assistance (M29)

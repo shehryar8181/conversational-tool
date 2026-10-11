@@ -12,9 +12,13 @@ import {
 } from '@project/ui';
 
 import type { DesktopScreenCaptureSnapshot } from '../../../../shared/types/screen-capture-types.js';
+import type { DesktopScreenChangeSnapshot } from '../../../../shared/types/screen-change-types.js';
+import { ScreenChangeControls } from '../../screen-change/components/screen-change-controls.js';
 
 export interface ScreenCapturePanelProps {
   readonly snapshot: DesktopScreenCaptureSnapshot;
+  readonly screenChangeSnapshot?: DesktopScreenChangeSnapshot;
+  readonly screenChangeCanStart?: boolean;
   readonly disabled?: boolean;
   readonly onOpenPicker: () => void;
   readonly onCancelPicker: () => void;
@@ -22,10 +26,14 @@ export interface ScreenCapturePanelProps {
   readonly onCapture: () => void;
   readonly onRecapture: () => void;
   readonly onClear: () => void;
+  readonly onStartScreenChangeMonitoring?: () => void;
+  readonly onStopScreenChangeMonitoring?: () => void;
 }
 
 export function ScreenCapturePanel({
   snapshot,
+  screenChangeSnapshot,
+  screenChangeCanStart = false,
   disabled = false,
   onOpenPicker,
   onCancelPicker,
@@ -33,12 +41,19 @@ export function ScreenCapturePanel({
   onCapture,
   onRecapture,
   onClear,
+  onStartScreenChangeMonitoring,
+  onStopScreenChangeMonitoring,
 }: ScreenCapturePanelProps) {
   const pickerOpen = snapshot.phase === 'listing' || snapshot.phase === 'selecting';
   const capturing = snapshot.phase === 'capturing';
   const screens = snapshot.sources.filter((source) => source.kind === 'screen');
   const windows = snapshot.sources.filter((source) => source.kind === 'window');
   const selected = snapshot.sources.find((source) => source.id === snapshot.selectedSourceId);
+  const monitorSourceLabel =
+    selected?.label ??
+    snapshot.capture?.sourceLabel ??
+    screenChangeSnapshot?.sourceLabel ??
+    null;
 
   return (
     <section className="flex flex-col gap-2" aria-label="Screen capture">
@@ -124,6 +139,17 @@ export function ScreenCapturePanel({
             Kept in memory only for this session. Not sent to AI or saved to disk.
           </p>
         </div>
+      ) : null}
+
+      {screenChangeSnapshot && onStartScreenChangeMonitoring && onStopScreenChangeMonitoring ? (
+        <ScreenChangeControls
+          snapshot={screenChangeSnapshot}
+          sourceLabel={monitorSourceLabel}
+          canStart={screenChangeCanStart}
+          disabled={disabled || capturing}
+          onStart={onStartScreenChangeMonitoring}
+          onStop={onStopScreenChangeMonitoring}
+        />
       ) : null}
 
       <Dialog

@@ -6,11 +6,19 @@ import { useDesktopAuth } from '../../auth/state/use-desktop-auth.js';
 import { useDesktopProfessionalProfile } from '../../profile/state/use-desktop-professional-profile.js';
 import { useDesktopRealtime } from '../../realtime/state/use-desktop-realtime.js';
 import { useDesktopScreenCapture } from '../../screen-capture/state/use-desktop-screen-capture.js';
+import { useDesktopScreenChange } from '../../screen-change/state/use-desktop-screen-change.js';
 import { useDesktopAudioSource } from '../../settings/state/use-desktop-audio-source.js';
 import { useDesktopTranscription } from '../../transcription/state/use-desktop-transcription.js';
 import { useAssistantShell } from '../state/use-assistant-shell.js';
 import { AssistantContent } from './assistant-content.js';
 import { AssistantHeader } from './assistant-header.js';
+
+function resolveMonitorSourceId(capture: {
+  readonly selectedSourceId: string | null;
+  readonly capture: { readonly sourceId: string } | null;
+}): string | null {
+  return capture.selectedSourceId ?? capture.capture?.sourceId ?? null;
+}
 
 export function AssistantShell() {
   const api = getDesktopApi();
@@ -34,6 +42,11 @@ export function AssistantShell() {
   });
   const professionalProfile = useDesktopProfessionalProfile({ api, authenticated });
   const screenCapture = useDesktopScreenCapture({ api, authenticated });
+  const screenChange = useDesktopScreenChange({
+    api,
+    authenticated,
+    selectedSourceId: resolveMonitorSourceId(screenCapture.snapshot),
+  });
   const [activeView, setActiveView] = useState<'assistant' | 'settings' | 'profile'>('assistant');
   const productName = state.applicationInfo?.productName ?? 'Conversational Tool';
   const environmentLabel =
@@ -45,9 +58,15 @@ export function AssistantShell() {
   const handleSignOut = () => {
     void transcription.stopListening();
     assistance.reset();
+    void screenChange.stopMonitoring();
     screenCapture.clearCapture();
     setActiveView('assistant');
     void signOut();
+  };
+
+  const handleClearScreenCapture = () => {
+    void screenChange.stopMonitoring();
+    screenCapture.clearCapture();
   };
 
   return (
@@ -86,6 +105,8 @@ export function AssistantShell() {
         audioSourceSnapshot={audioSource.snapshot}
         audioSourceLabel={audioSource.sourceLabel}
         screenCaptureSnapshot={screenCapture.snapshot}
+        screenChangeSnapshot={screenChange.snapshot}
+        screenChangeCanStart={screenChange.canStart}
         activeView={activeView}
         profileDraft={professionalProfile.draft}
         profileDirty={professionalProfile.dirty}
@@ -171,7 +192,13 @@ export function AssistantShell() {
         onRecaptureScreen={() => {
           void screenCapture.recapture();
         }}
-        onClearScreenCapture={screenCapture.clearCapture}
+        onClearScreenCapture={handleClearScreenCapture}
+        onStartScreenChangeMonitoring={() => {
+          void screenChange.startMonitoring();
+        }}
+        onStopScreenChangeMonitoring={() => {
+          void screenChange.stopMonitoring();
+        }}
       />
     </div>
   );

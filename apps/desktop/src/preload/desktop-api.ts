@@ -11,6 +11,7 @@ import type {
   DesktopProfessionalProfileApi,
   DesktopRealtimeApi,
   DesktopScreenCaptureApi,
+  DesktopScreenChangeApi,
   DesktopTranscriptionApi,
 } from '../shared/types/desktop-api.js';
 import type { UpsertProfessionalProfileInput } from '../shared/types/professional-profile-types.js';
@@ -26,12 +27,14 @@ import type {
   TranscriptionStopRequest,
 } from '../shared/types/transcription-types.js';
 import type { ScreenCaptureCaptureRequest } from '../shared/types/screen-capture-types.js';
+import type { ScreenChangeStartRequest } from '../shared/types/screen-change-types.js';
 import { IpcInvokeChannels } from '../shared/ipc/ipc-channels.js';
 import { subscribeToDesktopEvent } from './event-subscriptions.js';
 import {
   DESKTOP_EVENT_ASSISTANCE_MESSAGE,
   DESKTOP_EVENT_AUTH_STATE_CHANGED,
   DESKTOP_EVENT_REALTIME_STATE_CHANGED,
+  DESKTOP_EVENT_SCREEN_CHANGE_STATE,
   DESKTOP_EVENT_TRANSCRIPTION_MESSAGE,
   DESKTOP_EVENT_WINDOW_STATE_CHANGED,
 } from '../shared/types/desktop-events.js';
@@ -150,6 +153,17 @@ function createScreenCaptureApi(): DesktopScreenCaptureApi {
   };
 }
 
+function createScreenChangeApi(): DesktopScreenChangeApi {
+  return {
+    start: (request: ScreenChangeStartRequest) =>
+      ipcRenderer.invoke(IpcInvokeChannels.screenChangeStart, request),
+    stop: () => ipcRenderer.invoke(IpcInvokeChannels.screenChangeStop),
+    getSnapshot: () => ipcRenderer.invoke(IpcInvokeChannels.screenChangeGetSnapshot),
+    onStateChanged: (callback) =>
+      subscribeToDesktopEvent(DESKTOP_EVENT_SCREEN_CHANGE_STATE, callback),
+  };
+}
+
 export function createDesktopApi(): DesktopAPI {
   return {
     getApplicationInfo: () =>
@@ -173,5 +187,6 @@ export function createDesktopApi(): DesktopAPI {
     audioSources: createAudioSourcesApi(),
     professionalProfile: createProfessionalProfileApi(),
     screenCapture: createScreenCaptureApi(),
+    screenChange: createScreenChangeApi(),
   };
 }

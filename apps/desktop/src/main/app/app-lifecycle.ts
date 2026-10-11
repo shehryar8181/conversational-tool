@@ -3,7 +3,10 @@ import { fileURLToPath } from 'node:url';
 
 import { app, type BrowserWindow } from 'electron';
 
-import { registerIpcHandlers } from '../ipc/register-ipc-handlers.js';
+import {
+  disposeScreenChangeMonitoring,
+  registerIpcHandlers,
+} from '../ipc/register-ipc-handlers.js';
 import { attachWindowStateEmitters } from '../ipc/window-handlers.js';
 import { loadDesktopConfig } from '../config/desktop-config.js';
 import { disposeRealtimeManager } from '../realtime/realtime-manager.js';
@@ -120,6 +123,7 @@ export function createOrFocusPrimaryWindow(): BrowserWindow {
   window.on('closed', () => {
     detachStateEmitters?.();
     detachStateEmitters = null;
+    disposeScreenChangeMonitoring();
     if (primaryWindow === window) {
       primaryWindow = null;
     }
@@ -136,6 +140,7 @@ export function registerProcessLifecycleHandlers(): void {
   });
 
   app.on('before-quit', () => {
+    disposeScreenChangeMonitoring();
     disposeRealtimeManager();
     mainLogger.info('Desktop application shutting down');
   });

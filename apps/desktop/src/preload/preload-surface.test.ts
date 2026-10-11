@@ -27,6 +27,9 @@ describe('preload surface', () => {
     expect(eventsSource).toContain('DESKTOP_EVENT_TRANSCRIPTION_MESSAGE');
     expect(apiSource).toContain('screenCaptureListSources');
     expect(apiSource).toContain('screenCaptureCapture');
+    expect(apiSource).toContain('screenChangeStart');
+    expect(apiSource).toContain('screenChangeStop');
+    expect(eventsSource).toContain('DESKTOP_EVENT_SCREEN_CHANGE_STATE');
     expect(apiSource).not.toContain('ipcRenderer.invoke(channel');
   });
 });

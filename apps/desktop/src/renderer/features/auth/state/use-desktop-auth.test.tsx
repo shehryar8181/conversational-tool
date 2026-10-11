@@ -99,6 +99,52 @@ function createAuthApi(overrides?: Partial<DesktopAPI['auth']>): DesktopAPI {
         code: 'capture_failed' as const,
       })),
     },
+    screenChange: {
+      start: vi.fn(async () => ({
+        ok: false,
+        snapshot: {
+          phase: 'stopped' as const,
+          monitoring: false,
+          sourceId: null,
+          sourceLabel: null,
+          sourceKind: null,
+          lastChange: null,
+          errorMessage: null,
+          errorCode: null,
+          sessionId: 0,
+        },
+        message: 'unused',
+      })),
+      stop: vi.fn(async () => ({
+        ok: true,
+        snapshot: {
+          phase: 'stopped' as const,
+          monitoring: false,
+          sourceId: null,
+          sourceLabel: null,
+          sourceKind: null,
+          lastChange: null,
+          errorMessage: null,
+          errorCode: null,
+          sessionId: 0,
+        },
+      })),
+      getSnapshot: vi.fn(async () => ({
+        ok: true,
+        snapshot: {
+          phase: 'stopped' as const,
+          monitoring: false,
+          sourceId: null,
+          sourceLabel: null,
+          sourceKind: null,
+          lastChange: null,
+          errorMessage: null,
+          errorCode: null,
+          sessionId: 0,
+        },
+      })),
+      onStateChanged: vi.fn(() => () => undefined),
+    },
   };
 }
 

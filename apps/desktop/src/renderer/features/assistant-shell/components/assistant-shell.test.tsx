@@ -14,6 +14,7 @@ function createMockApi(overrides?: {
   audioSources?: Partial<DesktopAPI['audioSources']>;
   professionalProfile?: Partial<DesktopAPI['professionalProfile']>;
   screenCapture?: Partial<DesktopAPI['screenCapture']>;
+  screenChange?: Partial<DesktopAPI['screenChange']>;
 }): DesktopAPI {
   const windowState = {
     isVisible: true,
@@ -119,6 +120,53 @@ function createMockApi(overrides?: {
         code: 'capture_failed' as const,
       })),
       ...overrides?.screenCapture,
+    },
+    screenChange: {
+      start: vi.fn(async () => ({
+        ok: false,
+        snapshot: {
+          phase: 'stopped' as const,
+          monitoring: false,
+          sourceId: null,
+          sourceLabel: null,
+          sourceKind: null,
+          lastChange: null,
+          errorMessage: null,
+          errorCode: null,
+          sessionId: 0,
+        },
+        message: 'not implemented in mock',
+      })),
+      stop: vi.fn(async () => ({
+        ok: true,
+        snapshot: {
+          phase: 'stopped' as const,
+          monitoring: false,
+          sourceId: null,
+          sourceLabel: null,
+          sourceKind: null,
+          lastChange: null,
+          errorMessage: null,
+          errorCode: null,
+          sessionId: 0,
+        },
+      })),
+      getSnapshot: vi.fn(async () => ({
+        ok: true,
+        snapshot: {
+          phase: 'stopped' as const,
+          monitoring: false,
+          sourceId: null,
+          sourceLabel: null,
+          sourceKind: null,
+          lastChange: null,
+          errorMessage: null,
+          errorCode: null,
+          sessionId: 0,
+        },
+      })),
+      onStateChanged: vi.fn(() => () => undefined),
+      ...overrides?.screenChange,
     },
   };
 }

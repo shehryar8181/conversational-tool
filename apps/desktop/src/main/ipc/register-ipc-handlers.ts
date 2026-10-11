@@ -7,14 +7,20 @@ import { createAssistanceHandlers } from '../realtime/assistance-handlers.js';
 import { createRealtimeHandlers } from '../realtime/realtime-handlers.js';
 import { createTranscriptionHandlers } from '../realtime/transcription-handlers.js';
 import { createScreenCaptureHandlers } from '../screen-capture/screen-capture-handlers.js';
+import { createScreenChangeHandlers } from '../screen-change/screen-change-handlers.js';
 import { mainLogger } from '../lib/logger.js';
 import { IpcInvokeChannels } from './ipc-channels.js';
 import { IpcValidationError } from './ipc-validation.js';
 import { createWindowHandlers, type WindowHandlerContext } from './window-handlers.js';
 
 let registered = false;
+let screenChangeDispose: (() => void) | null = null;
 
 export type DesktopIpcContext = WindowHandlerContext & AuthHandlerContext;
+
+export function disposeScreenChangeMonitoring(): void {
+  screenChangeDispose?.();
+}
 
 export function registerIpcHandlers(context: DesktopIpcContext): void {
   if (registered) {
@@ -29,6 +35,10 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
   const professionalProfileHandlers = createProfessionalProfileHandlers(context);
   const audioSourceHandlers = createAudioSourceHandlers();
   const screenCaptureHandlers = createScreenCaptureHandlers(context);
+  const screenChangeHandlers = createScreenChangeHandlers(context);
+  screenChangeDispose = () => {
+    screenChangeHandlers.dispose();
+  };
 
   ipcMain.handle(IpcInvokeChannels.applicationGetInfo, wrap(windowHandlers.getApplicationInfo));
   ipcMain.handle(IpcInvokeChannels.windowMinimize, wrap(windowHandlers.minimize));
@@ -80,15 +90,22 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
     wrap(screenCaptureHandlers.listSources),
   );
   ipcMain.handle(IpcInvokeChannels.screenCaptureCapture, wrap(screenCaptureHandlers.captureSource));
+  ipcMain.handle(IpcInvokeChannels.screenChangeStart, wrap(screenChangeHandlers.start));
+  ipcMain.handle(IpcInvokeChannels.screenChangeStop, wrap(screenChangeHandlers.stop));
+  ipcMain.handle(IpcInvokeChannels.screenChangeGetSnapshot, wrap(screenChangeHandlers.getSnapshot));
 
   registered = true;
   mainLogger.info('Registered desktop IPC handlers', {
     screenCaptureList: IpcInvokeChannels.screenCaptureListSources,
     screenCaptureCapture: IpcInvokeChannels.screenCaptureCapture,
+    screenChangeStart: IpcInvokeChannels.screenChangeStart,
+    screenChangeStop: IpcInvokeChannels.screenChangeStop,
   });
 }
 
 export function resetIpcRegistrationForTests(): void {
+  disposeScreenChangeMonitoring();
+  screenChangeDispose = null;
   registered = false;
   for (const channel of Object.values(IpcInvokeChannels)) {
     ipcMain.removeHandler(channel);

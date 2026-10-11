@@ -29,6 +29,13 @@ import type {
   ScreenCaptureCaptureResult,
   ScreenCaptureListSourcesResult,
 } from './screen-capture-types.js';
+import type {
+  DesktopScreenChangeSnapshot,
+  ScreenChangeGetSnapshotResult,
+  ScreenChangeStartRequest,
+  ScreenChangeStartResult,
+  ScreenChangeStopResult,
+} from './screen-change-types.js';
 
 export type DesktopRuntimeEnvironment = 'development' | 'packaged';
 
@@ -100,6 +107,13 @@ export interface DesktopScreenCaptureApi {
   capture(request: ScreenCaptureCaptureRequest): Promise<ScreenCaptureCaptureResult>;
 }
 
+export interface DesktopScreenChangeApi {
+  start(request: ScreenChangeStartRequest): Promise<ScreenChangeStartResult>;
+  stop(): Promise<ScreenChangeStopResult>;
+  getSnapshot(): Promise<ScreenChangeGetSnapshotResult>;
+  onStateChanged(callback: (snapshot: DesktopScreenChangeSnapshot) => void): () => void;
+}
+
 export interface DesktopAPI {
   getApplicationInfo(): Promise<ApplicationInfo>;
   windowControls: DesktopWindowControls;
@@ -110,6 +124,7 @@ export interface DesktopAPI {
   audioSources: DesktopAudioSourcesApi;
   professionalProfile: DesktopProfessionalProfileApi;
   screenCapture: DesktopScreenCaptureApi;
+  screenChange: DesktopScreenChangeApi;
 }
 
 declare global {

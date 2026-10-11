@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { INITIAL_ASSISTANCE_SNAPSHOT } from '../../../../shared/types/assistance-types.js';
 import { INITIAL_SCREEN_CAPTURE_SNAPSHOT } from '../../../../shared/types/screen-capture-types.js';
+import { INITIAL_SCREEN_CHANGE_SNAPSHOT } from '../../../../shared/types/screen-change-types.js';
 import { INITIAL_TRANSCRIPTION_SNAPSHOT } from '../../../../shared/types/transcription-types.js';
 import { ConversationPanel } from './conversation-panel.js';
 
@@ -17,12 +18,16 @@ const connectedRealtime = {
 
 const screenCaptureProps = {
   screenCaptureSnapshot: INITIAL_SCREEN_CAPTURE_SNAPSHOT,
+  screenChangeSnapshot: INITIAL_SCREEN_CHANGE_SNAPSHOT,
+  screenChangeCanStart: false,
   onOpenScreenCapture: vi.fn(),
   onCancelScreenCapturePicker: vi.fn(),
   onSelectScreenCaptureSource: vi.fn(),
   onCaptureScreen: vi.fn(),
   onRecaptureScreen: vi.fn(),
   onClearScreenCapture: vi.fn(),
+  onStartScreenChangeMonitoring: vi.fn(),
+  onStopScreenChangeMonitoring: vi.fn(),
 };
 
 describe('ConversationPanel', () => {

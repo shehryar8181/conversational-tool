@@ -10,6 +10,7 @@ import type { DesktopAssistanceSnapshot } from '../../../../shared/types/assista
 import type { DesktopAudioSourceSnapshot } from '../../../../shared/types/audio-source-types.js';
 import type { DesktopAuthSnapshot } from '../../../../shared/types/auth-types.js';
 import type { DesktopScreenCaptureSnapshot } from '../../../../shared/types/screen-capture-types.js';
+import type { DesktopScreenChangeSnapshot } from '../../../../shared/types/screen-change-types.js';
 import type { DesktopTranscriptionSnapshot } from '../../../../shared/types/transcription-types.js';
 import type { AssistantShellState } from '../types/shell-state.js';
 import { ConversationPanel } from './conversation-panel.js';
@@ -26,6 +27,8 @@ export interface AssistantContentProps {
   readonly audioSourceSnapshot: DesktopAudioSourceSnapshot;
   readonly audioSourceLabel: string;
   readonly screenCaptureSnapshot: DesktopScreenCaptureSnapshot;
+  readonly screenChangeSnapshot: DesktopScreenChangeSnapshot;
+  readonly screenChangeCanStart: boolean;
   readonly activeView: 'assistant' | 'settings' | 'profile';
   readonly profileDraft: ProfessionalProfileDraft;
   readonly profileDirty: boolean;
@@ -71,6 +74,8 @@ export interface AssistantContentProps {
   readonly onCaptureScreen: () => void;
   readonly onRecaptureScreen: () => void;
   readonly onClearScreenCapture: () => void;
+  readonly onStartScreenChangeMonitoring: () => void;
+  readonly onStopScreenChangeMonitoring: () => void;
 }
 
 export function AssistantContent({
@@ -85,6 +90,8 @@ export function AssistantContent({
   audioSourceSnapshot,
   audioSourceLabel,
   screenCaptureSnapshot,
+  screenChangeSnapshot,
+  screenChangeCanStart,
   activeView,
   profileDraft,
   profileDirty,
@@ -127,6 +134,8 @@ export function AssistantContent({
   onCaptureScreen,
   onRecaptureScreen,
   onClearScreenCapture,
+  onStartScreenChangeMonitoring,
+  onStopScreenChangeMonitoring,
 }: AssistantContentProps) {
   const recording =
     transcriptionSnapshot.recording ||
@@ -206,6 +215,8 @@ export function AssistantContent({
                   assistanceStatusLabel={assistanceStatusLabel}
                   audioSourceLabel={audioSourceLabel}
                   screenCaptureSnapshot={screenCaptureSnapshot}
+                  screenChangeSnapshot={screenChangeSnapshot}
+                  screenChangeCanStart={screenChangeCanStart}
                   busy={
                     assistanceSnapshot.phase === 'evaluating' ||
                     assistanceSnapshot.phase === 'generating'
@@ -215,6 +226,7 @@ export function AssistantContent({
                   onClear={() => {
                     onClearTranscript();
                     onDismissSuggestion();
+                    onStopScreenChangeMonitoring();
                   }}
                   onSuggest={onSuggestResponse}
                   onCopy={onCopySuggestion}
@@ -224,6 +236,8 @@ export function AssistantContent({
                   onCaptureScreen={onCaptureScreen}
                   onRecaptureScreen={onRecaptureScreen}
                   onClearScreenCapture={onClearScreenCapture}
+                  onStartScreenChangeMonitoring={onStartScreenChangeMonitoring}
+                  onStopScreenChangeMonitoring={onStopScreenChangeMonitoring}
                 />
               ) : activeView === 'profile' ? (
                 <ProfessionalProfilePanel
