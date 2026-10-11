@@ -169,6 +169,15 @@ export {
 } from './answer/behavioral-interview-policy.js';
 
 export {
+  buildTechnicalInterviewGuidance,
+  classifyTechnicalQuestionShape,
+  inferTechnicalInterviewLevel,
+  isTechnicalQuestion,
+  type TechnicalInterviewLevel,
+  type TechnicalQuestionShape,
+} from './answer/technical-interview-policy.js';
+
+export {
   classifyAnswerDepth,
   resolveAnswerOutputTokens,
   buildAnswerDepthGuidance,

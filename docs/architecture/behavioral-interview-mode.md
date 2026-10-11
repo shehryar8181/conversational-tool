@@ -14,7 +14,7 @@ When Settings → Conversation mode is **Behavioral interview** (`behavioral_int
 
 Canonical list: `ASSISTANCE_CONVERSATION_MODES` in `@project/realtime`. Validated on the server with the same assistance configure/request path as other modes. Mode is independent of response style, reply language, automatic-answer preference, and profile personalization.
 
-Do **not** confuse with `interview` (general interview tone) or future M21–M24 specialized modes.
+Do **not** confuse with `interview` (general interview tone), `technical_interview` (M21), or future M22–M24 specialized modes.
 
 ## Pipeline
 

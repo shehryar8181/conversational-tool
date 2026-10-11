@@ -138,6 +138,8 @@ export function buildModeHumanizationGuidance(
       return `Mode: interview — professional, honest, and natural spoken interview answers.${complexNote}`;
     case 'behavioral_interview':
       return `Mode: behavioral_interview — natural first-person behavioral answers when the question asks for a past example; use flexible STAR structure without stiff headings; never invent personal experiences.${complexNote}`;
+    case 'technical_interview':
+      return `Mode: technical_interview — clear, accurate, speakable conceptual technical answers; lead with the direct answer, explain mechanisms and material trade-offs, and never invent personal experience or unsupported guarantees.${complexNote}`;
     case 'meeting':
       return `Mode: meeting — collaborative workplace replies that sound natural in discussion.${complexNote}`;
     case 'client_call':

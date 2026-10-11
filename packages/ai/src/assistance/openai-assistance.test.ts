@@ -563,4 +563,63 @@ describe('OpenAiAssistanceService', () => {
       ),
     ).toBe(true);
   });
+
+  it('passes technical_interview mode into M17 and keeps behavioral mode isolated', async () => {
+    const detection = new FakeQuestionDetectionService();
+    detection.forceCompleteness = 'complete';
+    const answerEngine = new FakeAnswerEngine();
+    const service = createConversationAssistanceService({
+      textProvider: new FakeTextModelProvider(),
+      maxOutputTokens: 400,
+      detectionService: detection,
+      answerEngine,
+    });
+
+    const technicalQuestion = 'What is the difference between SQL and NoSQL databases?';
+    await service.generate({
+      requestId: '00000000-0000-4000-8000-000000000031',
+      automatic: true,
+      conversationMode: 'technical_interview',
+      responseStyle: 'balanced',
+      outputLanguage: 'same',
+      segments: [
+        {
+          segmentId: 's-technical',
+          text: technicalQuestion,
+          language: 'en',
+          finalizedAtMs: 1,
+        },
+      ],
+      profileFacts: {
+        personalizationEnabled: false,
+        skills: ['PostgreSQL'],
+        projects: [],
+        achievements: [],
+      },
+    });
+
+    expect(detection.lastRequest?.conversationMode).toBe('technical_interview');
+    expect(answerEngine.lastRequest?.conversationMode).toBe('technical_interview');
+    expect(answerEngine.lastRequest?.questionText).toContain('SQL and NoSQL');
+    expect(answerEngine.lastRequest?.profileContext).toBeFalsy();
+
+    await service.generate({
+      requestId: '00000000-0000-4000-8000-000000000032',
+      automatic: false,
+      conversationMode: 'behavioral_interview',
+      responseStyle: 'balanced',
+      outputLanguage: 'same',
+      segments: [
+        {
+          segmentId: 's-behavioral-2',
+          text: 'Tell me about a time you took ownership of a challenging project.',
+          language: 'en',
+          finalizedAtMs: 2,
+        },
+      ],
+    });
+
+    expect(answerEngine.lastRequest?.conversationMode).toBe('behavioral_interview');
+    expect(answerEngine.lastRequest?.questionText).toContain('took ownership');
+  });
 });

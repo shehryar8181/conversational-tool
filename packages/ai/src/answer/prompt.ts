@@ -10,6 +10,10 @@ import {
   buildStyleHumanizationGuidance,
 } from './humanization-policy.js';
 import { formatProfileContextForPrompt } from './profile-context.js';
+import {
+  buildTechnicalInterviewGuidance,
+  isTechnicalQuestion,
+} from './technical-interview-policy.js';
 import type { AnswerGenerationRequest } from './types.js';
 
 const SYSTEM_INSTRUCTIONS = `You are an answer engine that writes a single coherent reply the user may choose to say aloud.
@@ -57,10 +61,26 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
   ) {
     depth = 'explanatory';
   }
+  // Conceptual technical questions often need mechanism + trade-off budget beyond a one-liner.
+  if (
+    request.conversationMode === 'technical_interview' &&
+    isTechnicalQuestion(request.questionText) &&
+    depth === 'simple'
+  ) {
+    depth = 'explanatory';
+  }
 
   const behavioralGuidance =
     request.conversationMode === 'behavioral_interview'
       ? buildBehavioralInterviewGuidance({
+          questionText: request.questionText,
+          profileContext: request.profileContext,
+        })
+      : null;
+
+  const technicalGuidance =
+    request.conversationMode === 'technical_interview'
+      ? buildTechnicalInterviewGuidance({
           questionText: request.questionText,
           profileContext: request.profileContext,
         })
@@ -96,6 +116,15 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
     lines.push(
       '',
       'Behavioral interview mode is active, but this question is not a personal-experience prompt — answer normally without forcing a STAR story.',
+    );
+  }
+
+  if (technicalGuidance) {
+    lines.push('', technicalGuidance);
+  } else if (request.conversationMode === 'technical_interview') {
+    lines.push(
+      '',
+      'Technical interview mode is active, but this question is not a conceptual technical prompt — answer normally without forcing a technical deep-dive, coding solution, or system-design exercise.',
     );
   }
 
