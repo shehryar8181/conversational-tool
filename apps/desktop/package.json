@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
-    "start": "electron .",
+    "start": "node scripts/start.mjs",
     "package": "pnpm build && electron-builder --win --dir",
     "package:inspect": "node scripts/inspect-package.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.renderer.json --noEmit",

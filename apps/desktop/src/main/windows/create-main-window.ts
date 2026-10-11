@@ -84,18 +84,37 @@ export function createMainWindow(options: CreateMainWindowOptions): BrowserWindo
   window.on('moved', persist);
   window.on('resized', persist);
 
+  let fellBackToBuiltRenderer = false;
+
   if (!options.isPackaged && options.rendererDevUrl) {
     void window.loadURL(options.rendererDevUrl);
   } else {
     void window.loadFile(options.rendererFilePath);
   }
 
-  window.webContents.on('did-fail-load', (_event, errorCode, errorDescription) => {
-    mainLogger.error('Renderer failed to load', {
-      errorCode,
-      reason: errorDescription,
-    });
-  });
+  window.webContents.on(
+    'did-fail-load',
+    (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
+      mainLogger.error('Renderer failed to load', {
+        errorCode,
+        reason: errorDescription,
+      });
+
+      // Leftover VITE_DEV_SERVER_URL with Vite not running leaves a dead window.
+      // Fall back once to the built renderer so unpackaged `electron .` still works.
+      if (
+        isMainFrame &&
+        !options.isPackaged &&
+        options.rendererDevUrl &&
+        !fellBackToBuiltRenderer &&
+        validatedURL.startsWith(options.rendererDevUrl)
+      ) {
+        fellBackToBuiltRenderer = true;
+        mainLogger.warn('Dev server unavailable; loading built renderer from disk');
+        void window.loadFile(options.rendererFilePath);
+      }
+    },
+  );
 
   return window;
 }

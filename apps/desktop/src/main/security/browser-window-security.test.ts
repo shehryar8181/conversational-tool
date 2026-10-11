@@ -16,6 +16,8 @@ describe('BrowserWindow security configuration', () => {
     expect(source).toContain('nodeIntegration: false');
     expect(source).toContain('sandbox: true');
     expect(source).toContain('webSecurity: true');
+    expect(source).toContain('Dev server unavailable; loading built renderer from disk');
+    expect(source).toContain('loadFile(options.rendererFilePath)');
     expect(source).not.toContain('nodeIntegration: true');
     expect(source).not.toContain('contextIsolation: false');
   });

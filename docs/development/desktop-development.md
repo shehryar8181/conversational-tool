@@ -85,6 +85,10 @@ Assistance preferences live in the Settings view (including **Behavioral intervi
 
 The assistant view includes an explicit **Screen capture** control. Users pick a screen or window, capture a snapshot, preview it in-memory, then recapture or clear. Capture uses main-process `desktopCapturer` over allowlisted IPC; images are not persisted, uploaded, or sent to AI providers in M25. See [screen-capture.md](../architecture/screen-capture.md).
 
+After rebuilding main/preload, **fully quit** every desktop Electron process for this app and start again (`pnpm --filter @project/desktop start` or `pnpm --filter @project/desktop dev`). Reloading only the renderer leaves a stale main process without the capture IPC handlers and surfaces “Unable to list capture sources”.
+
+`pnpm start` clears a leftover `VITE_DEV_SERVER_URL` so the built `file://` renderer loads when Vite is not running. If a stale Vite URL fails, the main process falls back to `dist/renderer` automatically.
+
 ## Quality commands
 
 ```powershell

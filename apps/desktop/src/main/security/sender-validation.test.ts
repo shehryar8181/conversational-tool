@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { isTrustedIpcSender } from './sender-validation.js';
+import { describeSenderTrust, isTrustedIpcSender } from './sender-validation.js';
 
 function createSender(overrides: {
   id?: number;
@@ -40,24 +40,14 @@ describe('sender validation', () => {
     ).toBe(true);
   });
 
-  it('accepts unpackaged built-renderer file URLs when allowFileRenderer is set', () => {
+  it('accepts unpackaged built-renderer file URLs (electron . / pnpm start)', () => {
     expect(
       isTrustedIpcSender(createSender({ id: 3, url: 'file:///C:/app/dist/renderer/index.html' }), {
         isPackaged: false,
         primaryWebContentsId: 3,
-        allowFileRenderer: true,
         devServerOrigin: 'http://localhost:5173',
       }),
     ).toBe(true);
-
-    expect(
-      isTrustedIpcSender(createSender({ id: 3, url: 'file:///C:/app/dist/renderer/index.html' }), {
-        isPackaged: false,
-        primaryWebContentsId: 3,
-        allowFileRenderer: false,
-        devServerOrigin: 'http://localhost:5173',
-      }),
-    ).toBe(false);
   });
 
   it('treats localhost and 127.0.0.1 as equivalent Vite origins', () => {
@@ -122,5 +112,19 @@ describe('sender validation', () => {
         devServerOrigin: 'http://localhost:5173',
       }),
     ).toBe(false);
+  });
+
+  it('describes trust decisions without exposing full file paths', () => {
+    const description = describeSenderTrust(
+      createSender({ id: 3, url: 'file:///C:/Users/secret/app/index.html' }),
+      {
+        isPackaged: false,
+        primaryWebContentsId: 3,
+      },
+    );
+    expect(description.trusted).toBe(true);
+    expect(description.urlScheme).toBe('file');
+    expect(description.urlOrigin).toBe('file:');
+    expect(JSON.stringify(description)).not.toContain('secret');
   });
 });

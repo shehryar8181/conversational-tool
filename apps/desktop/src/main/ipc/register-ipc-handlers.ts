@@ -82,7 +82,10 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
   ipcMain.handle(IpcInvokeChannels.screenCaptureCapture, wrap(screenCaptureHandlers.captureSource));
 
   registered = true;
-  mainLogger.info('Registered desktop IPC handlers');
+  mainLogger.info('Registered desktop IPC handlers', {
+    screenCaptureList: IpcInvokeChannels.screenCaptureListSources,
+    screenCaptureCapture: IpcInvokeChannels.screenCaptureCapture,
+  });
 }
 
 export function resetIpcRegistrationForTests(): void {

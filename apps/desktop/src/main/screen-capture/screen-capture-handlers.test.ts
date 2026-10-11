@@ -180,7 +180,7 @@ describe('screen capture handlers', () => {
     const result = await handlers.listSources(createEvent(2));
     expect(result.ok).toBe(false);
     expect(result.code).toBe('enumeration_failed');
-    expect(result.message).toMatch(/restart the desktop app/i);
+    expect(result.message).toMatch(/quit and restart the desktop app/i);
   });
 
   it('rejects malformed capture selections', async () => {

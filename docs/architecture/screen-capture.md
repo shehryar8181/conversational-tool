@@ -37,9 +37,12 @@ Privileged Electron APIs stay in the main process. The renderer never receives `
 | `desktop:screen-capture:list-sources` | Enumerate sanitized screens/windows + thumbs |
 | `desktop:screen-capture:capture`      | Capture one selected source as PNG bytes     |
 
-Sender trust uses the same primary-window validation as other privileged handlers. Unpackaged
-`electron .` / `pnpm start` loads the built renderer via `file:` while `app.isPackaged` is still
-false; that mode sets `allowFileRenderer` so capture IPC is not rejected as untrusted.
+Sender trust uses the same primary-window validation as other privileged handlers. The primary
+window’s `file:` renderer URL is trusted in both packaged builds and unpackaged
+`electron .` / `pnpm start` (which load `dist/renderer` via `loadFile` while `app.isPackaged`
+remains false). After main-process changes, **fully quit and restart** the desktop app — a
+stale main process will not have the screen-capture IPC handlers even if the renderer was
+reloaded.
 
 ## Resource limits
 

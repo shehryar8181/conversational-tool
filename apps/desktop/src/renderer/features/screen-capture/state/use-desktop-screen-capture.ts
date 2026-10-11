@@ -128,8 +128,10 @@ export function useDesktopScreenCapture({ api, authenticated }: UseDesktopScreen
         return;
       }
       const raw = error instanceof Error ? error.message : '';
-      const message = /untrusted/i.test(raw)
-        ? 'Unable to list capture sources from this window. Restart the desktop app and try again.'
+      // Stale main process (pre-M25 / pre-restart) rejects with missing handler or untrusted sender.
+      const needsRestart = /untrusted|no handler registered/i.test(raw);
+      const message = needsRestart
+        ? 'Screen capture is unavailable in this running session. Fully quit the desktop app, start it again, then retry.'
         : 'Unable to list capture sources. Try again.';
       setSnapshot((prev) => ({
         ...prev,

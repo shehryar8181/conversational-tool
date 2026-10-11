@@ -12,7 +12,7 @@ import { screenCaptureCaptureRequestSchema } from '../../shared/validation/scree
 import type { DesktopIpcContext } from '../ipc/register-ipc-handlers.js';
 import { IpcValidationError } from '../ipc/ipc-validation.js';
 import { mainLogger } from '../lib/logger.js';
-import { isTrustedIpcSender } from '../security/sender-validation.js';
+import { describeSenderTrust, isTrustedIpcSender } from '../security/sender-validation.js';
 import {
   SCREEN_CAPTURE_CAPTURE_TIMEOUT_MS,
   SCREEN_CAPTURE_LIST_THUMBNAIL_SIZE,
@@ -167,17 +167,28 @@ export function createScreenCaptureHandlers(
 
   return {
     async listSources(event: IpcMainInvokeEvent): Promise<ScreenCaptureListSourcesResult> {
+      const startedAt = Date.now();
+      const trust = describeSenderTrust(event.sender, context.getSenderTrustContext());
+      mainLogger.info('Screen capture listSources started', {
+        ...trust,
+        elapsedMs: 0,
+      });
+
       try {
         assertTrusted(event, context);
       } catch (error) {
         if (error instanceof IpcValidationError) {
-          mainLogger.warn('Screen capture list rejected', { reason: 'untrusted_sender' });
+          mainLogger.warn('Screen capture list rejected', {
+            reason: 'untrusted_sender',
+            ...trust,
+            elapsedMs: Date.now() - startedAt,
+          });
           return {
             ok: false,
             sources: [],
             code: 'enumeration_failed',
             message:
-              'Unable to list capture sources from this window. Restart the desktop app and try again.',
+              'Unable to list capture sources from this window. Fully quit and restart the desktop app, then try again.',
           };
         }
         throw error;
@@ -193,6 +204,7 @@ export function createScreenCaptureHandlers(
         0,
         SCREEN_CAPTURE_MAX_SOURCES,
       );
+      const elapsedMs = Date.now() - startedAt;
 
       if (sources.length > 0) {
         if (screensResult.error || windowsResult.error) {
@@ -201,11 +213,13 @@ export function createScreenCaptureHandlers(
             windowsOk: !windowsResult.error,
             screenCount: screensResult.sources.length,
             windowCount: windowsResult.sources.length,
+            elapsedMs,
           });
         } else {
           mainLogger.info('Listed screen capture sources', {
             screenCount: screensResult.sources.length,
             windowCount: windowsResult.sources.length,
+            elapsedMs,
           });
         }
         return { ok: true, sources };
@@ -216,6 +230,7 @@ export function createScreenCaptureHandlers(
         const classified = classifyEnumerationError(firstError);
         mainLogger.error('Screen capture source enumeration failed', {
           reason: classified.code,
+          elapsedMs,
         });
         return {
           ok: false,
@@ -225,6 +240,7 @@ export function createScreenCaptureHandlers(
         };
       }
 
+      mainLogger.info('Screen capture enumeration returned no sources', { elapsedMs });
       return {
         ok: false,
         sources: [],

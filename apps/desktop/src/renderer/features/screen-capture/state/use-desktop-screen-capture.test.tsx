@@ -242,7 +242,22 @@ describe('useDesktopScreenCapture', () => {
     });
 
     expect(result.current.snapshot.phase).toBe('selecting');
-    expect(result.current.snapshot.errorMessage).toMatch(/restart the desktop app/i);
+    expect(result.current.snapshot.errorMessage).toMatch(/fully quit the desktop app/i);
+  });
+
+  it('maps missing IPC handler rejections to a restart guidance message', async () => {
+    const api = createApi({
+      listSources: vi.fn(async () => {
+        throw new Error("No handler registered for 'desktop:screen-capture:list-sources'");
+      }),
+    });
+    const { result } = renderHook(() => useDesktopScreenCapture({ api, authenticated: true }));
+
+    await act(async () => {
+      await result.current.openSourcePicker();
+    });
+
+    expect(result.current.snapshot.errorMessage).toMatch(/fully quit the desktop app/i);
   });
 
   it('keeps the picker open for empty source results so retry works', async () => {

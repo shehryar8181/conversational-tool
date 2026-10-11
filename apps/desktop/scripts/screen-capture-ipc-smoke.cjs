@@ -43,7 +43,6 @@ app.whenReady().then(async () => {
         isPackaged,
         primaryWebContentsId: primaryWindow?.webContents.id ?? null,
         devServerOrigin: 'http://localhost:5173',
-        allowFileRenderer: !isPackaged,
       }),
       userDataPath: app.getPath('userData'),
     });

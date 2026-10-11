@@ -7,17 +7,17 @@ export interface SenderTrustContext {
   readonly primaryWebContentsId: number | null;
   readonly devServerOrigin?: string;
   /**
-   * When the unpackaged shell loads the built renderer via `loadFile` (no Vite URL),
-   * the primary window's `file:` URL must be trusted the same way as packaged builds.
+   * @deprecated Prefer trusting primary-window `file:` URLs directly.
+   * Retained so older callers that set the flag remain compatible.
    */
   readonly allowFileRenderer?: boolean;
 }
 
 /**
  * Privileged IPC is accepted only from the primary BrowserWindow renderer.
- * - Packaged: file: renderer URLs
- * - Unpackaged + Vite: configured dev-server origin (localhost/127.0.0.1 equivalent)
- * - Unpackaged + built files (`electron .`): file: renderer URLs when allowFileRenderer
+ * - `file:` URLs: allowed for the primary window (packaged `loadFile` and unpackaged
+ *   `electron .` / `pnpm start` both serve the built renderer this way).
+ * - Unpackaged HTTP: configured Vite origin, with localhost ↔ 127.0.0.1 equivalence.
  */
 export function isTrustedIpcSender(sender: WebContents, context: SenderTrustContext): boolean {
   if (context.primaryWebContentsId === null) {
@@ -43,8 +43,9 @@ export function isTrustedIpcSender(sender: WebContents, context: SenderTrustCont
     return false;
   }
 
+  // Primary window + file: is always our local renderer (packaged or unpackaged loadFile).
   if (url.startsWith('file:')) {
-    return context.isPackaged || Boolean(context.allowFileRenderer);
+    return true;
   }
 
   if (context.isPackaged) {
@@ -57,6 +58,49 @@ export function isTrustedIpcSender(sender: WebContents, context: SenderTrustCont
   } catch {
     return false;
   }
+}
+
+/** Safe diagnostic fields for trust decisions (no full file paths or query strings). */
+export function describeSenderTrust(
+  sender: WebContents,
+  context: SenderTrustContext,
+): {
+  readonly trusted: boolean;
+  readonly senderId: number | null;
+  readonly primaryId: number | null;
+  readonly urlScheme: string;
+  readonly urlOrigin: string | null;
+  readonly isPackaged: boolean;
+} {
+  let senderId: number | null = null;
+  let urlScheme = 'unknown';
+  let urlOrigin: string | null = null;
+  try {
+    if (!sender.isDestroyed()) {
+      senderId = sender.id;
+      const url = sender.getURL();
+      if (url) {
+        try {
+          const parsed = new URL(url);
+          urlScheme = parsed.protocol.replace(/:$/, '');
+          urlOrigin = parsed.protocol === 'file:' ? 'file:' : parsed.origin;
+        } catch {
+          urlScheme = 'invalid';
+        }
+      }
+    }
+  } catch {
+    // Keep defaults.
+  }
+
+  return {
+    trusted: isTrustedIpcSender(sender, context),
+    senderId,
+    primaryId: context.primaryWebContentsId,
+    urlScheme,
+    urlOrigin,
+    isPackaged: context.isPackaged,
+  };
 }
 
 function collectDevOrigins(primaryOrigin: string): Set<string> {
