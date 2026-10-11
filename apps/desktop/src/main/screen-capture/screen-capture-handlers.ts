@@ -167,7 +167,21 @@ export function createScreenCaptureHandlers(
 
   return {
     async listSources(event: IpcMainInvokeEvent): Promise<ScreenCaptureListSourcesResult> {
-      assertTrusted(event, context);
+      try {
+        assertTrusted(event, context);
+      } catch (error) {
+        if (error instanceof IpcValidationError) {
+          mainLogger.warn('Screen capture list rejected', { reason: 'untrusted_sender' });
+          return {
+            ok: false,
+            sources: [],
+            code: 'enumeration_failed',
+            message:
+              'Unable to list capture sources from this window. Restart the desktop app and try again.',
+          };
+        }
+        throw error;
+      }
 
       // Enumerate kinds separately so a hung window-thumbnail pass cannot block screens.
       const [screensResult, windowsResult] = await Promise.all([
@@ -223,7 +237,19 @@ export function createScreenCaptureHandlers(
       event: IpcMainInvokeEvent,
       raw: unknown,
     ): Promise<ScreenCaptureCaptureResult> {
-      assertTrusted(event, context);
+      try {
+        assertTrusted(event, context);
+      } catch (error) {
+        if (error instanceof IpcValidationError) {
+          mainLogger.warn('Screen capture rejected', { reason: 'untrusted_sender' });
+          return {
+            ok: false,
+            code: 'capture_failed',
+            message: 'Unable to capture from this window. Restart the desktop app and try again.',
+          };
+        }
+        throw error;
+      }
 
       const parsed = screenCaptureCaptureRequestSchema.safeParse(raw);
       if (!parsed.success) {

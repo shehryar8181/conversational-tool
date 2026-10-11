@@ -40,6 +40,36 @@ describe('sender validation', () => {
     ).toBe(true);
   });
 
+  it('accepts unpackaged built-renderer file URLs when allowFileRenderer is set', () => {
+    expect(
+      isTrustedIpcSender(createSender({ id: 3, url: 'file:///C:/app/dist/renderer/index.html' }), {
+        isPackaged: false,
+        primaryWebContentsId: 3,
+        allowFileRenderer: true,
+        devServerOrigin: 'http://localhost:5173',
+      }),
+    ).toBe(true);
+
+    expect(
+      isTrustedIpcSender(createSender({ id: 3, url: 'file:///C:/app/dist/renderer/index.html' }), {
+        isPackaged: false,
+        primaryWebContentsId: 3,
+        allowFileRenderer: false,
+        devServerOrigin: 'http://localhost:5173',
+      }),
+    ).toBe(false);
+  });
+
+  it('treats localhost and 127.0.0.1 as equivalent Vite origins', () => {
+    expect(
+      isTrustedIpcSender(createSender({ id: 7, url: 'http://127.0.0.1:5173/' }), {
+        isPackaged: false,
+        primaryWebContentsId: 7,
+        devServerOrigin: 'http://localhost:5173',
+      }),
+    ).toBe(true);
+  });
+
   it('rejects unexpected web contents and origins', () => {
     expect(
       isTrustedIpcSender(createSender({ id: 9 }), {

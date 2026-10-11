@@ -42,17 +42,23 @@ export function isAllowedNavigation(url: string, allowedOrigins: readonly string
 }
 
 function buildAllowedOrigins(options: NavigationPolicyOptions): string[] {
-  if (options.isPackaged) {
+  if (options.isPackaged || !options.rendererDevUrl) {
+    // Packaged builds and unpackaged `loadFile` shells both use the local renderer.
     return ['file:'];
   }
 
-  const origins = [DEV_RENDERER_ORIGIN];
-  if (options.rendererDevUrl) {
-    try {
-      origins.push(new URL(options.rendererDevUrl).origin);
-    } catch {
-      // Ignore malformed development URLs; fall back to the default origin.
+  const origins = [DEV_RENDERER_ORIGIN, 'file:'];
+  try {
+    const parsed = new URL(options.rendererDevUrl);
+    origins.push(parsed.origin);
+    const portSuffix = parsed.port ? `:${parsed.port}` : '';
+    if (parsed.hostname === 'localhost') {
+      origins.push(`${parsed.protocol}//127.0.0.1${portSuffix}`);
+    } else if (parsed.hostname === '127.0.0.1') {
+      origins.push(`${parsed.protocol}//localhost${portSuffix}`);
     }
+  } catch {
+    // Ignore malformed development URLs; fall back to the default origin.
   }
   return [...new Set(origins)];
 }

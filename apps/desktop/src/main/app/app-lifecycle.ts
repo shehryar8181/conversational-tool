@@ -63,6 +63,8 @@ export async function startDesktopApplication(): Promise<void> {
         isPackaged: app.isPackaged,
         primaryWebContentsId: getPrimaryWindow()?.webContents.id ?? null,
         devServerOrigin,
+        // `electron .` / `pnpm start` load dist/renderer via file:// while still unpackaged.
+        allowFileRenderer: !app.isPackaged && !paths.rendererDevUrl,
       };
     },
     userDataPath: app.getPath('userData'),

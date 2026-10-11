@@ -6,12 +6,18 @@ export interface SenderTrustContext {
   readonly isPackaged: boolean;
   readonly primaryWebContentsId: number | null;
   readonly devServerOrigin?: string;
+  /**
+   * When the unpackaged shell loads the built renderer via `loadFile` (no Vite URL),
+   * the primary window's `file:` URL must be trusted the same way as packaged builds.
+   */
+  readonly allowFileRenderer?: boolean;
 }
 
 /**
  * Privileged IPC is accepted only from the primary BrowserWindow renderer.
- * Development: Vite origin (default http://localhost:5173).
- * Packaged: file:// URLs that load the bundled renderer.
+ * - Packaged: file: renderer URLs
+ * - Unpackaged + Vite: configured dev-server origin (localhost/127.0.0.1 equivalent)
+ * - Unpackaged + built files (`electron .`): file: renderer URLs when allowFileRenderer
  */
 export function isTrustedIpcSender(sender: WebContents, context: SenderTrustContext): boolean {
   if (context.primaryWebContentsId === null) {
@@ -37,10 +43,34 @@ export function isTrustedIpcSender(sender: WebContents, context: SenderTrustCont
     return false;
   }
 
-  if (context.isPackaged) {
-    return url.startsWith('file:');
+  if (url.startsWith('file:')) {
+    return context.isPackaged || Boolean(context.allowFileRenderer);
   }
 
-  const allowedOrigin = context.devServerOrigin ?? DEV_RENDERER_ORIGIN;
-  return url === allowedOrigin || url.startsWith(`${allowedOrigin}/`);
+  if (context.isPackaged) {
+    return false;
+  }
+
+  const allowedOrigins = collectDevOrigins(context.devServerOrigin ?? DEV_RENDERER_ORIGIN);
+  try {
+    return allowedOrigins.has(new URL(url).origin);
+  } catch {
+    return false;
+  }
+}
+
+function collectDevOrigins(primaryOrigin: string): Set<string> {
+  const origins = new Set<string>([primaryOrigin]);
+  try {
+    const parsed = new URL(primaryOrigin);
+    const portSuffix = parsed.port ? `:${parsed.port}` : '';
+    if (parsed.hostname === 'localhost') {
+      origins.add(`${parsed.protocol}//127.0.0.1${portSuffix}`);
+    } else if (parsed.hostname === '127.0.0.1') {
+      origins.add(`${parsed.protocol}//localhost${portSuffix}`);
+    }
+  } catch {
+    // Keep the primary origin only.
+  }
+  return origins;
 }

@@ -123,16 +123,20 @@ export function useDesktopScreenCapture({ api, authenticated }: UseDesktopScreen
         errorCode: null,
         operationId,
       }));
-    } catch {
+    } catch (error) {
       if (disposedRef.current || operationRef.current !== operationId) {
         return;
       }
+      const raw = error instanceof Error ? error.message : '';
+      const message = /untrusted/i.test(raw)
+        ? 'Unable to list capture sources from this window. Restart the desktop app and try again.'
+        : 'Unable to list capture sources. Try again.';
       setSnapshot((prev) => ({
         ...prev,
         phase: 'selecting',
         sources: [],
         selectedSourceId: null,
-        errorMessage: 'Unable to list capture sources. Try again.',
+        errorMessage: message,
         errorCode: 'enumeration_failed',
         operationId,
       }));

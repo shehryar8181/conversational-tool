@@ -173,11 +173,14 @@ describe('screen capture handlers', () => {
     expect(result.code).toBe('no_sources');
   });
 
-  it('rejects untrusted senders', async () => {
+  it('rejects untrusted senders without throwing through IPC', async () => {
     const handlers = createScreenCaptureHandlers(createContext(true), {
       getSources: vi.fn(async () => []),
     });
-    await expect(handlers.listSources(createEvent(2))).rejects.toThrow(/Untrusted/i);
+    const result = await handlers.listSources(createEvent(2));
+    expect(result.ok).toBe(false);
+    expect(result.code).toBe('enumeration_failed');
+    expect(result.message).toMatch(/restart the desktop app/i);
   });
 
   it('rejects malformed capture selections', async () => {

@@ -37,7 +37,9 @@ Privileged Electron APIs stay in the main process. The renderer never receives `
 | `desktop:screen-capture:list-sources` | Enumerate sanitized screens/windows + thumbs |
 | `desktop:screen-capture:capture`      | Capture one selected source as PNG bytes     |
 
-Sender trust uses the same primary-window validation as other privileged handlers.
+Sender trust uses the same primary-window validation as other privileged handlers. Unpackaged
+`electron .` / `pnpm start` loads the built renderer via `file:` while `app.isPackaged` is still
+false; that mode sets `allowFileRenderer` so capture IPC is not rejected as untrusted.
 
 ## Resource limits
 
@@ -71,4 +73,12 @@ Preview uses blob URLs. CSP `img-src` allows `'self' data: blob:` so large captu
 pnpm --filter @project/desktop test -- screen-capture
 ```
 
-Automated tests mock `desktopCapturer`. Native OS capture remains a manual desktop validation step.
+Native IPC smoke (list + capture through preload, no mocks):
+
+```powershell
+pnpm --filter @project/desktop build
+$env:SCREEN_CAPTURE_SMOKE_MODE="unpackaged-file"
+electron apps/desktop/scripts/screen-capture-ipc-smoke.cjs
+```
+
+Automated unit tests mock `desktopCapturer`. The smoke script exercises real Electron capture on the host.
