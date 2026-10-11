@@ -161,6 +161,14 @@ export {
 } from './answer/profile-context.js';
 
 export {
+  buildBehavioralInterviewGuidance,
+  classifyBehavioralCategory,
+  hasUsableBehavioralProfileFacts,
+  isBehavioralQuestion,
+  type BehavioralQuestionCategory,
+} from './answer/behavioral-interview-policy.js';
+
+export {
   classifyAnswerDepth,
   resolveAnswerOutputTokens,
   buildAnswerDepthGuidance,

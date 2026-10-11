@@ -27,6 +27,7 @@ import type {
 const MODE_LABELS: Record<(typeof ASSISTANCE_CONVERSATION_MODES)[number], string> = {
   general: 'General',
   interview: 'Interview',
+  behavioral_interview: 'Behavioral interview',
   meeting: 'Meeting',
   client_call: 'Client call',
   language_support: 'Language support',

@@ -3,6 +3,8 @@
  * for answer personalization. No extra model call.
  */
 
+import { isBehavioralQuestion } from './behavioral-interview-policy.js';
+
 export interface UserProfileFacts {
   readonly professionalSummary?: string | null;
   readonly currentRole?: string | null;
@@ -74,6 +76,19 @@ export function classifyProfileRelevance(questionText: string): ProfileContextCa
   }
   if (GOALS_RE.test(questionText)) {
     categories.push('goals');
+  }
+  // M20: behavioral experience questions need projects/achievements/background when available.
+  // Skills alone are never enough for a truthful STAR story (selection still labels them carefully).
+  if (isBehavioralQuestion(questionText)) {
+    if (!categories.includes('background')) {
+      categories.push('background');
+    }
+    if (!categories.includes('projects')) {
+      categories.push('projects');
+    }
+    if (!categories.includes('achievements')) {
+      categories.push('achievements');
+    }
   }
   if (categories.length === 0) {
     // Soft default for interview-style "tell me about yourself" variants already covered.

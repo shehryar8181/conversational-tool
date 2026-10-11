@@ -1,6 +1,7 @@
 export const ASSISTANCE_CONVERSATION_MODES = [
   'general',
   'interview',
+  'behavioral_interview',
   'meeting',
   'client_call',
   'language_support',

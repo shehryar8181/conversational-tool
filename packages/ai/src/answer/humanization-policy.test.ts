@@ -35,6 +35,8 @@ describe('humanization policy (M18)', () => {
     expect(buildStyleHumanizationGuidance('detailed')).toMatch(/trade-offs/i);
     expect(buildStyleHumanizationGuidance('concise', 'complex')).toMatch(/dense coverage/i);
     expect(buildModeHumanizationGuidance('interview')).toMatch(/interview/i);
+    expect(buildModeHumanizationGuidance('behavioral_interview')).toMatch(/behavioral_interview/i);
+    expect(buildModeHumanizationGuidance('behavioral_interview')).toMatch(/STAR/i);
     expect(buildModeHumanizationGuidance('client_call', 'complex')).toMatch(
       /do not sacrifice correctness/i,
     );

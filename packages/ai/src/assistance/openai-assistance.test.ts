@@ -512,4 +512,55 @@ describe('OpenAiAssistanceService', () => {
     expect(create).toHaveBeenCalledTimes(2);
     expect(deltas.join('')).toContain('follow up');
   });
+
+  it('passes behavioral_interview mode into M17 without a second classification call', async () => {
+    const detection = new FakeQuestionDetectionService();
+    detection.forceCompleteness = 'complete';
+    const answerEngine = new FakeAnswerEngine();
+    const service = createConversationAssistanceService({
+      textProvider: new FakeTextModelProvider(),
+      maxOutputTokens: 400,
+      detectionService: detection,
+      answerEngine,
+    });
+
+    const question = 'Tell me about a time you handled competing priorities.';
+    await service.generate({
+      requestId: '00000000-0000-4000-8000-000000000021',
+      automatic: true,
+      conversationMode: 'behavioral_interview',
+      responseStyle: 'balanced',
+      outputLanguage: 'same',
+      segments: [
+        {
+          segmentId: 's-behavioral',
+          text: question,
+          language: 'en',
+          finalizedAtMs: 1,
+        },
+      ],
+      profileFacts: {
+        personalizationEnabled: true,
+        professionalSummary: 'Engineer who balances delivery and support.',
+        currentRole: 'Senior Engineer',
+        skills: ['TypeScript'],
+        projects: [
+          {
+            title: 'Support triage',
+            description: 'Owned competing incident and feature work in one sprint.',
+          },
+        ],
+        achievements: [],
+      },
+    });
+
+    expect(detection.lastRequest?.conversationMode).toBe('behavioral_interview');
+    expect(answerEngine.lastRequest?.conversationMode).toBe('behavioral_interview');
+    expect(answerEngine.lastRequest?.questionText).toContain('competing priorities');
+    expect(
+      answerEngine.lastRequest?.profileContext?.lines.some((line) =>
+        line.includes('Support triage'),
+      ),
+    ).toBe(true);
+  });
 });

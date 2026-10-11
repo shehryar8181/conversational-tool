@@ -80,4 +80,4 @@ Automated tests use mocks / provider-free paths. Live answer-personalization qua
 
 ## Out of scope
 
-M20–M24 specialized modes, M30/M31 history, M36 resume ingestion, admin profile browsing, and automatic enrichment.
+M20 Behavioral Interview Mode reuses this profile selection for STAR-oriented answers (see [behavioral-interview-mode.md](./behavioral-interview-mode.md)). Still out of scope: M21–M24 modes, M30/M31 history, M36 resume ingestion, admin profile browsing, and automatic enrichment.

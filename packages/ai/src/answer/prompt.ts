@@ -1,3 +1,7 @@
+import {
+  buildBehavioralInterviewGuidance,
+  isBehavioralQuestion,
+} from './behavioral-interview-policy.js';
 import { buildAnswerDepthGuidance, classifyAnswerDepth } from './answer-depth-policy.js';
 import {
   HUMANIZATION_POLICY,
@@ -44,7 +48,24 @@ export function buildAnswerInstructions(): string {
 }
 
 export function buildAnswerInput(request: AnswerGenerationRequest): string {
-  const depth = classifyAnswerDepth(request.questionText, request.triggerType);
+  let depth = classifyAnswerDepth(request.questionText, request.triggerType);
+  // Behavioral examples usually need explanatory budget (STAR) without forcing architecture depth.
+  if (
+    request.conversationMode === 'behavioral_interview' &&
+    isBehavioralQuestion(request.questionText) &&
+    depth === 'simple'
+  ) {
+    depth = 'explanatory';
+  }
+
+  const behavioralGuidance =
+    request.conversationMode === 'behavioral_interview'
+      ? buildBehavioralInterviewGuidance({
+          questionText: request.questionText,
+          profileContext: request.profileContext,
+        })
+      : null;
+
   const lines = [
     buildModeHumanizationGuidance(request.conversationMode, depth),
     buildStyleHumanizationGuidance(request.responseStyle, depth),
@@ -67,6 +88,15 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
 
   if (request.profileContext && request.profileContext.lines.length > 0) {
     lines.push('', formatProfileContextForPrompt(request.profileContext));
+  }
+
+  if (behavioralGuidance) {
+    lines.push('', behavioralGuidance);
+  } else if (request.conversationMode === 'behavioral_interview') {
+    lines.push(
+      '',
+      'Behavioral interview mode is active, but this question is not a personal-experience prompt — answer normally without forcing a STAR story.',
+    );
   }
 
   lines.push(

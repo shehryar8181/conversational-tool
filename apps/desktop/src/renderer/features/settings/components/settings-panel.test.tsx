@@ -50,9 +50,42 @@ describe('SettingsPanel', () => {
     expect(screen.getByLabelText(/response style/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/response language/i)).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: /automatic answers/i })).toBeChecked();
+    expect(screen.getByRole('option', { name: /behavioral interview/i })).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText(/audio source type/i), 'system');
     expect(onSourceKindChange).toHaveBeenCalledWith('system');
+  });
+
+  it('notifies when behavioral interview mode is selected', async () => {
+    const user = userEvent.setup();
+    const onModeChange = vi.fn();
+
+    render(
+      <SettingsPanel
+        assistance={INITIAL_ASSISTANCE_SNAPSHOT}
+        audio={INITIAL_AUDIO_SOURCE_SNAPSHOT}
+        recording={false}
+        showDisclosure={false}
+        personalizationEnabled={false}
+        showPersonalizationDisclosure={false}
+        onRefreshDevices={vi.fn()}
+        onSourceKindChange={vi.fn()}
+        onMicrophoneDeviceChange={vi.fn()}
+        onApplicationSourceChange={vi.fn()}
+        onToggleAutomatic={vi.fn()}
+        onAcknowledgeDisclosure={vi.fn()}
+        onCancelDisclosure={vi.fn()}
+        onTogglePersonalization={vi.fn()}
+        onAcknowledgePersonalizationDisclosure={vi.fn()}
+        onCancelPersonalizationDisclosure={vi.fn()}
+        onModeChange={onModeChange}
+        onStyleChange={vi.fn()}
+        onLanguageChange={vi.fn()}
+      />,
+    );
+
+    await user.selectOptions(screen.getByLabelText(/conversation mode/i), 'behavioral_interview');
+    expect(onModeChange).toHaveBeenCalledWith('behavioral_interview');
   });
 
   it('disables source changes while recording and documents unsupported app capture', () => {

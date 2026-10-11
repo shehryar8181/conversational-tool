@@ -4,14 +4,15 @@ Core answer generation for Interview AI Assistant. Converts an eligible M15 dete
 
 ## Separation of concerns
 
-| Milestone | Responsibility                                                                                                      |
-| --------- | ------------------------------------------------------------------------------------------------------------------- |
-| M15       | Question / conversational-prompt detection (`shouldSuggest`, `triggerType`, `questionText`)                         |
-| M16       | Provider-neutral `TextModelProvider` + OpenAI adapter                                                               |
-| M17       | Answer engine: generate one coherent answer for a detected question                                                 |
-| M18       | Humanization policy inside the M17 generation request (no second rewrite call by default)                           |
-| M19       | Optional user-owned professional context personalization (see [user-context-profile.md](./user-context-profile.md)) |
-| M20+      | Specialized modes (not in M17–M19)                                                                                  |
+| Milestone | Responsibility                                                                                                                   |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| M15       | Question / conversational-prompt detection (`shouldSuggest`, `triggerType`, `questionText`)                                      |
+| M16       | Provider-neutral `TextModelProvider` + OpenAI adapter                                                                            |
+| M17       | Answer engine: generate one coherent answer for a detected question                                                              |
+| M18       | Humanization policy inside the M17 generation request (no second rewrite call by default)                                        |
+| M19       | Optional user-owned professional context personalization (see [user-context-profile.md](./user-context-profile.md))              |
+| M20       | Behavioral Interview Mode — STAR-oriented policy inside M17 (see [behavioral-interview-mode.md](./behavioral-interview-mode.md)) |
+| M21+      | Other specialized modes (not in M17–M20)                                                                                         |
 
 See [answer-humanization.md](./answer-humanization.md) for M18 policy details.
 
@@ -21,6 +22,7 @@ See [answer-humanization.md](./answer-humanization.md) for M18 policy details.
 Finalized transcript
   → M15 QuestionDetectionService
   → eligible detection (or manual request with context)
+  → optional M20 behavioral policy when conversationMode=behavioral_interview
   → optional M19 selected profile facts (only if personalization enabled)
   → M17 AnswerEngine (+ M18 humanization instructions)
   → M16 TextModelProvider (single call)
@@ -118,4 +120,4 @@ Live microphone → answer verification requires `OPENAI_API_KEY`, running API, 
 
 ## Out of scope (later milestones)
 
-User profile intelligence (M19), specialized interview/coding modes (M20–M24), conversation history (M30–M31), full multilingual engine (M32–M33).
+Specialized technical/coding modes (M21–M24), conversation history (M30–M31), full multilingual engine (M32–M33). Behavioral Interview Mode is documented in [behavioral-interview-mode.md](./behavioral-interview-mode.md).

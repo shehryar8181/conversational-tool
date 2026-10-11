@@ -37,7 +37,11 @@ export class FakeQuestionDetectionService implements QuestionDetectionService {
     const text = combined.toLowerCase();
     const looksLikeQuestion =
       text.includes('?') ||
-      /^(what|why|how|when|where|who|can|could|would|do|does|is|are)\b/.test(text.trim());
+      /^(what|why|how|when|where|who|can|could|would|do|does|is|are)\b/.test(text.trim()) ||
+      // Behavioral interview prompts (M20) often omit a trailing "?" but are still eligible.
+      /\b(tell me about a time|describe a time|give me an example|have you ever|walk me through a time)\b/.test(
+        text,
+      );
     const incomplete =
       this.forceCompleteness === 'incomplete' ||
       this.forceCompleteness === 'ambiguous' ||
