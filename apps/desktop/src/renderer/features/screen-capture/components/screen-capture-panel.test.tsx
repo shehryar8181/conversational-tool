@@ -138,4 +138,30 @@ describe('ScreenCapturePanel', () => {
     );
     expect(screen.getByTestId('screen-capture-confirm')).toBeDisabled();
   });
+
+  it('shows a retry action when enumeration fails with no sources', async () => {
+    const user = userEvent.setup();
+    const onOpenPicker = vi.fn();
+    render(
+      <ScreenCapturePanel
+        snapshot={{
+          ...baseSnapshot,
+          phase: 'selecting',
+          sources: [],
+          errorMessage: 'Looking for screens and windows took too long. Try again.',
+          errorCode: 'timeout',
+        }}
+        onOpenPicker={onOpenPicker}
+        onCancelPicker={vi.fn()}
+        onSelectSource={vi.fn()}
+        onCapture={vi.fn()}
+        onRecapture={vi.fn()}
+        onClear={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('screen-capture-picker-error')).toHaveTextContent(/too long/i);
+    await user.click(screen.getByTestId('screen-capture-retry'));
+    expect(onOpenPicker).toHaveBeenCalled();
+  });
 });

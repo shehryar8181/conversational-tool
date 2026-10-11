@@ -94,33 +94,49 @@ export function useDesktopScreenCapture({ api, authenticated }: UseDesktopScreen
       operationId,
     }));
 
-    const result = await api.screenCapture.listSources();
-    if (disposedRef.current || operationRef.current !== operationId) {
-      return;
-    }
+    try {
+      const result = await api.screenCapture.listSources();
+      if (disposedRef.current || operationRef.current !== operationId) {
+        return;
+      }
 
-    if (!result.ok) {
+      if (!result.ok) {
+        // Keep the picker open so the user can retry without re-opening.
+        setSnapshot((prev) => ({
+          ...prev,
+          phase: 'selecting',
+          sources: [],
+          selectedSourceId: null,
+          errorMessage: result.message ?? 'Unable to list capture sources.',
+          errorCode: (result.code as ScreenCaptureErrorCode | undefined) ?? 'enumeration_failed',
+          operationId,
+        }));
+        return;
+      }
+
       setSnapshot((prev) => ({
         ...prev,
-        phase: prev.capture ? 'ready' : 'error',
-        sources: [],
+        phase: 'selecting',
+        sources: result.sources,
         selectedSourceId: null,
-        errorMessage: result.message ?? 'Unable to list capture sources.',
-        errorCode: (result.code as ScreenCaptureErrorCode | undefined) ?? 'enumeration_failed',
+        errorMessage: null,
+        errorCode: null,
         operationId,
       }));
-      return;
+    } catch {
+      if (disposedRef.current || operationRef.current !== operationId) {
+        return;
+      }
+      setSnapshot((prev) => ({
+        ...prev,
+        phase: 'selecting',
+        sources: [],
+        selectedSourceId: null,
+        errorMessage: 'Unable to list capture sources. Try again.',
+        errorCode: 'enumeration_failed',
+        operationId,
+      }));
     }
-
-    setSnapshot((prev) => ({
-      ...prev,
-      phase: 'selecting',
-      sources: result.sources,
-      selectedSourceId: null,
-      errorMessage: null,
-      errorCode: null,
-      operationId,
-    }));
   }, [api, authenticated]);
 
   const cancelSourcePicker = useCallback(() => {
@@ -177,36 +193,49 @@ export function useDesktopScreenCapture({ api, authenticated }: UseDesktopScreen
       operationId,
     }));
 
-    const result = await api.screenCapture.capture({ sourceId: selectedSourceId });
-    if (disposedRef.current || operationRef.current !== operationId) {
-      return;
-    }
+    try {
+      const result = await api.screenCapture.capture({ sourceId: selectedSourceId });
+      if (disposedRef.current || operationRef.current !== operationId) {
+        return;
+      }
 
-    if (!result.ok || !result.image) {
+      if (!result.ok || !result.image) {
+        setSnapshot((prev) => ({
+          ...prev,
+          phase: prev.capture ? 'ready' : 'selecting',
+          errorMessage: result.message ?? 'Unable to capture the selected source.',
+          errorCode: (result.code as ScreenCaptureErrorCode | undefined) ?? 'capture_failed',
+          operationId,
+        }));
+        return;
+      }
+
+      const previewUrl = toPreviewUrl(result.image.pngBytes);
+      setSnapshot((prev) => {
+        revokePreviewUrl(prev.previewUrl);
+        return {
+          phase: 'ready',
+          sources: [],
+          selectedSourceId: result.image!.sourceId,
+          capture: toMeta(result.image!),
+          previewUrl,
+          errorMessage: null,
+          errorCode: null,
+          operationId,
+        };
+      });
+    } catch {
+      if (disposedRef.current || operationRef.current !== operationId) {
+        return;
+      }
       setSnapshot((prev) => ({
         ...prev,
-        phase: prev.capture ? 'ready' : 'error',
-        errorMessage: result.message ?? 'Unable to capture the selected source.',
-        errorCode: (result.code as ScreenCaptureErrorCode | undefined) ?? 'capture_failed',
+        phase: prev.capture ? 'ready' : 'selecting',
+        errorMessage: 'Unable to capture the selected source. Try again.',
+        errorCode: 'capture_failed',
         operationId,
       }));
-      return;
     }
-
-    const previewUrl = toPreviewUrl(result.image.pngBytes);
-    setSnapshot((prev) => {
-      revokePreviewUrl(prev.previewUrl);
-      return {
-        phase: 'ready',
-        sources: [],
-        selectedSourceId: result.image!.sourceId,
-        capture: toMeta(result.image!),
-        previewUrl,
-        errorMessage: null,
-        errorCode: null,
-        operationId,
-      };
-    });
   }, [api, authenticated]);
 
   const recapture = useCallback(async () => {
@@ -229,40 +258,53 @@ export function useDesktopScreenCapture({ api, authenticated }: UseDesktopScreen
       operationId,
     }));
 
-    const result = await api.screenCapture.capture({ sourceId });
-    if (disposedRef.current || operationRef.current !== operationId) {
-      return;
-    }
+    try {
+      const result = await api.screenCapture.capture({ sourceId });
+      if (disposedRef.current || operationRef.current !== operationId) {
+        return;
+      }
 
-    if (!result.ok || !result.image) {
-      // Keep prior capture when replacement fails.
+      if (!result.ok || !result.image) {
+        // Keep prior capture when replacement fails.
+        setSnapshot((prev) => ({
+          ...prev,
+          phase: prev.capture ? 'ready' : 'error',
+          errorMessage: result.message ?? 'Unable to recapture. Choose a source again.',
+          errorCode: (result.code as ScreenCaptureErrorCode | undefined) ?? 'capture_failed',
+          operationId,
+        }));
+        if (result.code === 'source_unavailable') {
+          await openSourcePicker();
+        }
+        return;
+      }
+
+      const previewUrl = toPreviewUrl(result.image.pngBytes);
+      setSnapshot((prev) => {
+        revokePreviewUrl(prev.previewUrl);
+        return {
+          phase: 'ready',
+          sources: [],
+          selectedSourceId: result.image!.sourceId,
+          capture: toMeta(result.image!),
+          previewUrl,
+          errorMessage: null,
+          errorCode: null,
+          operationId,
+        };
+      });
+    } catch {
+      if (disposedRef.current || operationRef.current !== operationId) {
+        return;
+      }
       setSnapshot((prev) => ({
         ...prev,
         phase: prev.capture ? 'ready' : 'error',
-        errorMessage: result.message ?? 'Unable to recapture. Choose a source again.',
-        errorCode: (result.code as ScreenCaptureErrorCode | undefined) ?? 'capture_failed',
+        errorMessage: 'Unable to recapture. Try again.',
+        errorCode: 'capture_failed',
         operationId,
       }));
-      if (result.code === 'source_unavailable') {
-        await openSourcePicker();
-      }
-      return;
     }
-
-    const previewUrl = toPreviewUrl(result.image.pngBytes);
-    setSnapshot((prev) => {
-      revokePreviewUrl(prev.previewUrl);
-      return {
-        phase: 'ready',
-        sources: [],
-        selectedSourceId: result.image!.sourceId,
-        capture: toMeta(result.image!),
-        previewUrl,
-        errorMessage: null,
-        errorCode: null,
-        operationId,
-      };
-    });
   }, [api, authenticated, openSourcePicker]);
 
   return {

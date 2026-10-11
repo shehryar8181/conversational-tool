@@ -65,12 +65,19 @@ function createSource(partial: {
   } as unknown as Electron.DesktopCapturerSource;
 }
 
+function createGetSources(all: Electron.DesktopCapturerSource[]) {
+  return vi.fn(async (options: Electron.SourcesOptions) => {
+    const types = options.types ?? [];
+    return all.filter((source) => types.some((type) => source.id.startsWith(`${type}:`)));
+  });
+}
+
 describe('screen capture handlers', () => {
-  it('lists sanitized screen and window sources with minimal metadata', async () => {
-    const getSources = vi.fn(async () => [
-      createSource({ id: 'screen:0:0', name: 'Display 1' }),
-      createSource({ id: 'window:12:0', name: 'Editor\u0001Private' }),
-      createSource({ id: 'weird', name: 'Ignored' }),
+  it('lists sanitized screen and window sources without requiring thumbnails', async () => {
+    const getSources = createGetSources([
+      createSource({ id: 'screen:0:0', name: 'Display 1', empty: true }),
+      createSource({ id: 'window:12:0', name: 'Editor\u0001Private', empty: true }),
+      createSource({ id: 'weird', name: 'Ignored', empty: true }),
     ]);
     const handlers = createScreenCaptureHandlers(createContext(), { getSources });
 
@@ -81,10 +88,69 @@ describe('screen capture handlers', () => {
       id: 'screen:0:0',
       kind: 'screen',
       label: 'Display 1',
-      thumbnailDataUrl: 'data:image/png;base64,aaaa',
+      thumbnailDataUrl: null,
     });
     expect(result.sources[1]?.label).toBe('Editor Private');
-    expect(result.sources[1]).not.toHaveProperty('appIcon');
+    expect(getSources).toHaveBeenCalledWith(
+      expect.objectContaining({
+        types: ['screen'],
+        thumbnailSize: { width: 0, height: 0 },
+      }),
+    );
+    expect(getSources).toHaveBeenCalledWith(
+      expect.objectContaining({
+        types: ['window'],
+        thumbnailSize: { width: 0, height: 0 },
+      }),
+    );
+  });
+
+  it('returns screens when window enumeration times out', async () => {
+    const getSources = vi.fn(async (options: Electron.SourcesOptions) => {
+      if (options.types?.includes('window')) {
+        return await new Promise<Electron.DesktopCapturerSource[]>(() => {
+          // hang until timeout
+        });
+      }
+      return [createSource({ id: 'screen:0:0', name: 'Display 1', empty: true })];
+    });
+    const handlers = createScreenCaptureHandlers(createContext(), { getSources });
+
+    vi.useFakeTimers();
+    const pending = handlers.listSources(createEvent());
+    await vi.advanceTimersByTimeAsync(8_000);
+    const result = await pending;
+    vi.useRealTimers();
+
+    expect(result.ok).toBe(true);
+    expect(result.sources).toEqual([
+      {
+        id: 'screen:0:0',
+        kind: 'screen',
+        label: 'Display 1',
+        thumbnailDataUrl: null,
+      },
+    ]);
+  });
+
+  it('returns a timeout error when every enumeration attempt stalls', async () => {
+    const getSources = vi.fn(
+      async () =>
+        await new Promise<Electron.DesktopCapturerSource[]>(() => {
+          // hang
+        }),
+    );
+    const handlers = createScreenCaptureHandlers(createContext(), { getSources });
+
+    vi.useFakeTimers();
+    const pending = handlers.listSources(createEvent());
+    await vi.advanceTimersByTimeAsync(8_000);
+    const result = await pending;
+    vi.useRealTimers();
+
+    expect(result.ok).toBe(false);
+    expect(result.code).toBe('timeout');
+    expect(result.message).toMatch(/too long/i);
   });
 
   it('returns a sanitized error when enumeration fails', async () => {
@@ -125,7 +191,7 @@ describe('screen capture handlers', () => {
 
   it('captures an explicit source and returns PNG metadata without inventing another source', async () => {
     const png = Buffer.alloc(64, 7);
-    const getSources = vi.fn(async () => [
+    const getSources = createGetSources([
       createSource({
         id: 'window:9:0',
         name: 'Terminal',
@@ -153,7 +219,7 @@ describe('screen capture handlers', () => {
 
   it('does not silently switch when the selected source disappears', async () => {
     const handlers = createScreenCaptureHandlers(createContext(), {
-      getSources: vi.fn(async () => [
+      getSources: createGetSources([
         createSource({ id: 'window:10:0', name: 'Other', width: 100, height: 100 }),
       ]),
     });
@@ -164,7 +230,7 @@ describe('screen capture handlers', () => {
 
   it('rejects oversized PNG payloads', async () => {
     const handlers = createScreenCaptureHandlers(createContext(), {
-      getSources: vi.fn(async () => [
+      getSources: createGetSources([
         createSource({
           id: 'screen:0:0',
           name: 'Huge',

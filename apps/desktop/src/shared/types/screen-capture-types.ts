@@ -13,6 +13,7 @@ export const SCREEN_CAPTURE_ERROR_CODES = [
   'unsupported',
   'busy',
   'canceled',
+  'timeout',
 ] as const;
 export type ScreenCaptureErrorCode = (typeof SCREEN_CAPTURE_ERROR_CODES)[number];
 

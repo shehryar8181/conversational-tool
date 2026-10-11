@@ -144,7 +144,11 @@ export function ScreenCapturePanel({
           </DialogHeader>
 
           {snapshot.phase === 'listing' ? (
-            <p className="text-sm text-muted-foreground" role="status">
+            <p
+              className="text-sm text-muted-foreground"
+              role="status"
+              data-testid="screen-capture-listing"
+            >
               Looking for screens and windows…
             </p>
           ) : (
@@ -152,6 +156,15 @@ export function ScreenCapturePanel({
               className="max-h-72 space-y-4 overflow-auto pr-1"
               data-testid="screen-capture-sources"
             >
+              {snapshot.errorMessage ? (
+                <p
+                  className="text-sm text-destructive"
+                  role="alert"
+                  data-testid="screen-capture-picker-error"
+                >
+                  {snapshot.errorMessage}
+                </p>
+              ) : null}
               {screens.length > 0 ? (
                 <SourceGroup
                   title="Screens"
@@ -168,7 +181,7 @@ export function ScreenCapturePanel({
                   onSelect={onSelectSource}
                 />
               ) : null}
-              {screens.length === 0 && windows.length === 0 ? (
+              {screens.length === 0 && windows.length === 0 && !snapshot.errorMessage ? (
                 <p className="text-sm text-muted-foreground" role="status">
                   No capture sources are available.
                 </p>
@@ -180,6 +193,19 @@ export function ScreenCapturePanel({
             <Button type="button" variant="outline" onClick={onCancelPicker}>
               Cancel
             </Button>
+            {snapshot.phase === 'selecting' && snapshot.sources.length === 0 ? (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={capturing}
+                onClick={() => {
+                  void onOpenPicker();
+                }}
+                data-testid="screen-capture-retry"
+              >
+                Retry
+              </Button>
+            ) : null}
             <Button
               type="button"
               disabled={!selected || capturing || snapshot.phase === 'listing'}

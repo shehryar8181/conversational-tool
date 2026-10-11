@@ -209,4 +209,57 @@ describe('useDesktopScreenCapture', () => {
 
     expect(request).not.toHaveBeenCalled();
   });
+
+  it('surfaces IPC enumeration failures without staying on listing forever', async () => {
+    const api = createApi({
+      listSources: vi.fn(async () => {
+        throw new Error('Desktop operation failed');
+      }),
+    });
+    const { result } = renderHook(() => useDesktopScreenCapture({ api, authenticated: true }));
+
+    await act(async () => {
+      await result.current.openSourcePicker();
+    });
+
+    expect(result.current.snapshot.phase).toBe('selecting');
+    expect(result.current.snapshot.errorCode).toBe('enumeration_failed');
+    expect(result.current.snapshot.errorMessage).toMatch(/try again/i);
+  });
+
+  it('keeps the picker open for empty source results so retry works', async () => {
+    const listSources = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        sources: [],
+        code: 'no_sources',
+        message: 'No screens or windows are available to capture.',
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        sources: [
+          {
+            id: 'screen:0:0',
+            kind: 'screen',
+            label: 'Display 1',
+            thumbnailDataUrl: null,
+          },
+        ],
+      });
+    const api = createApi({ listSources });
+    const { result } = renderHook(() => useDesktopScreenCapture({ api, authenticated: true }));
+
+    await act(async () => {
+      await result.current.openSourcePicker();
+    });
+    expect(result.current.snapshot.phase).toBe('selecting');
+    expect(result.current.snapshot.errorCode).toBe('no_sources');
+
+    await act(async () => {
+      await result.current.openSourcePicker();
+    });
+    expect(result.current.snapshot.sources).toHaveLength(1);
+    expect(result.current.snapshot.errorMessage).toBeNull();
+  });
 });

@@ -41,15 +41,18 @@ Sender trust uses the same primary-window validation as other privileged handler
 
 ## Resource limits
 
-| Limit            | Value     |
-| ---------------- | --------- |
-| Thumbnail box    | 160×90    |
-| Capture max edge | 1920 px   |
-| Max pixels       | 1920×1920 |
-| Max PNG payload  | 8 MiB     |
-| Max sources      | 48        |
+| Limit               | Value                                    |
+| ------------------- | ---------------------------------------- |
+| List thumbnail size | 0×0 (skip thumbnails during enumeration) |
+| Screen enum timeout | 5 s                                      |
+| Window enum timeout | 8 s                                      |
+| Capture timeout     | 12 s                                     |
+| Capture max edge    | 1920 px                                  |
+| Max pixels          | 1920×1920                                |
+| Max PNG payload     | 8 MiB                                    |
+| Max sources         | 48                                       |
 
-Aspect ratio is preserved by Electron’s thumbnail scaling. Oversized or empty images fail with a sanitized error; the previous capture is kept on failed replacement.
+Listing asks Electron for screens and windows separately with zero-size thumbnails so Windows DWM thumbnail generation cannot hang the picker. Capture still requests a bounded high-resolution snapshot for the selected source only. Oversized or empty images fail with a sanitized error; the previous capture is kept on failed replacement. Enumeration failures and timeouts keep the picker open with Retry.
 
 ## Privacy
 

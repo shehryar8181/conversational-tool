@@ -4,6 +4,7 @@ import type {
   DesktopScreenCaptureSource,
   ScreenCaptureCaptureRequest,
   ScreenCaptureCaptureResult,
+  ScreenCaptureErrorCode,
   ScreenCaptureListSourcesResult,
   ScreenCaptureSourceKind,
 } from '../../shared/types/screen-capture-types.js';
@@ -13,12 +14,15 @@ import { IpcValidationError } from '../ipc/ipc-validation.js';
 import { mainLogger } from '../lib/logger.js';
 import { isTrustedIpcSender } from '../security/sender-validation.js';
 import {
+  SCREEN_CAPTURE_CAPTURE_TIMEOUT_MS,
+  SCREEN_CAPTURE_LIST_THUMBNAIL_SIZE,
   SCREEN_CAPTURE_MAX_DIMENSION,
   SCREEN_CAPTURE_MAX_PIXELS,
   SCREEN_CAPTURE_MAX_PNG_BYTES,
   SCREEN_CAPTURE_MAX_SOURCES,
   SCREEN_CAPTURE_MAX_THUMBNAIL_DATA_URL_LENGTH,
-  SCREEN_CAPTURE_THUMBNAIL_SIZE,
+  SCREEN_CAPTURE_SCREEN_ENUM_TIMEOUT_MS,
+  SCREEN_CAPTURE_WINDOW_ENUM_TIMEOUT_MS,
 } from './screen-capture-limits.js';
 import {
   createCaptureOperationId,
@@ -26,6 +30,7 @@ import {
   sanitizeCaptureSourceLabel,
   sourceKindFromId,
 } from './screen-capture-sanitize.js';
+import { withScreenCaptureTimeout } from './screen-capture-timeout.js';
 
 export type DesktopCapturerGetSources = (
   options: Electron.SourcesOptions,
@@ -48,7 +53,6 @@ function mapSourceKind(source: DesktopCapturerSource): ScreenCaptureSourceKind |
   if (fromId) {
     return fromId;
   }
-  // Fallback when platform IDs diverge slightly: trust Electron's id prefix only.
   if (source.id.startsWith('screen:')) {
     return 'screen';
   }
@@ -93,6 +97,33 @@ function toListedSource(source: DesktopCapturerSource): DesktopScreenCaptureSour
   };
 }
 
+function classifyEnumerationError(error: unknown): {
+  code: ScreenCaptureErrorCode;
+  message: string;
+} {
+  const message = error instanceof Error ? error.message : '';
+  if (/timed out/i.test(message)) {
+    return {
+      code: 'timeout',
+      message: 'Looking for screens and windows took too long. Try again.',
+    };
+  }
+  const permissionDenied =
+    /denied|permission|not authorized|not allowed/i.test(message) ||
+    (process.platform === 'darwin' && /screen/i.test(message));
+  if (permissionDenied) {
+    return {
+      code: 'permission_denied',
+      message:
+        'Screen capture permission is required. Enable it in system settings, then try again.',
+    };
+  }
+  return {
+    code: 'enumeration_failed',
+    message: 'Unable to list capture sources.',
+  };
+}
+
 export function createScreenCaptureHandlers(
   context: DesktopIpcContext,
   deps: ScreenCaptureHandlerDeps = {},
@@ -101,54 +132,91 @@ export function createScreenCaptureHandlers(
   const now = deps.now ?? (() => new Date());
   let captureInFlight = false;
 
+  async function enumerateKind(
+    kind: ScreenCaptureSourceKind,
+    timeoutMs: number,
+  ): Promise<{ sources: DesktopScreenCaptureSource[]; error: Error | null }> {
+    try {
+      const raw = await withScreenCaptureTimeout(
+        getSources({
+          types: [kind],
+          // Zero size skips thumbnail generation (avoids Windows DWM hangs).
+          thumbnailSize: {
+            width: SCREEN_CAPTURE_LIST_THUMBNAIL_SIZE.width,
+            height: SCREEN_CAPTURE_LIST_THUMBNAIL_SIZE.height,
+          },
+          fetchWindowIcons: false,
+        }),
+        timeoutMs,
+        `${kind} enumeration`,
+      );
+      return {
+        sources: raw
+          .map(toListedSource)
+          .filter((source): source is DesktopScreenCaptureSource => source !== null)
+          .filter((source) => source.kind === kind),
+        error: null,
+      };
+    } catch (error) {
+      return {
+        sources: [],
+        error: error instanceof Error ? error : new Error('enumeration_failed'),
+      };
+    }
+  }
+
   return {
     async listSources(event: IpcMainInvokeEvent): Promise<ScreenCaptureListSourcesResult> {
       assertTrusted(event, context);
-      try {
-        const raw = await getSources({
-          types: ['screen', 'window'],
-          thumbnailSize: {
-            width: SCREEN_CAPTURE_THUMBNAIL_SIZE.width,
-            height: SCREEN_CAPTURE_THUMBNAIL_SIZE.height,
-          },
-          fetchWindowIcons: false,
-        });
-        const sources = raw
-          .map(toListedSource)
-          .filter((source): source is DesktopScreenCaptureSource => source !== null)
-          .slice(0, SCREEN_CAPTURE_MAX_SOURCES);
 
-        if (sources.length === 0) {
-          return {
-            ok: false,
-            sources: [],
-            code: 'no_sources',
-            message: 'No screens or windows are available to capture.',
-          };
+      // Enumerate kinds separately so a hung window-thumbnail pass cannot block screens.
+      const [screensResult, windowsResult] = await Promise.all([
+        enumerateKind('screen', SCREEN_CAPTURE_SCREEN_ENUM_TIMEOUT_MS),
+        enumerateKind('window', SCREEN_CAPTURE_WINDOW_ENUM_TIMEOUT_MS),
+      ]);
+
+      const sources = [...screensResult.sources, ...windowsResult.sources].slice(
+        0,
+        SCREEN_CAPTURE_MAX_SOURCES,
+      );
+
+      if (sources.length > 0) {
+        if (screensResult.error || windowsResult.error) {
+          mainLogger.warn('Partial screen capture source enumeration', {
+            screensOk: !screensResult.error,
+            windowsOk: !windowsResult.error,
+            screenCount: screensResult.sources.length,
+            windowCount: windowsResult.sources.length,
+          });
+        } else {
+          mainLogger.info('Listed screen capture sources', {
+            screenCount: screensResult.sources.length,
+            windowCount: windowsResult.sources.length,
+          });
         }
-
-        mainLogger.info('Listed screen capture sources', {
-          screenCount: sources.filter((s) => s.kind === 'screen').length,
-          windowCount: sources.filter((s) => s.kind === 'window').length,
-        });
         return { ok: true, sources };
-      } catch (error) {
-        const message = error instanceof Error ? error.message : '';
-        const permissionDenied =
-          /denied|permission|not authorized|not allowed/i.test(message) ||
-          (process.platform === 'darwin' && /screen/i.test(message));
+      }
+
+      const firstError = screensResult.error ?? windowsResult.error;
+      if (firstError) {
+        const classified = classifyEnumerationError(firstError);
         mainLogger.error('Screen capture source enumeration failed', {
-          reason: permissionDenied ? 'permission_denied' : 'enumeration_failed',
+          reason: classified.code,
         });
         return {
           ok: false,
           sources: [],
-          code: permissionDenied ? 'permission_denied' : 'enumeration_failed',
-          message: permissionDenied
-            ? 'Screen capture permission is required. Enable it in system settings, then try again.'
-            : 'Unable to list capture sources.',
+          code: classified.code,
+          message: classified.message,
         };
       }
+
+      return {
+        ok: false,
+        sources: [],
+        code: 'no_sources',
+        message: 'No screens or windows are available to capture.',
+      };
     },
 
     async captureSource(
@@ -186,14 +254,18 @@ export function createScreenCaptureHandlers(
 
       captureInFlight = true;
       try {
-        const rawSources = await getSources({
-          types: [expectedKind],
-          thumbnailSize: {
-            width: SCREEN_CAPTURE_MAX_DIMENSION,
-            height: SCREEN_CAPTURE_MAX_DIMENSION,
-          },
-          fetchWindowIcons: false,
-        });
+        const rawSources = await withScreenCaptureTimeout(
+          getSources({
+            types: [expectedKind],
+            thumbnailSize: {
+              width: SCREEN_CAPTURE_MAX_DIMENSION,
+              height: SCREEN_CAPTURE_MAX_DIMENSION,
+            },
+            fetchWindowIcons: false,
+          }),
+          SCREEN_CAPTURE_CAPTURE_TIMEOUT_MS,
+          'capture',
+        );
 
         const match = rawSources.find((source) => source.id === request.sourceId);
         if (!match) {
@@ -289,6 +361,14 @@ export function createScreenCaptureHandlers(
         };
       } catch (error) {
         const message = error instanceof Error ? error.message : '';
+        if (/timed out/i.test(message)) {
+          mainLogger.error('Screen capture failed', { reason: 'timeout' });
+          return {
+            ok: false,
+            code: 'timeout',
+            message: 'Capture took too long. Try another source or try again.',
+          };
+        }
         const permissionDenied = /denied|permission|not authorized|not allowed/i.test(message);
         mainLogger.error('Screen capture failed', {
           reason: permissionDenied ? 'permission_denied' : 'capture_failed',
