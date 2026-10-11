@@ -6,6 +6,7 @@ import { createProfessionalProfileHandlers } from '../professional-profile/profe
 import { createAssistanceHandlers } from '../realtime/assistance-handlers.js';
 import { createRealtimeHandlers } from '../realtime/realtime-handlers.js';
 import { createTranscriptionHandlers } from '../realtime/transcription-handlers.js';
+import { createScreenCaptureHandlers } from '../screen-capture/screen-capture-handlers.js';
 import { mainLogger } from '../lib/logger.js';
 import { IpcInvokeChannels } from './ipc-channels.js';
 import { IpcValidationError } from './ipc-validation.js';
@@ -27,6 +28,7 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
   const assistanceHandlers = createAssistanceHandlers(context);
   const professionalProfileHandlers = createProfessionalProfileHandlers(context);
   const audioSourceHandlers = createAudioSourceHandlers();
+  const screenCaptureHandlers = createScreenCaptureHandlers(context);
 
   ipcMain.handle(IpcInvokeChannels.applicationGetInfo, wrap(windowHandlers.getApplicationInfo));
   ipcMain.handle(IpcInvokeChannels.windowMinimize, wrap(windowHandlers.minimize));
@@ -73,6 +75,11 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
     IpcInvokeChannels.professionalProfileDelete,
     wrap(professionalProfileHandlers.delete),
   );
+  ipcMain.handle(
+    IpcInvokeChannels.screenCaptureListSources,
+    wrap(screenCaptureHandlers.listSources),
+  );
+  ipcMain.handle(IpcInvokeChannels.screenCaptureCapture, wrap(screenCaptureHandlers.captureSource));
 
   registered = true;
   mainLogger.info('Registered desktop IPC handlers');

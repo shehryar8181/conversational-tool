@@ -5,6 +5,7 @@ import { useDesktopAssistance } from '../../assistance/state/use-desktop-assista
 import { useDesktopAuth } from '../../auth/state/use-desktop-auth.js';
 import { useDesktopProfessionalProfile } from '../../profile/state/use-desktop-professional-profile.js';
 import { useDesktopRealtime } from '../../realtime/state/use-desktop-realtime.js';
+import { useDesktopScreenCapture } from '../../screen-capture/state/use-desktop-screen-capture.js';
 import { useDesktopAudioSource } from '../../settings/state/use-desktop-audio-source.js';
 import { useDesktopTranscription } from '../../transcription/state/use-desktop-transcription.js';
 import { useAssistantShell } from '../state/use-assistant-shell.js';
@@ -32,6 +33,7 @@ export function AssistantShell() {
     transcriptionSnapshot: transcription.snapshot,
   });
   const professionalProfile = useDesktopProfessionalProfile({ api, authenticated });
+  const screenCapture = useDesktopScreenCapture({ api, authenticated });
   const [activeView, setActiveView] = useState<'assistant' | 'settings' | 'profile'>('assistant');
   const productName = state.applicationInfo?.productName ?? 'Conversational Tool';
   const environmentLabel =
@@ -43,6 +45,7 @@ export function AssistantShell() {
   const handleSignOut = () => {
     void transcription.stopListening();
     assistance.reset();
+    screenCapture.clearCapture();
     setActiveView('assistant');
     void signOut();
   };
@@ -82,6 +85,7 @@ export function AssistantShell() {
         assistanceShowDisclosure={assistance.showDisclosure}
         audioSourceSnapshot={audioSource.snapshot}
         audioSourceLabel={audioSource.sourceLabel}
+        screenCaptureSnapshot={screenCapture.snapshot}
         activeView={activeView}
         profileDraft={professionalProfile.draft}
         profileDirty={professionalProfile.dirty}
@@ -156,6 +160,18 @@ export function AssistantShell() {
           void assistance.copySuggestion();
         }}
         onDismissSuggestion={assistance.dismissSuggestion}
+        onOpenScreenCapture={() => {
+          void screenCapture.openSourcePicker();
+        }}
+        onCancelScreenCapturePicker={screenCapture.cancelSourcePicker}
+        onSelectScreenCaptureSource={screenCapture.selectSource}
+        onCaptureScreen={() => {
+          void screenCapture.captureSelected();
+        }}
+        onRecaptureScreen={() => {
+          void screenCapture.recapture();
+        }}
+        onClearScreenCapture={screenCapture.clearCapture}
       />
     </div>
   );

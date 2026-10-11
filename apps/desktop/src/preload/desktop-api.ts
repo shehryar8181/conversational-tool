@@ -10,6 +10,7 @@ import type {
   DesktopAuthApi,
   DesktopProfessionalProfileApi,
   DesktopRealtimeApi,
+  DesktopScreenCaptureApi,
   DesktopTranscriptionApi,
 } from '../shared/types/desktop-api.js';
 import type { UpsertProfessionalProfileInput } from '../shared/types/professional-profile-types.js';
@@ -24,6 +25,7 @@ import type {
   TranscriptionStartRequest,
   TranscriptionStopRequest,
 } from '../shared/types/transcription-types.js';
+import type { ScreenCaptureCaptureRequest } from '../shared/types/screen-capture-types.js';
 import { IpcInvokeChannels } from '../shared/ipc/ipc-channels.js';
 import { subscribeToDesktopEvent } from './event-subscriptions.js';
 import {
@@ -140,6 +142,14 @@ function createProfessionalProfileApi(): DesktopProfessionalProfileApi {
   };
 }
 
+function createScreenCaptureApi(): DesktopScreenCaptureApi {
+  return {
+    listSources: () => ipcRenderer.invoke(IpcInvokeChannels.screenCaptureListSources),
+    capture: (request: ScreenCaptureCaptureRequest) =>
+      ipcRenderer.invoke(IpcInvokeChannels.screenCaptureCapture, request),
+  };
+}
+
 export function createDesktopApi(): DesktopAPI {
   return {
     getApplicationInfo: () =>
@@ -162,5 +172,6 @@ export function createDesktopApi(): DesktopAPI {
     assistance: createAssistanceApi(),
     audioSources: createAudioSourcesApi(),
     professionalProfile: createProfessionalProfileApi(),
+    screenCapture: createScreenCaptureApi(),
   };
 }

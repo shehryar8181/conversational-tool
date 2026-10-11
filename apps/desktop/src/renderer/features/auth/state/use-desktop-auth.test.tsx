@@ -91,6 +91,14 @@ function createAuthApi(overrides?: Partial<DesktopAPI['auth']>): DesktopAPI {
       setPersonalization: vi.fn(async () => ({ ok: false as const, message: 'unused' })),
       delete: vi.fn(async () => ({ ok: true as const, deleted: false })),
     },
+    screenCapture: {
+      listSources: vi.fn(async () => ({ ok: true, sources: [] })),
+      capture: vi.fn(async () => ({
+        ok: false,
+        message: 'unused',
+        code: 'capture_failed' as const,
+      })),
+    },
   };
 }
 

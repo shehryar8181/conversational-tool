@@ -65,5 +65,5 @@ Live OpenAI quality checks require API credits and are not part of default CI.
 ## Limitations
 
 - Deterministic recognition supplements M15; it does not replace detection eligibility.
-- No screen capture, vision, IDE monitoring, or automatic environment access (M25–M29).
+- No vision, IDE monitoring, or automatic environment access (M26–M29). Local screen snapshots are M25 only.
 - Live provider answer quality may be unverified when OpenAI credits are exhausted.

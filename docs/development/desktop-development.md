@@ -81,6 +81,10 @@ Set `OPENAI_API_KEY` in the API environment for real provider sessions. Without 
 
 Assistance preferences live in the Settings view (including **Behavioral interview**, **Technical interview**, **System design**, **Coding**, and **Debugging** modes). Answers are generated server-side through M15 detection → optional M20–M24 mode policy when that mode is active → optional M19 profile context (when personalization is enabled) → M17 depth-aware answer engine → M18 humanization policy inside the **same** M16 generation request (no default rewrite pass). The answer panel is plain text (fenced code and ASCII sketches preserve whitespace; no Mermaid/syntax-highlight/execution UI). Professional profile CRUD uses authenticated `GET/PUT/PATCH/DELETE /api/v1/me/professional-profile*` via main-process IPC. See [conversation-assistance.md](../architecture/conversation-assistance.md), [ai-answer-engine.md](../architecture/ai-answer-engine.md), [answer-humanization.md](../architecture/answer-humanization.md), [user-context-profile.md](../architecture/user-context-profile.md), [behavioral-interview-mode.md](../architecture/behavioral-interview-mode.md), [technical-interview-mode.md](../architecture/technical-interview-mode.md), [system-design-mode.md](../architecture/system-design-mode.md), [coding-interview-mode.md](../architecture/coding-interview-mode.md), and [debugging-interview-mode.md](../architecture/debugging-interview-mode.md).
 
+### Screen capture (M25)
+
+The assistant view includes an explicit **Screen capture** control. Users pick a screen or window, capture a snapshot, preview it in-memory, then recapture or clear. Capture uses main-process `desktopCapturer` over allowlisted IPC; images are not persisted, uploaded, or sent to AI providers in M25. See [screen-capture.md](../architecture/screen-capture.md).
+
 ## Quality commands
 
 ```powershell

@@ -13,6 +13,7 @@ function createMockApi(overrides?: {
   assistance?: Partial<DesktopAPI['assistance']>;
   audioSources?: Partial<DesktopAPI['audioSources']>;
   professionalProfile?: Partial<DesktopAPI['professionalProfile']>;
+  screenCapture?: Partial<DesktopAPI['screenCapture']>;
 }): DesktopAPI {
   const windowState = {
     isVisible: true,
@@ -109,6 +110,15 @@ function createMockApi(overrides?: {
       })),
       delete: vi.fn(async () => ({ ok: true as const, deleted: false })),
       ...overrides?.professionalProfile,
+    },
+    screenCapture: {
+      listSources: vi.fn(async () => ({ ok: true, sources: [] })),
+      capture: vi.fn(async () => ({
+        ok: false,
+        message: 'not implemented in mock',
+        code: 'capture_failed' as const,
+      })),
+      ...overrides?.screenCapture,
     },
   };
 }

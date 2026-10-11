@@ -16,7 +16,8 @@ Core answer generation for Interview AI Assistant. Converts an eligible M15 dete
 | M22       | System Design Mode — architecture reasoning policy inside M17 (see [system-design-mode.md](./system-design-mode.md))                 |
 | M23       | Coding Mode — coding-interview solution policy inside M17 (see [coding-interview-mode.md](./coding-interview-mode.md))               |
 | M24       | Debugging Mode — evidence-based diagnostic policy inside M17 (see [debugging-interview-mode.md](./debugging-interview-mode.md))      |
-| M25+      | Screen/vision and later specialized capabilities (not in M17–M24)                                                                    |
+| M25       | Screen Capture — local snapshot foundation (see [screen-capture.md](./screen-capture.md)); no vision/AI upload                       |
+| M26–M29   | Screen change detection, vision understanding, screen coding/debugging (not in M17–M25)                                              |
 
 See [answer-humanization.md](./answer-humanization.md) for M18 policy details.
 

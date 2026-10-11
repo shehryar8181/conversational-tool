@@ -30,6 +30,8 @@ describe('IPC channel registry', () => {
       'desktop:professional-profile:save',
       'desktop:professional-profile:set-personalization',
       'desktop:professional-profile:delete',
+      'desktop:screen-capture:list-sources',
+      'desktop:screen-capture:capture',
     ]);
   });
 

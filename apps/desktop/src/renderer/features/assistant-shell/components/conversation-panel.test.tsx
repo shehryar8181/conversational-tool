@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { INITIAL_ASSISTANCE_SNAPSHOT } from '../../../../shared/types/assistance-types.js';
+import { INITIAL_SCREEN_CAPTURE_SNAPSHOT } from '../../../../shared/types/screen-capture-types.js';
 import { INITIAL_TRANSCRIPTION_SNAPSHOT } from '../../../../shared/types/transcription-types.js';
 import { ConversationPanel } from './conversation-panel.js';
 
@@ -12,6 +13,16 @@ const connectedRealtime = {
   errorCode: null,
   errorMessage: null,
   lastReadyAt: new Date().toISOString(),
+};
+
+const screenCaptureProps = {
+  screenCaptureSnapshot: INITIAL_SCREEN_CAPTURE_SNAPSHOT,
+  onOpenScreenCapture: vi.fn(),
+  onCancelScreenCapturePicker: vi.fn(),
+  onSelectScreenCaptureSource: vi.fn(),
+  onCaptureScreen: vi.fn(),
+  onRecaptureScreen: vi.fn(),
+  onClearScreenCapture: vi.fn(),
 };
 
 describe('ConversationPanel', () => {
@@ -34,10 +45,12 @@ describe('ConversationPanel', () => {
         onClear={vi.fn()}
         onSuggest={vi.fn()}
         onCopy={vi.fn()}
+        {...screenCaptureProps}
       />,
     );
 
     expect(screen.getByLabelText(/^transcription$/i)).toBeInTheDocument();
+    expect(screen.getByTestId('screen-capture-open')).toBeInTheDocument();
     expect(screen.getByLabelText(/^ai answer$/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /start listening/i })).toBeInTheDocument();
     expect(screen.queryByLabelText(/automatic answers/i)).not.toBeInTheDocument();
@@ -80,6 +93,7 @@ describe('ConversationPanel', () => {
         onClear={vi.fn()}
         onSuggest={vi.fn()}
         onCopy={vi.fn()}
+        {...screenCaptureProps}
       />,
     );
 
@@ -131,6 +145,7 @@ describe('ConversationPanel', () => {
         onClear={vi.fn()}
         onSuggest={vi.fn()}
         onCopy={vi.fn()}
+        {...screenCaptureProps}
       />,
     );
 
@@ -178,6 +193,7 @@ describe('ConversationPanel', () => {
         onClear={vi.fn()}
         onSuggest={vi.fn()}
         onCopy={vi.fn()}
+        {...screenCaptureProps}
       />,
     );
 
@@ -228,6 +244,7 @@ describe('ConversationPanel', () => {
         onClear={vi.fn()}
         onSuggest={vi.fn()}
         onCopy={vi.fn()}
+        {...screenCaptureProps}
       />,
     );
 

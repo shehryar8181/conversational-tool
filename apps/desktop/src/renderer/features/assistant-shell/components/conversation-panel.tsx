@@ -4,7 +4,9 @@ import type { RealtimeClientSnapshot } from '@project/realtime/browser';
 import { Badge, Button, Card, CardContent } from '@project/ui';
 
 import type { DesktopAssistanceSnapshot } from '../../../../shared/types/assistance-types.js';
+import type { DesktopScreenCaptureSnapshot } from '../../../../shared/types/screen-capture-types.js';
 import type { DesktopTranscriptionSnapshot } from '../../../../shared/types/transcription-types.js';
+import { ScreenCapturePanel } from '../../screen-capture/components/screen-capture-panel.js';
 import { buildActiveTranscriptionDisplay } from './active-transcription-display.js';
 
 export interface ConversationPanelProps {
@@ -14,12 +16,19 @@ export interface ConversationPanelProps {
   readonly transcriptionStatusLabel: string;
   readonly assistanceStatusLabel: string;
   readonly audioSourceLabel: string;
+  readonly screenCaptureSnapshot: DesktopScreenCaptureSnapshot;
   readonly busy: boolean;
   readonly onStart: () => void;
   readonly onStop: () => void;
   readonly onClear: () => void;
   readonly onSuggest: () => void;
   readonly onCopy: () => void;
+  readonly onOpenScreenCapture: () => void;
+  readonly onCancelScreenCapturePicker: () => void;
+  readonly onSelectScreenCaptureSource: (sourceId: string) => void;
+  readonly onCaptureScreen: () => void;
+  readonly onRecaptureScreen: () => void;
+  readonly onClearScreenCapture: () => void;
 }
 
 /**
@@ -33,12 +42,19 @@ export function ConversationPanel({
   transcriptionStatusLabel,
   assistanceStatusLabel,
   audioSourceLabel,
+  screenCaptureSnapshot,
   busy,
   onStart,
   onStop,
   onClear,
   onSuggest,
   onCopy,
+  onOpenScreenCapture,
+  onCancelScreenCapturePicker,
+  onSelectScreenCaptureSource,
+  onCaptureScreen,
+  onRecaptureScreen,
+  onClearScreenCapture,
 }: ConversationPanelProps) {
   const transportReady = realtimeSnapshot.phase === 'connected';
   const listening =
@@ -221,6 +237,16 @@ export function ConversationPanel({
             {assistance.errorMessage}
           </p>
         ) : null}
+
+        <ScreenCapturePanel
+          snapshot={screenCaptureSnapshot}
+          onOpenPicker={onOpenScreenCapture}
+          onCancelPicker={onCancelScreenCapturePicker}
+          onSelectSource={onSelectScreenCaptureSource}
+          onCapture={onCaptureScreen}
+          onRecapture={onRecaptureScreen}
+          onClear={onClearScreenCapture}
+        />
 
         <div className="flex flex-wrap gap-2">
           <Button

@@ -28,6 +28,8 @@ export const IpcInvokeChannels = {
   professionalProfileSave: 'desktop:professional-profile:save',
   professionalProfileSetPersonalization: 'desktop:professional-profile:set-personalization',
   professionalProfileDelete: 'desktop:professional-profile:delete',
+  screenCaptureListSources: 'desktop:screen-capture:list-sources',
+  screenCaptureCapture: 'desktop:screen-capture:capture',
 } as const;
 
 export type IpcInvokeChannel = (typeof IpcInvokeChannels)[keyof typeof IpcInvokeChannels];

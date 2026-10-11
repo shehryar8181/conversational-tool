@@ -31,7 +31,7 @@ export function buildContentSecurityPolicy(options: ContentSecurityPolicyOptions
       "script-src 'self'",
       "worker-src 'self' blob:",
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data:",
+      "img-src 'self' data: blob:",
       "font-src 'self' data:",
       "connect-src 'self'",
       "object-src 'none'",
@@ -58,7 +58,7 @@ export function buildContentSecurityPolicy(options: ContentSecurityPolicyOptions
     // AudioWorklet modules are governed by worker-src in Chromium/Electron.
     `worker-src 'self' blob: ${origin}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
+    "img-src 'self' data: blob:",
     "font-src 'self' data:",
     `connect-src 'self' ${origin} ${wsOrigin}`,
     "object-src 'none'",

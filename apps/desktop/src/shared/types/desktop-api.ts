@@ -24,6 +24,11 @@ import type {
   ProfessionalProfileMutationResult,
   UpsertProfessionalProfileInput,
 } from './professional-profile-types.js';
+import type {
+  ScreenCaptureCaptureRequest,
+  ScreenCaptureCaptureResult,
+  ScreenCaptureListSourcesResult,
+} from './screen-capture-types.js';
 
 export type DesktopRuntimeEnvironment = 'development' | 'packaged';
 
@@ -90,6 +95,11 @@ export interface DesktopProfessionalProfileApi {
   delete(): Promise<ProfessionalProfileDeleteResult>;
 }
 
+export interface DesktopScreenCaptureApi {
+  listSources(): Promise<ScreenCaptureListSourcesResult>;
+  capture(request: ScreenCaptureCaptureRequest): Promise<ScreenCaptureCaptureResult>;
+}
+
 export interface DesktopAPI {
   getApplicationInfo(): Promise<ApplicationInfo>;
   windowControls: DesktopWindowControls;
@@ -99,6 +109,7 @@ export interface DesktopAPI {
   assistance: DesktopAssistanceApi;
   audioSources: DesktopAudioSourcesApi;
   professionalProfile: DesktopProfessionalProfileApi;
+  screenCapture: DesktopScreenCaptureApi;
 }
 
 declare global {

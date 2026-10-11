@@ -18,7 +18,8 @@ Context-aware reply suggestions for the authenticated desktop shell, built on M1
 12. **M22** System Design Mode (`system_design`) adds architecture-reasoning guidance inside the same M17 request — no second classifier. See [system-design-mode.md](./system-design-mode.md).
 13. **M23** Coding Mode (`coding`) adds coding-interview solution guidance inside the same M17 request — no second classifier. See [coding-interview-mode.md](./coding-interview-mode.md).
 14. **M24** Debugging Mode (`debugging`) adds evidence-based diagnostic guidance inside the same M17 request — no second classifier, and no M25–M29 screen/vision or code-execution workflows. See [debugging-interview-mode.md](./debugging-interview-mode.md).
-15. Validated answers return as `assistance.suggestion` (never as transcript text), optionally with `questionId` / `sourceQuestionText`.
+15. **M25** Screen Capture adds local, user-initiated screen/window snapshots in the desktop assistant (transient preview only; no AI upload). See [screen-capture.md](./screen-capture.md).
+16. Validated answers return as `assistance.suggestion` (never as transcript text), optionally with `questionId` / `sourceQuestionText`.
 
 Provider credentials (`OPENAI_API_KEY`) stay server-only. Electron never contacts OpenAI. See [ai-provider-abstraction.md](./ai-provider-abstraction.md) and [ai-answer-engine.md](./ai-answer-engine.md).
 

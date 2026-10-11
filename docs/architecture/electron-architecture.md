@@ -139,9 +139,14 @@ Implemented:
 - Shared Tailwind/shadcn styling
 - Central Better Auth sign-in / session restore / sign-out
 
+Implemented later (see feature docs):
+
+- Microphone / system audio (M14)
+- Transcription / realtime / assistance (M13–M24)
+- Screen capture snapshots (M25) — see [screen-capture.md](./screen-capture.md)
+
 Not implemented (later milestones):
 
 - Device registration UI
-- Microphone / system audio / screen capture
-- Transcription / AI / vision / realtime
+- Screen change detection / vision / screen coding-debugging (M26–M29)
 - Tray, autostart, auto-update, code signing
