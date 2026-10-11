@@ -65,8 +65,8 @@ export function AuthenticatedSessionPanel({
           ) : null}
 
           <p className="text-xs text-muted-foreground">
-            Realtime transport carries live transcription when you explicitly start listening.
-            Suggested answers and AI responses are not available in this milestone.
+            Realtime transport carries live transcription when you explicitly start listening. Use
+            Profile to sign out; answer preferences live in Settings.
           </p>
 
           <Button

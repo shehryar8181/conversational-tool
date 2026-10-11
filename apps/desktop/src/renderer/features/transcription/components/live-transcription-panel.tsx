@@ -43,16 +43,15 @@ export function LiveTranscriptionPanel({
       <CardHeader>
         <CardTitle className="text-lg tracking-tight">Live transcription</CardTitle>
         <CardDescription>
-          Microphone audio is streamed to the configured transcription service while you listen.
-          This app does not persist raw audio. Provider data handling follows the provider&apos;s
-          current policies. Captures microphone input only — not system or remote meeting audio.
+          Selected audio is streamed to the configured transcription service while you listen. This
+          app does not persist raw audio. Choose microphone or system audio in Settings.
         </CardDescription>
       </CardHeader>
       <CardContent>
         <Stack gap="md">
           <div className="flex flex-wrap items-center gap-2" role="status" aria-live="polite">
             <Badge variant={transcription.recording ? 'default' : 'outline'}>
-              {transcription.recording ? 'Microphone active' : 'Microphone idle'}
+              {transcription.recording ? 'Listening' : 'Stopped'}
             </Badge>
             <Badge variant="secondary">{statusLabel}</Badge>
             {!transportReady ? (

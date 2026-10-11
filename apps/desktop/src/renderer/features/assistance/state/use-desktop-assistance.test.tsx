@@ -1,5 +1,5 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RealtimeClientSnapshot } from '@project/realtime/browser';
 
@@ -35,11 +35,17 @@ function createApi(configure = vi.fn(async () => ({ ok: true as const }))) {
 }
 
 describe('useDesktopAssistance', () => {
-  afterEach(() => {
-    cleanup();
+  beforeEach(() => {
+    localStorage.clear();
   });
 
-  it('defaults automatic suggestions off and stays idle without a stream', () => {
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+  });
+
+  it('defaults automatic answers on without disclosure and stays idle without a stream', () => {
+    localStorage.clear();
     const { api, configure } = createApi();
     const { result } = renderHook(() =>
       useDesktopAssistance({
@@ -49,7 +55,7 @@ describe('useDesktopAssistance', () => {
         transcriptionSnapshot: INITIAL_TRANSCRIPTION_SNAPSHOT,
       }),
     );
-    expect(result.current.snapshot.automaticEnabled).toBe(false);
+    expect(result.current.snapshot.automaticEnabled).toBe(true);
     expect(result.current.snapshot.disclosureAcknowledged).toBe(false);
     expect(result.current.snapshot.phase).toBe('idle');
     expect(result.current.snapshot.errorMessage).toBeNull();
@@ -215,5 +221,25 @@ describe('useDesktopAssistance', () => {
     });
     expect(result.current.snapshot.suggestion?.automatic).toBe(true);
     expect(result.current.snapshot.phase).toBe('completed');
+    expect(result.current.snapshot.answerHistory).toHaveLength(1);
+    expect(result.current.snapshot.answerHistory[0]?.suggestedReply).toContain('JavaScript');
+  });
+
+  it('respects a saved preference to keep automatic answers off', () => {
+    localStorage.setItem(
+      'desktop.assistance.preferences.v1',
+      JSON.stringify({ automaticEnabled: false, disclosureAcknowledged: true }),
+    );
+    const { api } = createApi();
+    const { result } = renderHook(() =>
+      useDesktopAssistance({
+        api,
+        authenticated: true,
+        realtimeSnapshot: connectedRealtime,
+        transcriptionSnapshot: INITIAL_TRANSCRIPTION_SNAPSHOT,
+      }),
+    );
+    expect(result.current.snapshot.automaticEnabled).toBe(false);
+    expect(result.current.snapshot.disclosureAcknowledged).toBe(true);
   });
 });

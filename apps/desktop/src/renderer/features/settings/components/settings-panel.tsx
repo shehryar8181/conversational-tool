@@ -201,10 +201,10 @@ export function SettingsPanel({
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-base">Answer assistance</CardTitle>
+          <CardTitle className="text-base">AI answer behavior</CardTitle>
           <CardDescription>
-            Preferences apply to manual and automatic suggestions. Automatic mode stays off until
-            you enable it.
+            Preferences apply to manual and automatic suggestions. Automatic answers are on by
+            default for new installations after you acknowledge AI processing.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -213,16 +213,16 @@ export function SettingsPanel({
               <Alert role="alertdialog" aria-label="AI processing disclosure">
                 <AlertTitle>AI processing disclosure</AlertTitle>
                 <AlertDescription>
-                  Enabling automatic suggestions sends finalized conversation text to the configured
-                  AI model to generate reply ideas. This is separate from speech transcription. The
-                  app never speaks, sends, or types a suggestion into another application.
+                  Automatic answers send finalized conversation text to the configured AI model to
+                  generate reply ideas. This is separate from speech transcription. The app never
+                  speaks, sends, or types a suggestion into another application.
                 </AlertDescription>
                 <div className="mt-3 flex gap-2">
                   <Button type="button" size="sm" onClick={onAcknowledgeDisclosure}>
-                    Enable automatic suggestions
+                    Acknowledge and enable
                   </Button>
                   <Button type="button" size="sm" variant="outline" onClick={onCancelDisclosure}>
-                    Cancel
+                    Not now
                   </Button>
                 </div>
               </Alert>
@@ -230,17 +230,20 @@ export function SettingsPanel({
 
             <div className="flex items-center justify-between gap-3">
               <div>
-                <Label htmlFor="settings-assistance-auto">Automatic suggestions</Label>
+                <Label htmlFor="settings-assistance-auto">Automatic answers</Label>
                 <p className="text-xs text-muted-foreground">
-                  Off by default. Uses finalized turns only. Settings sync after you start
-                  listening.
+                  On by default. Uses finalized turns only. You can turn this off anytime. Settings
+                  sync after you start listening.
+                  {assistance.disclosureAcknowledged
+                    ? ' Disclosure acknowledged.'
+                    : ' Disclosure required before AI processing starts.'}
                 </p>
               </div>
               <Switch
                 id="settings-assistance-auto"
                 checked={assistance.automaticEnabled}
                 onCheckedChange={onToggleAutomatic}
-                aria-label="Automatic suggestions"
+                aria-label="Automatic answers"
               />
             </div>
 

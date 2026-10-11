@@ -38,6 +38,13 @@ export function AssistantShell() {
   const controlsDisabled =
     state.phase === 'INITIALIZING' || state.phase === 'WINDOW_OPERATION_PENDING';
 
+  const handleSignOut = () => {
+    void transcription.stopListening();
+    assistance.reset();
+    setActiveView('assistant');
+    void signOut();
+  };
+
   return (
     <div className="assistant-shell flex h-screen flex-col overflow-hidden bg-background text-foreground">
       <AssistantHeader
@@ -45,6 +52,12 @@ export function AssistantShell() {
         environmentLabel={environmentLabel}
         alwaysOnTop={alwaysOnTop}
         controlsDisabled={controlsDisabled}
+        authenticatedUser={snapshot.user}
+        activeView={activeView}
+        signingOut={snapshot.phase === 'signing-out'}
+        onOpenSettings={() => setActiveView('settings')}
+        onOpenAssistant={() => setActiveView('assistant')}
+        onSignOut={handleSignOut}
         onMinimize={() => {
           void minimize();
         }}
@@ -67,13 +80,7 @@ export function AssistantShell() {
         audioSourceSnapshot={audioSource.snapshot}
         audioSourceLabel={audioSource.sourceLabel}
         activeView={activeView}
-        onActiveViewChange={setActiveView}
         onSignIn={signIn}
-        onSignOut={() => {
-          void transcription.stopListening();
-          assistance.reset();
-          void signOut();
-        }}
         onOpenExternal={openExternalPath}
         onRetryAuth={() => {
           void retryInitialization();

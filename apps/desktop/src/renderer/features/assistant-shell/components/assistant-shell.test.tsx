@@ -119,7 +119,8 @@ describe('AssistantShell', () => {
     expect(screen.getByLabelText(/disable always on top/i)).toBeInTheDocument();
   });
 
-  it('renders authenticated identity after session restoration', async () => {
+  it('renders profile and settings header controls after session restoration', async () => {
+    const user = userEvent.setup();
     window.desktopAPI = createMockApi({
       auth: {
         getSnapshot: vi.fn(async () => ({
@@ -140,12 +141,16 @@ describe('AssistantShell', () => {
 
     render(<AssistantShell />);
 
-    expect(await screen.findByText('Signed in')).toBeInTheDocument();
-    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument();
-    expect(screen.getByText('ada@example.com')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^sign out$/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^profile$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^settings$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /start listening/i })).toBeInTheDocument();
-    expect(screen.getByLabelText(/live transcript/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^conversation$/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/automatic answers/i)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^profile$/i }));
+    expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument();
+    expect(screen.getByText('ada@example.com')).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /^sign out$/i })).toBeInTheDocument();
   });
 
   it('invokes approved preload window controls', async () => {
@@ -181,7 +186,7 @@ describe('AssistantShell', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Window operation failed');
   });
 
-  it('switches between Assistant and Settings views when authenticated', async () => {
+  it('switches between Assistant and Settings via the header Settings icon', async () => {
     const user = userEvent.setup();
     window.desktopAPI = createMockApi({
       auth: {
@@ -204,13 +209,13 @@ describe('AssistantShell', () => {
     render(<AssistantShell />);
     expect(await screen.findByRole('button', { name: /start listening/i })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: /^settings$/i }));
+    await user.click(screen.getByRole('button', { name: /^settings$/i }));
     expect(await screen.findByText(/audio input/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/automatic suggestions/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/automatic answers/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /start listening/i })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: /^assistant$/i }));
+    await user.click(screen.getByRole('button', { name: /^settings$/i }));
     expect(await screen.findByRole('button', { name: /start listening/i })).toBeInTheDocument();
-    expect(screen.queryByLabelText(/automatic suggestions/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/automatic answers/i)).not.toBeInTheDocument();
   });
 });

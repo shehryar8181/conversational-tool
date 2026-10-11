@@ -24,6 +24,8 @@ describe('IPC channel registry', () => {
       'desktop:assistance:configure',
       'desktop:assistance:request',
       'desktop:assistance:copy-text',
+      'desktop:audio:list-sources',
+      'desktop:audio:set-loopback-allowed',
     ]);
   });
 

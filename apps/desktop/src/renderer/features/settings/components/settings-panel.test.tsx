@@ -36,13 +36,14 @@ describe('SettingsPanel', () => {
     );
 
     expect(screen.getByText(/audio input/i)).toBeInTheDocument();
-    expect(screen.getByText(/answer assistance/i)).toBeInTheDocument();
+    expect(screen.getByText(/ai answer behavior/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/audio source type/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/microphone device/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/automatic suggestions/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/automatic answers/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/conversation mode/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/response style/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/response language/i)).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: /automatic answers/i })).toBeChecked();
 
     await user.selectOptions(screen.getByLabelText(/audio source type/i), 'system');
     expect(onSourceKindChange).toHaveBeenCalledWith('system');

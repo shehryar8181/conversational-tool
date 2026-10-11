@@ -5,10 +5,16 @@ import type { RealtimeClientSnapshot } from '@project/realtime/browser';
 import type { DesktopAPI } from '../../../../shared/types/desktop-api.js';
 import {
   INITIAL_ASSISTANCE_SNAPSHOT,
+  MAX_ASSISTANCE_ANSWER_HISTORY,
   type DesktopAssistanceSnapshot,
+  type DesktopAssistanceSuggestion,
 } from '../../../../shared/types/assistance-types.js';
 import type { DesktopTranscriptionSnapshot } from '../../../../shared/types/transcription-types.js';
 import { randomUUID } from '../../../lib/random-uuid.js';
+import {
+  loadAssistancePreferences,
+  saveAssistancePreferences,
+} from '../lib/assistance-preferences.js';
 
 export interface UseDesktopAssistanceOptions {
   readonly api: DesktopAPI | null;
@@ -17,13 +23,55 @@ export interface UseDesktopAssistanceOptions {
   readonly transcriptionSnapshot: DesktopTranscriptionSnapshot;
 }
 
+function createSnapshotFromPrefs(): DesktopAssistanceSnapshot {
+  const prefs = loadAssistancePreferences();
+  return {
+    ...INITIAL_ASSISTANCE_SNAPSHOT,
+    automaticEnabled: prefs.automaticEnabled,
+    disclosureAcknowledged: prefs.disclosureAcknowledged,
+    conversationMode: prefs.conversationMode,
+    responseStyle: prefs.responseStyle,
+    outputLanguage: prefs.outputLanguage,
+    suggestion: null,
+    answerHistory: [],
+    phase: 'idle',
+    errorCode: null,
+    errorMessage: null,
+    pendingRequestId: null,
+  };
+}
+
+function persistPreferences(snapshot: DesktopAssistanceSnapshot): void {
+  saveAssistancePreferences({
+    automaticEnabled: snapshot.automaticEnabled,
+    disclosureAcknowledged: snapshot.disclosureAcknowledged,
+    conversationMode: snapshot.conversationMode,
+    responseStyle: snapshot.responseStyle,
+    outputLanguage: snapshot.outputLanguage,
+  });
+}
+
+/** Server rejects automaticEnabled without disclosure — send the effective value. */
+function toConfigurePayload(snapshot: DesktopAssistanceSnapshot) {
+  const disclosed = snapshot.disclosureAcknowledged;
+  return {
+    automaticEnabled: snapshot.automaticEnabled && disclosed,
+    conversationMode: snapshot.conversationMode,
+    responseStyle: snapshot.responseStyle,
+    outputLanguage: snapshot.outputLanguage,
+    disclosureAcknowledged: disclosed,
+  };
+}
+
 export function useDesktopAssistance({
   api,
   authenticated,
   realtimeSnapshot,
   transcriptionSnapshot,
 }: UseDesktopAssistanceOptions) {
-  const [snapshot, setSnapshot] = useState<DesktopAssistanceSnapshot>(INITIAL_ASSISTANCE_SNAPSHOT);
+  const [snapshot, setSnapshot] = useState<DesktopAssistanceSnapshot>(() =>
+    createSnapshotFromPrefs(),
+  );
   const [showDisclosure, setShowDisclosure] = useState(false);
   const snapshotRef = useRef(snapshot);
   snapshotRef.current = snapshot;
@@ -44,8 +92,9 @@ export function useDesktopAssistance({
   const reset = useCallback(() => {
     generationRef.current += 1;
     setShowDisclosure(false);
-    setSnapshot(INITIAL_ASSISTANCE_SNAPSHOT);
-    snapshotRef.current = INITIAL_ASSISTANCE_SNAPSHOT;
+    const next = createSnapshotFromPrefs();
+    setSnapshot(next);
+    snapshotRef.current = next;
   }, []);
 
   useEffect(() => {
@@ -86,7 +135,6 @@ export function useDesktopAssistance({
           pendingRequestId: nextPending,
           errorCode: message.payload.phase === 'error' ? snapshotRef.current.errorCode : null,
           errorMessage: message.payload.phase === 'error' ? snapshotRef.current.errorMessage : null,
-          // Clear prior answer when a new generation begins so consecutive questions update the UI.
           ...(startingNewRequest ? { suggestion: null } : {}),
         });
         return;
@@ -136,8 +184,6 @@ export function useDesktopAssistance({
       }
       if (message.type === 'assistance.suggestion') {
         const pending = snapshotRef.current.pendingRequestId;
-        // Reject only when a different in-flight request is tracked. Automatic
-        // results set pending via assistance.status (evaluating/generating).
         if (pending && message.payload.requestId !== pending) {
           return;
         }
@@ -152,24 +198,30 @@ export function useDesktopAssistance({
         }
         requestStartedAtRef.current.delete(message.payload.requestId);
         firstDeltaLoggedRef.current.delete(message.payload.requestId);
+        const completed: DesktopAssistanceSuggestion = {
+          suggestionId: message.payload.suggestionId,
+          requestId: message.payload.requestId,
+          suggestedReply: message.payload.suggestedReply,
+          responseLanguage: message.payload.responseLanguage,
+          triggerType: message.payload.triggerType,
+          requiresPersonalization: message.payload.requiresPersonalization,
+          automatic: message.payload.automatic,
+          sourceSegmentIds: message.payload.sourceSegmentIds,
+          questionId: message.payload.questionId,
+          sourceQuestionText: message.payload.sourceQuestionText,
+          streaming: false,
+        };
+        const priorHistory = snapshotRef.current.answerHistory.filter(
+          (item) => item.suggestionId !== completed.suggestionId,
+        );
+        const answerHistory = [...priorHistory, completed].slice(-MAX_ASSISTANCE_ANSWER_HISTORY);
         publish({
           phase: 'completed',
           pendingRequestId: null,
           errorCode: null,
           errorMessage: null,
-          suggestion: {
-            suggestionId: message.payload.suggestionId,
-            requestId: message.payload.requestId,
-            suggestedReply: message.payload.suggestedReply,
-            responseLanguage: message.payload.responseLanguage,
-            triggerType: message.payload.triggerType,
-            requiresPersonalization: message.payload.requiresPersonalization,
-            automatic: message.payload.automatic,
-            sourceSegmentIds: message.payload.sourceSegmentIds,
-            questionId: message.payload.questionId,
-            sourceQuestionText: message.payload.sourceQuestionText,
-            streaming: false,
-          },
+          suggestion: completed,
+          answerHistory,
         });
         return;
       }
@@ -183,8 +235,6 @@ export function useDesktopAssistance({
         return;
       }
       if (message.type === 'assistance.error') {
-        // Missing stream is expected before listening / during startup races.
-        // Never treat it as a fatal shell error unless the user explicitly requested help.
         if (
           message.payload.code === 'ASSISTANCE_STREAM_NOT_FOUND' &&
           !snapshotRef.current.pendingRequestId
@@ -225,7 +275,6 @@ export function useDesktopAssistance({
           pendingRequestId: null,
         });
       }
-      // Idle without a stream is normal — clear stale stream-lifecycle assistance errors.
       if (snapshotRef.current.errorCode === 'ASSISTANCE_STREAM_NOT_FOUND') {
         publish({
           phase: 'idle',
@@ -239,8 +288,6 @@ export function useDesktopAssistance({
 
   const syncConfigure = useCallback(
     async (next: DesktopAssistanceSnapshot) => {
-      // Preferences may change in the UI at any time; server sync requires a
-      // server-acknowledged stream (transcription.ready), not merely a local start ID.
       if (
         !api ||
         !transcriptionSnapshot.streamId ||
@@ -251,13 +298,10 @@ export function useDesktopAssistance({
       if (realtimeSnapshot.phase !== 'connected') {
         return { ok: false as const, message: 'Realtime connection is not ready.' };
       }
+      const payload = toConfigurePayload(next);
       return api.assistance.configure({
         streamId: transcriptionSnapshot.streamId,
-        automaticEnabled: next.automaticEnabled,
-        conversationMode: next.conversationMode,
-        responseStyle: next.responseStyle,
-        outputLanguage: next.outputLanguage,
-        disclosureAcknowledged: next.disclosureAcknowledged,
+        ...payload,
       });
     },
     [
@@ -268,11 +312,6 @@ export function useDesktopAssistance({
     ],
   );
 
-  /**
-   * Server assistance context is per-stream and resets on stop/start.
-   * Re-apply the client's desired settings only after transcription.ready so
-   * configure cannot race ahead of server stream registration.
-   */
   useEffect(() => {
     if (!api || !authenticated) {
       return;
@@ -286,7 +325,11 @@ export function useDesktopAssistance({
     if (realtimeSnapshot.phase !== 'connected') {
       return;
     }
-    void syncConfigure(snapshotRef.current);
+    const current = snapshotRef.current;
+    if (current.automaticEnabled && !current.disclosureAcknowledged) {
+      setShowDisclosure(true);
+    }
+    void syncConfigure(current);
   }, [
     api,
     authenticated,
@@ -300,6 +343,7 @@ export function useDesktopAssistance({
     async (conversationMode: DesktopAssistanceSnapshot['conversationMode']) => {
       const next = { ...snapshotRef.current, conversationMode };
       publish({ conversationMode });
+      persistPreferences(next);
       await syncConfigure(next);
     },
     [publish, syncConfigure],
@@ -309,6 +353,7 @@ export function useDesktopAssistance({
     async (responseStyle: DesktopAssistanceSnapshot['responseStyle']) => {
       const next = { ...snapshotRef.current, responseStyle };
       publish({ responseStyle });
+      persistPreferences(next);
       await syncConfigure(next);
     },
     [publish, syncConfigure],
@@ -318,6 +363,7 @@ export function useDesktopAssistance({
     async (outputLanguage: string) => {
       const next = { ...snapshotRef.current, outputLanguage };
       publish({ outputLanguage });
+      persistPreferences(next);
       await syncConfigure(next);
     },
     [publish, syncConfigure],
@@ -331,6 +377,7 @@ export function useDesktopAssistance({
     void (async () => {
       const next = { ...snapshotRef.current, automaticEnabled: true };
       publish({ automaticEnabled: true });
+      persistPreferences(next);
       await syncConfigure(next);
     })();
   }, [publish, syncConfigure]);
@@ -343,13 +390,25 @@ export function useDesktopAssistance({
       disclosureAcknowledged: true,
     };
     publish({ automaticEnabled: true, disclosureAcknowledged: true });
+    persistPreferences(next);
     await syncConfigure(next);
   }, [publish, syncConfigure]);
 
   const disableAutomatic = useCallback(async () => {
     const next = { ...snapshotRef.current, automaticEnabled: false };
     publish({ automaticEnabled: false });
+    persistPreferences(next);
     await syncConfigure(next);
+  }, [publish, syncConfigure]);
+
+  const cancelDisclosure = useCallback(() => {
+    setShowDisclosure(false);
+    if (!snapshotRef.current.disclosureAcknowledged && snapshotRef.current.automaticEnabled) {
+      const next = { ...snapshotRef.current, automaticEnabled: false };
+      publish({ automaticEnabled: false });
+      persistPreferences(next);
+      void syncConfigure(next);
+    }
   }, [publish, syncConfigure]);
 
   const suggestResponse = useCallback(async () => {
@@ -382,7 +441,6 @@ export function useDesktopAssistance({
       errorMessage: null,
     });
     await syncConfigure(snapshotRef.current);
-    // Stream may have stopped while settings synced.
     if (
       transcriptionRef.current.streamId !== transcriptionSnapshot.streamId ||
       transcriptionRef.current.streamPhase !== 'ready'
@@ -418,7 +476,10 @@ export function useDesktopAssistance({
   ]);
 
   const copySuggestion = useCallback(async () => {
-    const text = snapshotRef.current.suggestion?.suggestedReply;
+    const current = snapshotRef.current;
+    const text =
+      current.suggestion?.suggestedReply ||
+      current.answerHistory[current.answerHistory.length - 1]?.suggestedReply;
     if (!api || !text) {
       return { ok: false as const };
     }
@@ -428,6 +489,7 @@ export function useDesktopAssistance({
   const dismissSuggestion = useCallback(() => {
     publish({
       suggestion: null,
+      answerHistory: [],
       phase: 'idle',
       errorCode: null,
       errorMessage: null,
@@ -462,7 +524,7 @@ export function useDesktopAssistance({
     setOutputLanguage,
     requestEnableAutomatic,
     acknowledgeDisclosureAndEnable,
-    cancelDisclosure: () => setShowDisclosure(false),
+    cancelDisclosure,
     disableAutomatic,
     suggestResponse,
     copySuggestion,

@@ -31,7 +31,9 @@ Server → client: `assistance.status`, `assistance.suggestion`, `assistance.sug
 
 Automatic mode requires `disclosureAcknowledged: true`. Manual “Suggest answer” works while automatic is off.
 
-Desktop UI: assistance preferences (automatic toggle, mode, style, language) and audio-source selection live in the **Settings** view. The Assistant view focuses on listening, transcript, and answers.
+Desktop UI: Profile and Settings icons live in the shell header. Assistance preferences (automatic toggle, mode, style, language) and audio-source selection live in the **Settings** view. The Assistant view is chat-first (finalized turns, one live preview, AI answers).
+
+Automatic answers default **on** for new installations (no saved preference). Disclosure must still be acknowledged before the server receives `automaticEnabled: true`. Preferences persist in renderer `localStorage` (`desktop.assistance.preferences.v1`) and never overwrite an explicit saved `false`.
 
 ### Turn completion (M14 endpointing + M15 completeness)
 

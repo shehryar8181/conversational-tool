@@ -1,28 +1,14 @@
 import type { RealtimeClientSnapshot } from '@project/realtime/browser';
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  Card,
-  CardContent,
-  Stack,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@project/ui';
+import { Alert, AlertDescription, AlertTitle, Button, Card, CardContent, Stack } from '@project/ui';
 
-import { LiveAssistancePanel } from '../../assistance/components/live-assistance-panel.js';
-import { AuthenticatedSessionPanel } from '../../auth/components/authenticated-session-panel.js';
 import { SignInForm } from '../../auth/components/sign-in-form.js';
 import { SettingsPanel } from '../../settings/components/settings-panel.js';
-import { LiveTranscriptionPanel } from '../../transcription/components/live-transcription-panel.js';
 import type { DesktopAssistanceSnapshot } from '../../../../shared/types/assistance-types.js';
 import type { DesktopAudioSourceSnapshot } from '../../../../shared/types/audio-source-types.js';
 import type { DesktopAuthSnapshot } from '../../../../shared/types/auth-types.js';
 import type { DesktopTranscriptionSnapshot } from '../../../../shared/types/transcription-types.js';
 import type { AssistantShellState } from '../types/shell-state.js';
+import { ConversationPanel } from './conversation-panel.js';
 
 export interface AssistantContentProps {
   readonly shellState: AssistantShellState;
@@ -36,12 +22,10 @@ export interface AssistantContentProps {
   readonly audioSourceSnapshot: DesktopAudioSourceSnapshot;
   readonly audioSourceLabel: string;
   readonly activeView: 'assistant' | 'settings';
-  readonly onActiveViewChange: (view: 'assistant' | 'settings') => void;
   readonly onSignIn: (input: {
     email: string;
     password: string;
   }) => ReturnType<NonNullable<Parameters<typeof SignInForm>[0]['onSubmit']>>;
-  readonly onSignOut: () => void;
   readonly onOpenExternal: Parameters<typeof SignInForm>[0]['onOpenExternal'];
   readonly onRetryAuth: () => void;
   readonly onStartListening: () => void;
@@ -74,9 +58,7 @@ export function AssistantContent({
   audioSourceSnapshot,
   audioSourceLabel,
   activeView,
-  onActiveViewChange,
   onSignIn,
-  onSignOut,
   onOpenExternal,
   onRetryAuth,
   onStartListening,
@@ -96,8 +78,13 @@ export function AssistantContent({
   onCopySuggestion,
   onDismissSuggestion,
 }: AssistantContentProps) {
+  const recording =
+    transcriptionSnapshot.recording ||
+    transcriptionSnapshot.streamPhase === 'starting' ||
+    transcriptionSnapshot.streamPhase === 'ready';
+
   return (
-    <main className="flex flex-1 flex-col gap-3 overflow-auto p-3">
+    <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3">
       {shellState.errorMessage ? (
         <Alert variant="destructive" role="alert">
           <AlertTitle>Window operation issue</AlertTitle>
@@ -135,69 +122,58 @@ export function AssistantContent({
       ) : null}
 
       {authSnapshot.phase === 'signed-out' || authSnapshot.phase === 'authenticating' ? (
-        <SignInForm
-          pending={authSnapshot.phase === 'authenticating'}
-          errorMessage={authSnapshot.errorMessage}
-          onSubmit={onSignIn}
-          onOpenExternal={onOpenExternal}
-        />
+        <div className="overflow-auto">
+          <SignInForm
+            pending={authSnapshot.phase === 'authenticating'}
+            errorMessage={authSnapshot.errorMessage}
+            onSubmit={onSignIn}
+            onOpenExternal={onOpenExternal}
+          />
+        </div>
       ) : null}
 
       {authSnapshot.phase === 'authenticated' || authSnapshot.phase === 'signing-out'
         ? authSnapshot.user && (
             <>
-              <AuthenticatedSessionPanel
-                user={authSnapshot.user}
-                signingOut={authSnapshot.phase === 'signing-out'}
-                errorMessage={authSnapshot.errorMessage}
-                realtimeSnapshot={realtimeSnapshot}
-                onSignOut={onSignOut}
-              />
-              <Tabs
-                value={activeView}
-                onValueChange={(value) =>
-                  onActiveViewChange(value === 'settings' ? 'settings' : 'assistant')
-                }
-                className="gap-3"
-              >
-                <TabsList aria-label="Desktop views">
-                  <TabsTrigger value="assistant">Assistant</TabsTrigger>
-                  <TabsTrigger value="settings">Settings</TabsTrigger>
-                </TabsList>
-                <TabsContent value="assistant" className="mt-0">
-                  <Stack gap="md">
-                    <LiveTranscriptionPanel
-                      realtimeSnapshot={realtimeSnapshot}
-                      transcription={transcriptionSnapshot}
-                      statusLabel={transcriptionStatusLabel}
-                      onStart={onStartListening}
-                      onStop={onStopListening}
-                      onClear={onClearTranscript}
-                    />
-                    <LiveAssistancePanel
-                      assistance={assistanceSnapshot}
-                      transcription={transcriptionSnapshot}
-                      statusLabel={assistanceStatusLabel}
-                      audioSourceLabel={audioSourceLabel}
-                      busy={
-                        assistanceSnapshot.phase === 'evaluating' ||
-                        assistanceSnapshot.phase === 'generating'
-                      }
-                      onSuggest={onSuggestResponse}
-                      onCopy={onCopySuggestion}
-                      onDismiss={onDismissSuggestion}
-                    />
-                  </Stack>
-                </TabsContent>
-                <TabsContent value="settings" className="mt-0">
+              {activeView === 'settings' && recording ? (
+                <Alert role="status">
+                  <AlertTitle>Listening with {audioSourceLabel}</AlertTitle>
+                  <AlertDescription className="flex flex-wrap items-center gap-2">
+                    <span>Capture continues while you change preferences.</span>
+                    <Button type="button" size="sm" variant="outline" onClick={onStopListening}>
+                      Stop listening
+                    </Button>
+                  </AlertDescription>
+                </Alert>
+              ) : null}
+
+              {activeView === 'assistant' ? (
+                <ConversationPanel
+                  realtimeSnapshot={realtimeSnapshot}
+                  transcription={transcriptionSnapshot}
+                  assistance={assistanceSnapshot}
+                  transcriptionStatusLabel={transcriptionStatusLabel}
+                  assistanceStatusLabel={assistanceStatusLabel}
+                  audioSourceLabel={audioSourceLabel}
+                  busy={
+                    assistanceSnapshot.phase === 'evaluating' ||
+                    assistanceSnapshot.phase === 'generating'
+                  }
+                  onStart={onStartListening}
+                  onStop={onStopListening}
+                  onClear={() => {
+                    onClearTranscript();
+                    onDismissSuggestion();
+                  }}
+                  onSuggest={onSuggestResponse}
+                  onCopy={onCopySuggestion}
+                />
+              ) : (
+                <div className="min-h-0 flex-1 overflow-auto">
                   <SettingsPanel
                     assistance={assistanceSnapshot}
                     audio={audioSourceSnapshot}
-                    recording={
-                      transcriptionSnapshot.recording ||
-                      transcriptionSnapshot.streamPhase === 'starting' ||
-                      transcriptionSnapshot.streamPhase === 'ready'
-                    }
+                    recording={recording}
                     showDisclosure={assistanceShowDisclosure}
                     onRefreshDevices={onRefreshAudioDevices}
                     onSourceKindChange={onAudioSourceKindChange}
@@ -210,30 +186,11 @@ export function AssistantContent({
                     onStyleChange={onAssistanceStyleChange}
                     onLanguageChange={onAssistanceLanguageChange}
                   />
-                </TabsContent>
-              </Tabs>
+                </div>
+              )}
             </>
           )
         : null}
-
-      {shellState.windowState && authSnapshot.phase !== 'initializing' ? (
-        <Card>
-          <CardContent className="py-3">
-            <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted-foreground">
-              <div>
-                <dt className="font-medium text-foreground">Always on top</dt>
-                <dd>{shellState.windowState.isAlwaysOnTop ? 'On' : 'Off'}</dd>
-              </div>
-              <div>
-                <dt className="font-medium text-foreground">Size</dt>
-                <dd>
-                  {shellState.windowState.width}×{shellState.windowState.height}
-                </dd>
-              </div>
-            </dl>
-          </CardContent>
-        </Card>
-      ) : null}
     </main>
   );
 }

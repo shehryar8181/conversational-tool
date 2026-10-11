@@ -27,24 +27,31 @@ export interface DesktopAssistanceSnapshot {
   readonly responseStyle: AssistanceResponseStyle;
   readonly outputLanguage: string;
   readonly phase: AssistanceStatusPhase;
+  /** Current in-flight or latest suggestion (may be streaming). */
   readonly suggestion: DesktopAssistanceSuggestion | null;
+  /** Bounded session history of completed answers (not persisted). */
+  readonly answerHistory: readonly DesktopAssistanceSuggestion[];
   readonly errorCode: string | null;
   readonly errorMessage: string | null;
   readonly pendingRequestId: string | null;
 }
 
+/** In-memory defaults before loading persisted preferences. */
 export const INITIAL_ASSISTANCE_SNAPSHOT: DesktopAssistanceSnapshot = {
-  automaticEnabled: false,
+  automaticEnabled: true,
   disclosureAcknowledged: false,
   conversationMode: 'general',
   responseStyle: 'concise',
   outputLanguage: 'same',
   phase: 'idle',
   suggestion: null,
+  answerHistory: [],
   errorCode: null,
   errorMessage: null,
   pendingRequestId: null,
 };
+
+export const MAX_ASSISTANCE_ANSWER_HISTORY = 24;
 
 export interface AssistanceConfigureRequest {
   readonly streamId: string;

@@ -33,7 +33,7 @@ describe('LiveTranscriptionPanel', () => {
 
     expect(screen.getByRole('button', { name: /start listening/i })).toBeEnabled();
     expect(screen.getByLabelText(/live transcript/i)).toHaveTextContent(/appear here/i);
-    expect(screen.getByText(/microphone idle/i)).toBeInTheDocument();
+    expect(screen.getByText(/^stopped$/i)).toBeInTheDocument();
   });
 
   it('keeps Start listening enabled while stream is idle even if transport is connected', () => {
@@ -88,7 +88,7 @@ describe('LiveTranscriptionPanel', () => {
       />,
     );
 
-    expect(screen.getByText(/microphone active/i)).toBeInTheDocument();
+    expect(screen.getByText(/^listening$/i)).toBeInTheDocument();
     expect(screen.getByText('hello world')).toBeInTheDocument();
     expect(screen.getByLabelText(/partial transcript/i)).toHaveTextContent('partial…');
 

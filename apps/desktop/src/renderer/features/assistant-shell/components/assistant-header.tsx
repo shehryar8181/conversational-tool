@@ -1,7 +1,23 @@
 import type { CSSProperties } from 'react';
+import { Settings, User } from 'lucide-react';
 
-import { Badge, Separator } from '@project/ui';
+import {
+  Badge,
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  Separator,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@project/ui';
 
+import type { DesktopAuthUser } from '../../../../shared/types/auth-types.js';
 import { WindowControls } from '../../../components/window-controls/window-controls.js';
 
 export interface AssistantHeaderProps {
@@ -9,6 +25,12 @@ export interface AssistantHeaderProps {
   readonly environmentLabel: string;
   readonly alwaysOnTop: boolean;
   readonly controlsDisabled?: boolean;
+  readonly authenticatedUser: DesktopAuthUser | null;
+  readonly activeView: 'assistant' | 'settings';
+  readonly signingOut?: boolean;
+  readonly onOpenSettings: () => void;
+  readonly onOpenAssistant: () => void;
+  readonly onSignOut: () => void;
   readonly onMinimize: () => void;
   readonly onToggleAlwaysOnTop: () => void;
   readonly onClose: () => void;
@@ -19,6 +41,12 @@ export function AssistantHeader({
   environmentLabel,
   alwaysOnTop,
   controlsDisabled = false,
+  authenticatedUser,
+  activeView,
+  signingOut = false,
+  onOpenSettings,
+  onOpenAssistant,
+  onSignOut,
   onMinimize,
   onToggleAlwaysOnTop,
   onClose,
@@ -26,7 +54,7 @@ export function AssistantHeader({
   return (
     <header className="assistant-header border-b border-border bg-card/80 backdrop-blur-sm">
       <div
-        className="flex items-center justify-between gap-3 px-3 py-2"
+        className="flex items-center justify-between gap-2 px-3 py-2"
         style={{ WebkitAppRegion: 'drag' } as CSSProperties}
       >
         <div className="flex min-w-0 items-center gap-2">
@@ -40,14 +68,87 @@ export function AssistantHeader({
             <p className="truncate text-sm font-semibold tracking-tight text-foreground">
               {productName}
             </p>
-            <p className="truncate text-xs text-muted-foreground">Assistant shell</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {activeView === 'settings' ? 'Settings' : 'Assistant'}
+            </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className="hidden sm:inline-flex">
+        <div
+          className="flex items-center gap-1"
+          style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
+        >
+          <Badge variant="outline" className="mr-1 hidden sm:inline-flex">
             {environmentLabel}
           </Badge>
+
+          {authenticatedUser ? (
+            <TooltipProvider>
+              <DropdownMenu>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Profile"
+                        disabled={controlsDisabled || signingOut}
+                      >
+                        <User aria-hidden="true" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                  </TooltipTrigger>
+                  <TooltipContent>Profile</TooltipContent>
+                </Tooltip>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuLabel className="font-normal">
+                    <p className="text-sm font-medium text-foreground">
+                      {authenticatedUser.displayName?.trim() || 'Account'}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {authenticatedUser.email}
+                    </p>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    disabled={signingOut}
+                    onSelect={() => {
+                      onSignOut();
+                    }}
+                  >
+                    {signingOut ? 'Signing out…' : 'Sign out'}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant={activeView === 'settings' ? 'secondary' : 'ghost'}
+                    size="icon-sm"
+                    aria-label="Settings"
+                    aria-pressed={activeView === 'settings'}
+                    disabled={controlsDisabled}
+                    onClick={() => {
+                      if (activeView === 'settings') {
+                        onOpenAssistant();
+                      } else {
+                        onOpenSettings();
+                      }
+                    }}
+                  >
+                    <Settings aria-hidden="true" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {activeView === 'settings' ? 'Back to Assistant' : 'Settings'}
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          ) : null}
+
           <WindowControls
             alwaysOnTop={alwaysOnTop}
             disabled={controlsDisabled}
