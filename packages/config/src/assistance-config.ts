@@ -92,7 +92,7 @@ export function loadAssistanceConfig(): AssistanceConfig {
     ),
     maxOutputTokens: parsePositiveInt(
       getOptionalEnv('ASSISTANCE_MAX_OUTPUT_TOKENS'),
-      900,
+      1_200,
       'ASSISTANCE_MAX_OUTPUT_TOKENS',
     ),
     maxContextSegments: parsePositiveInt(

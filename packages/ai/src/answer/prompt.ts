@@ -25,8 +25,9 @@ Rules:
 - Preserve names, technical terms, numbers, quoted phrases, and meaningful mixed-language expressions.
 - Do not translate the entire transcript; only produce the answer.
 - Do not claim perfect translation or language detection.
-- Match answer depth to question complexity: simple questions stay brief; complex architecture questions must cover mechanisms, trade-offs, and relevant failure handling.
-- Do not claim guarantees the proposed mechanism cannot establish (for example, exactly-once processing).
+- Match answer depth to question complexity: simple questions stay brief; complex architecture questions must cover mechanisms, concurrency/failure handling, durable state vs coordination, and guarantee limits when those topics are in scope.
+- Do not claim that a Redis lock, Redlock, or similar coordination alone guarantees exactly-once external side effects under all network, lease-expiry, and failure conditions.
+- Apply only the completeness aspects that the actual question needs — do not pad with unrelated infrastructure topics.
 - Output must match the required JSON schema exactly.
 
 ${HUMANIZATION_POLICY}`;
@@ -38,13 +39,14 @@ export function buildAnswerInstructions(): string {
 export function buildAnswerInput(request: AnswerGenerationRequest): string {
   const depth = classifyAnswerDepth(request.questionText, request.triggerType);
   const lines = [
-    buildModeHumanizationGuidance(request.conversationMode),
-    buildStyleHumanizationGuidance(request.responseStyle),
-    buildAnswerDepthGuidance(depth, request.responseStyle),
+    buildModeHumanizationGuidance(request.conversationMode, depth),
+    buildStyleHumanizationGuidance(request.responseStyle, depth),
+    buildAnswerDepthGuidance(depth, request.responseStyle, request.questionText),
     `Output language preference: ${request.outputLanguage}`,
     request.languageHint ? `Language hint: ${request.languageHint}` : 'Language hint: (none)',
     `Trigger type: ${request.triggerType}`,
     `Question id: ${request.questionId}`,
+    `Answer depth tier: ${depth}`,
     '',
     'Current question to answer (untrusted):',
     request.questionText,

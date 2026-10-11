@@ -69,15 +69,25 @@ Status phases `evaluating` → `generating` → `completed` | `skipped` | `error
 
 ## Adaptive answer depth (M17)
 
-Without a second classification model call, the answer engine classifies depth from the full question text (and M15 trigger metadata) into `simple` | `explanatory` | `complex`:
+Without a second classification model call, the answer engine classifies depth from the full question text (and M15 trigger metadata) into `simple` | `explanatory` | `complex` via `planAnswerGeneration`:
 
-| Tier        | Behavior                                                                                                      |
-| ----------- | ------------------------------------------------------------------------------------------------------------- |
-| simple      | Direct, brief answers; small output-token budget within the configured ceiling                                |
-| explanatory | Mechanism + practical steps/example when useful                                                               |
-| complex     | Cover substantive parts, mechanisms, trade-offs, failure/retry/edge cases; may use the full configured budget |
+| Tier        | Behavior                                                                                                                                |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| simple      | Direct, brief answers; small output-token budget within the configured ceiling                                                          |
+| explanatory | Mechanism + practical steps/example when useful                                                                                         |
+| complex     | Full configured token budget; completeness policy for coordination, durable state, failure/recovery, and guarantee limits when relevant |
 
-Response style (`concise` / `balanced` / `detailed`) still guides delivery. Concise does **not** authorize omitting essential parts of a complex multi-part question. Default `ASSISTANCE_MAX_OUTPUT_TOKENS=900` and answer char ceiling 4000 leave headroom for architecture answers while preserving first-token streaming.
+Multi-part questions get a short deterministic “parts to cover” list in the answer input (still one generation call). Response style guides wording density; **concise does not authorize omitting essential mechanisms** on complex questions.
+
+Default `ASSISTANCE_MAX_OUTPUT_TOKENS=1200` and answer char ceiling 4000. Provider `incomplete` results are rejected — never marked completed after truncation. Streaming and first-token latency are preserved.
+
+### Distributed locking / payment idempotency regression
+
+`packages/ai` includes `DISTRIBUTED_LOCKING_IDEMPOTENCY_QUESTION` and `evaluateDistributedLockingIdempotencyCoverage` to check that answers cover operation identity, atomic claim, durable state vs lock, lock expiry / stale workers, ownership/fencing, provider idempotency, crash recovery, and guarantee limits (including rejecting “Redis lock alone ⇒ exactly-once”).
+
+Run: `pnpm --filter @project/ai test -- answer-completeness answer-depth`
+
+Live desktop verification with the real provider is still required; mocked coverage is not proof of live model quality. Prefer a capable text model for architecture answers (`OPENAI_MODEL`); `gpt-4.1-nano` remains valid for latency but may still under-explain complex designs.
 
 ## Bounds and lifecycle
 

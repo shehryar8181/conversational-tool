@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { createAssistanceError, isAssistanceServiceError } from '../assistance/errors.js';
 import { isAiProviderError, type AiProviderFailureCategory } from '../provider/errors.js';
 import type { TextModelProvider } from '../provider/types.js';
-import { classifyAnswerDepth, resolveAnswerOutputTokens } from './answer-depth-policy.js';
+import { planAnswerGeneration } from './answer-depth-policy.js';
 import { buildAnswerInput, buildAnswerInstructions } from './prompt.js';
 import {
   ANSWER_JSON_SCHEMA,
@@ -41,16 +41,16 @@ class AnswerEngineImpl implements AnswerEngine {
     }
 
     try {
-      const depth = classifyAnswerDepth(request.questionText, request.triggerType);
-      const maxOutputTokens = resolveAnswerOutputTokens(
-        depth,
-        request.responseStyle,
-        this.config.maxOutputTokens,
-      );
+      const plan = planAnswerGeneration({
+        questionText: request.questionText,
+        triggerType: request.triggerType,
+        responseStyle: request.responseStyle,
+        configuredMaxOutputTokens: this.config.maxOutputTokens,
+      });
       const generationRequest = {
         instructions: buildAnswerInstructions(),
         input: buildAnswerInput(request),
-        maxOutputTokens,
+        maxOutputTokens: plan.maxOutputTokens,
         operationId: `${request.requestId}:answer`,
         abortSignal: request.abortSignal,
         outputFormat: {

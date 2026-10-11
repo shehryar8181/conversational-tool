@@ -58,12 +58,14 @@ function naturalFakeAnswer(request: AnswerGenerationRequest): string {
   if (/http stand/i.test(q)) {
     return 'HTTP stands for Hypertext Transfer Protocol.';
   }
-  if (/distributed locking|idempotency|payment retries/i.test(q)) {
+  if (/distributed locking|idempotency|payment|bullmq|horizontally scaled/i.test(q)) {
     return [
-      'Use a Redis lock with a short TTL plus an idempotency key per payment attempt so retries do not double-charge.',
-      'The lock prevents concurrent workers from processing the same payment; the idempotency key makes safe retries at-least-once rather than true exactly-once.',
-      'If one payment times out, release or let the lock expire, then retry with the same idempotency key and check the processor status before charging again.',
-      'Trade-off: short TTLs reduce stuck locks but need fencing or ownership tokens so a late holder cannot commit after expiry.',
+      'Derive a stable idempotency key for one logical payment operation so duplicate HTTP requests, queue deliveries, and retries map to the same business action — not every touch of an order.',
+      'Atomically claim that operation in Redis (for example SET NX with a lease) and keep durable operation state such as pending, processing, succeeded, or retryable failed; a check-then-set race is unsafe, and a short-lived lock alone is not the durable success record.',
+      'If a worker pauses past lock expiry, another worker may acquire the lease; use ownership-token conditional release and fencing or versioned conditional writes so a stale worker cannot commit after losing the lock. Redlock or an expiring Redis lock does not automatically prevent every stale-worker race.',
+      'Pass the same idempotency key to the payment provider; after a timeout the charge may already have succeeded remotely, so retries must reconcile provider state rather than blindly charging again. Redis fencing alone cannot stop a double charge if the provider lacks idempotency.',
+      'On crash or abandoned processing, recover operation state, bound retries, and treat BullMQ queue deduplication as an optimization, not the sole correctness guarantee.',
+      'Overall this yields at-least-once processing with strong duplicate suppression under the coordination model — it does not mean a Redis distributed lock by itself guarantees exactly-once external payment side effects under all network and lease-expiry failures.',
     ].join(' ');
   }
   // Direct reply without echoing the question or empty filler.

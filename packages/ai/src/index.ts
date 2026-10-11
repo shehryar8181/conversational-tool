@@ -154,8 +154,18 @@ export {
   classifyAnswerDepth,
   resolveAnswerOutputTokens,
   buildAnswerDepthGuidance,
+  extractSubstantiveParts,
+  planAnswerGeneration,
   type AnswerDepthTier,
 } from './answer/answer-depth-policy.js';
+
+export {
+  DISTRIBUTED_LOCKING_IDEMPOTENCY_QUESTION,
+  DISTRIBUTED_LOCKING_COVERAGE_DIMENSIONS,
+  evaluateDistributedLockingIdempotencyCoverage,
+  looksExcessivelyLongForSimple,
+  looksTooShallowForComplex,
+} from './answer/answer-completeness-eval.js';
 
 export {
   HUMANIZATION_EVAL_CASES,

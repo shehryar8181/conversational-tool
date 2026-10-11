@@ -85,7 +85,7 @@ Preferences are session memory only (no DB migrations in M15).
 
 ## Limits
 
-Configurable via `ASSISTANCE_*` env vars: request timeout, output tokens (default 900; simple questions use a smaller adaptive budget), context size, suggestion length (default 4000), auto debounce/cooldown, continuation window, per-stream and global concurrency, per-window generation caps.
+Configurable via `ASSISTANCE_*` env vars: request timeout, output tokens (default 1200; simple questions use a smaller adaptive budget, complex questions use the full ceiling), context size, suggestion length (default 4000), auto debounce/cooldown, continuation window, per-stream and global concurrency, per-window generation caps.
 
 Source-question protocol bound: `ASSISTANCE_MAX_SOURCE_QUESTION_LENGTH` = 1500 (aligned with M15/M17 question bounds). Diagnostics may log `sourceQuestionChars` / token-budget decisions without logging transcript text.
 

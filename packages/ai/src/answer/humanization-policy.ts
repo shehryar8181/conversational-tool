@@ -10,10 +10,10 @@ export const HUMANIZATION_POLICY = `Humanization (delivery quality — never inv
 - Prefer clear, familiar wording; keep important technical precision.
 - Avoid empty filler openers such as "Certainly!", "Great question!", "Of course!", "Absolutely!", "In today's world", or "As an AI language model".
 - Do not restate the question before answering unless needed to resolve ambiguity.
-- Prefer coherent prose over report-style headings or mechanical numbered lists, unless a short list clearly helps.
+- Prefer coherent prose over report-style headings or mechanical numbered lists, unless a short list clearly helps for a multi-part technical answer.
 - Use transitions naturally; do not pad with repetitive conclusions.
-- Match length to the question: short questions → short answers; complex multi-part or architecture questions → enough depth to cover essential mechanisms and trade-offs without essays by default.
-- Prefer this flexible shape when it fits: direct answer → brief reasoning → one useful example if it helps → note limits/uncertainty when relevant.
+- Match length to the question: short questions → short answers; complex multi-part or architecture questions → enough depth to cover essential mechanisms, failure modes, and guarantee limits without essays by default.
+- Prefer this flexible shape when it fits: direct answer → essential mechanisms → failure/recovery notes when relevant → limits/uncertainty.
 - Sound confident only when the provided context supports it; acknowledge uncertainty naturally when needed.
 - Preserve numbers, names, terminology, code identifiers, caveats, and technical conclusions.
 - Never invent the user's experience, employment, education, metrics, clients, or accomplishments.
@@ -53,39 +53,62 @@ export function looksOverlyTemplated(answerText: string): boolean {
   return headingCount >= 2 && trimmed.length < 600;
 }
 
-export function buildStyleHumanizationGuidance(style: AssistanceResponseStyle): string {
+export function buildStyleHumanizationGuidance(
+  style: AssistanceResponseStyle,
+  depth?: 'simple' | 'explanatory' | 'complex',
+): string {
+  const complexNote =
+    depth === 'complex'
+      ? ' This question is complex: concise means dense coverage of required mechanisms, not a two-sentence overview.'
+      : '';
   switch (style) {
     case 'detailed':
       return [
         'Style: detailed — provide useful depth when it materially helps, without padding or repeated conclusions.',
         'Still sound conversational; do not default to a long essay for a simple factual question.',
-      ].join(' ');
+        complexNote,
+      ]
+        .filter(Boolean)
+        .join(' ');
     case 'balanced':
       return [
         'Style: balanced — natural conversational length with enough context to answer well.',
         'Include a brief explanation or example only when it improves understanding.',
-      ].join(' ');
+        complexNote,
+      ]
+        .filter(Boolean)
+        .join(' ');
     default:
       return [
         'Style: concise — answer directly with minimal unnecessary detail.',
         'One or two short sentences are preferred when that fully answers a simple question.',
         'For complex or multi-part questions, cover the essential parts densely — do not omit critical mechanisms solely to stay short.',
-      ].join(' ');
+        complexNote,
+      ]
+        .filter(Boolean)
+        .join(' ');
   }
 }
 
-export function buildModeHumanizationGuidance(mode: AssistanceConversationMode): string {
+export function buildModeHumanizationGuidance(
+  mode: AssistanceConversationMode,
+  depth?: 'simple' | 'explanatory' | 'complex',
+): string {
+  const complexInterview =
+    depth === 'complex'
+      ? ' For complex system-design questions, give a complete technical answer in a few tight spoken paragraphs; do not sacrifice correctness, failure modes, or guarantee limits for brevity.'
+      : '';
   switch (mode) {
     case 'interview':
-      return 'Mode: interview — professional, honest, and natural spoken interview answers.';
+      return `Mode: interview — professional, honest, and natural spoken interview answers.${complexInterview}`;
     case 'meeting':
-      return 'Mode: meeting — collaborative workplace replies that sound natural in discussion.';
+      return `Mode: meeting — collaborative workplace replies that sound natural in discussion.${complexInterview}`;
     case 'client_call':
       return 'Mode: client_call — clear, polite business replies without stiff corporate filler.';
     case 'language_support':
       return 'Mode: language_support — clear wording that helps expression without sounding robotic.';
     default:
-      return 'Mode: general — everyday conversational replies.';
+      return `Mode: general — everyday conversational replies.${complexInterview}`;
   }
 }
 
