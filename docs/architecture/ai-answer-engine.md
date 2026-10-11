@@ -15,7 +15,8 @@ Core answer generation for Interview AI Assistant. Converts an eligible M15 dete
 | M21       | Technical Interview Mode — conceptual technical policy inside M17 (see [technical-interview-mode.md](./technical-interview-mode.md)) |
 | M22       | System Design Mode — architecture reasoning policy inside M17 (see [system-design-mode.md](./system-design-mode.md))                 |
 | M23       | Coding Mode — coding-interview solution policy inside M17 (see [coding-interview-mode.md](./coding-interview-mode.md))               |
-| M24+      | Other specialized modes (not in M17–M23)                                                                                             |
+| M24       | Debugging Mode — evidence-based diagnostic policy inside M17 (see [debugging-interview-mode.md](./debugging-interview-mode.md))      |
+| M25+      | Screen/vision and later specialized capabilities (not in M17–M24)                                                                    |
 
 See [answer-humanization.md](./answer-humanization.md) for M18 policy details.
 
@@ -25,7 +26,7 @@ See [answer-humanization.md](./answer-humanization.md) for M18 policy details.
 Finalized transcript
   → M15 QuestionDetectionService
   → eligible detection (or manual request with context)
-  → optional M20–M23 mode policy when conversationMode is behavioral_interview, technical_interview, system_design, or coding
+  → optional M20–M24 mode policy when conversationMode is behavioral_interview, technical_interview, system_design, coding, or debugging
   → optional M19 selected profile facts (only if personalization enabled)
   → M17 AnswerEngine (+ M18 humanization instructions)
   → M16 TextModelProvider (single call)
@@ -123,4 +124,4 @@ Live microphone → answer verification requires `OPENAI_API_KEY`, running API, 
 
 ## Out of scope (later milestones)
 
-Specialized debugging modes (M24), conversation history (M30–M31), full multilingual engine (M32–M33). See [behavioral-interview-mode.md](./behavioral-interview-mode.md), [technical-interview-mode.md](./technical-interview-mode.md), [system-design-mode.md](./system-design-mode.md), and [coding-interview-mode.md](./coding-interview-mode.md).
+Screen/vision assistance (M25–M29), conversation history (M30–M31), full multilingual engine (M32–M33). See [behavioral-interview-mode.md](./behavioral-interview-mode.md), [technical-interview-mode.md](./technical-interview-mode.md), [system-design-mode.md](./system-design-mode.md), [coding-interview-mode.md](./coding-interview-mode.md), and [debugging-interview-mode.md](./debugging-interview-mode.md).

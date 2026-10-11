@@ -5,6 +5,7 @@ export const ASSISTANCE_CONVERSATION_MODES = [
   'technical_interview',
   'system_design',
   'coding',
+  'debugging',
   'meeting',
   'client_call',
   'language_support',

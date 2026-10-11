@@ -736,4 +736,61 @@ describe('OpenAiAssistanceService', () => {
     });
     expect(answerEngine.lastRequest?.conversationMode).toBe('system_design');
   });
+
+  it('passes debugging mode into M17 and isolates coding mode', async () => {
+    const detection = new FakeQuestionDetectionService();
+    detection.forceCompleteness = 'complete';
+    const answerEngine = new FakeAnswerEngine();
+    const service = createConversationAssistanceService({
+      textProvider: new FakeTextModelProvider(),
+      maxOutputTokens: 600,
+      detectionService: detection,
+      answerEngine,
+    });
+
+    const debugQuestion = 'Explain an IndexError caused by an off-by-one loop.';
+    await service.generate({
+      requestId: '00000000-0000-4000-8000-000000000061',
+      automatic: true,
+      conversationMode: 'debugging',
+      responseStyle: 'balanced',
+      outputLanguage: 'same',
+      segments: [
+        {
+          segmentId: 's-debug',
+          text: debugQuestion,
+          language: 'en',
+          finalizedAtMs: 1,
+        },
+      ],
+      profileFacts: {
+        personalizationEnabled: false,
+        skills: ['Python'],
+        projects: [],
+        achievements: [],
+      },
+    });
+
+    expect(detection.lastRequest?.conversationMode).toBe('debugging');
+    expect(answerEngine.lastRequest?.conversationMode).toBe('debugging');
+    expect(answerEngine.lastRequest?.questionText).toContain('IndexError');
+    expect(answerEngine.lastRequest?.profileContext).toBeFalsy();
+
+    await service.generate({
+      requestId: '00000000-0000-4000-8000-000000000062',
+      automatic: false,
+      conversationMode: 'coding',
+      responseStyle: 'balanced',
+      outputLanguage: 'same',
+      segments: [
+        {
+          segmentId: 's-coding-2',
+          text: 'Reverse a linked list.',
+          language: 'en',
+          finalizedAtMs: 2,
+        },
+      ],
+    });
+    expect(answerEngine.lastRequest?.conversationMode).toBe('coding');
+  });
 });

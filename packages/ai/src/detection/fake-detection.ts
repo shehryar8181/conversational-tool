@@ -38,8 +38,8 @@ export class FakeQuestionDetectionService implements QuestionDetectionService {
     const looksLikeQuestion =
       text.includes('?') ||
       /^(what|why|how|when|where|who|can|could|would|do|does|is|are)\b/.test(text.trim()) ||
-      // Behavioral (M20), system-design (M22), and coding (M23) prompts often omit "?" but are still eligible.
-      /\b(tell me about a time|describe a time|give me an example|have you ever|walk me through a time|design (a|an|the)|how would you (design|build|architect|scale)|system design|implement|write a function|solve|reverse a linked list|find two numbers)\b/.test(
+      // Behavioral (M20), system-design (M22), coding (M23), and debugging (M24) prompts often omit "?".
+      /\b(tell me about a time|describe a time|give me an example|have you ever|walk me through a time|design (a|an|the)|how would you (design|build|architect|scale)|system design|implement|write a function|solve|reverse a linked list|find two numbers|debug|diagnose|root cause|stack trace|why does this|indexerror|typeerror|failed test)\b/.test(
         text,
       );
     const incomplete =

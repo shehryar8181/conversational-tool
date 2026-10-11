@@ -5,6 +5,10 @@ import {
 import { buildAnswerDepthGuidance, classifyAnswerDepth } from './answer-depth-policy.js';
 import { buildCodingInterviewGuidance, isCodingQuestion } from './coding-interview-policy.js';
 import {
+  buildDebuggingInterviewGuidance,
+  isDebuggingQuestion,
+} from './debugging-interview-policy.js';
+import {
   HUMANIZATION_POLICY,
   buildLanguageHumanizationGuidance,
   buildModeHumanizationGuidance,
@@ -91,6 +95,20 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
       depth = 'complex';
     }
   }
+  // Debugging diagnoses need room for evidence, fix, and verification.
+  if (request.conversationMode === 'debugging' && isDebuggingQuestion(request.questionText)) {
+    if (depth === 'simple') {
+      depth = 'explanatory';
+    }
+    if (
+      depth === 'explanatory' &&
+      /\b(race|deadlock|concurrency|memory leak|distributed|intermittent)\b/i.test(
+        request.questionText,
+      )
+    ) {
+      depth = 'complex';
+    }
+  }
 
   const behavioralGuidance =
     request.conversationMode === 'behavioral_interview'
@@ -119,6 +137,14 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
   const codingGuidance =
     request.conversationMode === 'coding'
       ? buildCodingInterviewGuidance({
+          questionText: request.questionText,
+          profileContext: request.profileContext,
+        })
+      : null;
+
+  const debuggingGuidance =
+    request.conversationMode === 'debugging'
+      ? buildDebuggingInterviewGuidance({
           questionText: request.questionText,
           profileContext: request.profileContext,
         })
@@ -181,6 +207,15 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
     lines.push(
       '',
       'Coding mode is active, but this question is not a coding/algorithm prompt — answer the actual question concisely without forcing a full implementation, complexity essay, or code dump.',
+    );
+  }
+
+  if (debuggingGuidance) {
+    lines.push('', debuggingGuidance);
+  } else if (request.conversationMode === 'debugging') {
+    lines.push(
+      '',
+      'Debugging mode is active, but this question is not a diagnostic/debugging prompt — answer the actual question concisely without inventing a bug, stack trace, or full root-cause template.',
     );
   }
 

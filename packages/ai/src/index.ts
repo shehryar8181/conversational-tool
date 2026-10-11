@@ -194,6 +194,13 @@ export {
 } from './answer/coding-interview-policy.js';
 
 export {
+  buildDebuggingInterviewGuidance,
+  classifyDebuggingQuestionShape,
+  isDebuggingQuestion,
+  type DebuggingQuestionShape,
+} from './answer/debugging-interview-policy.js';
+
+export {
   classifyAnswerDepth,
   resolveAnswerOutputTokens,
   buildAnswerDepthGuidance,

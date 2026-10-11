@@ -75,10 +75,10 @@ Mock heuristics prove policy wiring; they are not a substitute for live provider
 
 - Naturalness depends on the configured text model following instructions.
 - Heuristic detectors are for tests/diagnostics only and are not a rewrite engine.
-- Profile-aware personalization is M19 (opt-in). Behavioral (M20), Technical (M21), System Design (M22), and Coding (M23) modes add mode-specific humanization guidance without a second rewrite call.
-- Debugging specialized mode remains a later milestone (M24).
+- Profile-aware personalization is M19 (opt-in). Behavioral (M20), Technical (M21), System Design (M22), Coding (M23), and Debugging (M24) modes add mode-specific humanization guidance without a second rewrite call.
+- Screen/vision specialized modes remain later milestones (M25–M29).
 - No text-to-speech output in M18.
 
 ## Out of scope
 
-M24 specialized modes, M30–M31 history, M32–M33 full multilingual engine, new providers, mandatory second LLM calls, TTS.
+M25–M29 screen/vision modes, M30–M31 history, M32–M33 full multilingual engine, new providers, mandatory second LLM calls, TTS.

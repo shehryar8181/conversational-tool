@@ -144,6 +144,8 @@ export function buildModeHumanizationGuidance(
       return `Mode: system_design — coherent spoken architecture reasoning with requirements, components, data flows, scale, reliability, and explicit trade-offs; use ASCII sketches when helpful; never invent capacity figures or personal production experience.${complexNote}`;
     case 'coding':
       return `Mode: coding — clear interview coding answers with a defensible algorithm, complete fenced code, matching complexity analysis, and relevant edge cases; never invent execution results or personal coding achievements.${complexNote}`;
+    case 'debugging':
+      return `Mode: debugging — evidence-based diagnosis of unexpected software behavior; separate symptoms from root causes, propose a minimal targeted fix, and suggest focused verification without inventing logs, execution results, or personal incident experience.${complexNote}`;
     case 'meeting':
       return `Mode: meeting — collaborative workplace replies that sound natural in discussion.${complexNote}`;
     case 'client_call':

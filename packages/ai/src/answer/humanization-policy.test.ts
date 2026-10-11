@@ -43,6 +43,8 @@ describe('humanization policy (M18)', () => {
     expect(buildModeHumanizationGuidance('system_design')).toMatch(/architecture/i);
     expect(buildModeHumanizationGuidance('coding')).toMatch(/\bcoding\b/i);
     expect(buildModeHumanizationGuidance('coding')).toMatch(/algorithm|fenced code/i);
+    expect(buildModeHumanizationGuidance('debugging')).toMatch(/\bdebugging\b/i);
+    expect(buildModeHumanizationGuidance('debugging')).toMatch(/root cause|evidence/i);
     expect(buildModeHumanizationGuidance('client_call', 'complex')).toMatch(
       /do not sacrifice correctness/i,
     );

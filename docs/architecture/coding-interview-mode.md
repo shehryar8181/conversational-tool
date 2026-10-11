@@ -4,7 +4,7 @@ Dedicated conversation mode for coding-interview answers: defensible algorithms,
 
 ## Purpose
 
-When Settings → Conversation mode is **Coding** (`coding`), eligible algorithm/coding questions receive focused coding guidance inside the existing M17 answer request. Behavioral (M20), Technical (M21), and System Design (M22) remain separate. Debugging and screen/vision assistance remain M24+.
+When Settings → Conversation mode is **Coding** (`coding`), eligible algorithm/coding questions receive focused coding guidance inside the existing M17 answer request. Behavioral (M20), Technical (M21), and System Design (M22) remain separate. Debugging is M24; screen/vision assistance remains M25+.
 
 ## Mode contract
 
@@ -64,5 +64,5 @@ Live OpenAI quality checks require API credits and are not part of default CI.
 
 - Deterministic recognition supplements M15; it does not replace detection eligibility.
 - No compiler, sandbox, IDE, or automatic test execution.
-- M24 debugging and M25+ screen/vision features are out of scope.
+- M24 debugging (separate mode) and M25+ screen/vision features are out of scope for this mode’s policy.
 - Live provider answer quality may be unverified when OpenAI credits are exhausted.
