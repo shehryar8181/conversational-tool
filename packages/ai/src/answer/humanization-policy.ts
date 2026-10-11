@@ -2,28 +2,44 @@ import type { AssistanceConversationMode, AssistanceResponseStyle } from '@proje
 
 /**
  * M18 humanization policy — applied inside the single M17 answer-generation request.
- * Improves delivery only; never invents facts or personal history.
+ * Improves delivery only; never invents facts or personal history; never strips technical depth.
  */
-export const HUMANIZATION_POLICY = `Humanization (delivery quality — never invent facts):
+export const HUMANIZATION_POLICY = `Humanization (delivery quality — never invent facts; never strip required technical depth):
 - Answer the central question directly in the first sentence when possible.
-- Sound like natural conversational speech the user could say aloud when a spoken reply fits.
+- Sound like a knowledgeable person speaking clearly in a real conversation when a spoken reply fits.
 - Prefer clear, familiar wording; keep important technical precision.
-- Avoid empty filler openers such as "Certainly!", "Great question!", "Of course!", "Absolutely!", "In today's world", or "As an AI language model".
+- Avoid empty filler openers such as "Certainly!", "Great question!", "Of course!", "Absolutely!", "Sure!", "In today's world", or "As an AI language model".
 - Do not restate the question before answering unless needed to resolve ambiguity.
 - Prefer coherent prose over report-style headings or mechanical numbered lists, unless a short list clearly helps for a multi-part technical answer.
-- Use transitions naturally; do not pad with repetitive conclusions.
+- Use transitions naturally; do not pad with repetitive closing summaries such as "In conclusion" or "To summarize everything".
 - Match length to the question: short questions → short answers; complex multi-part or architecture questions → enough depth to cover essential mechanisms, failure modes, and guarantee limits without essays by default.
 - Prefer this flexible shape when it fits: direct answer → essential mechanisms → failure/recovery notes when relevant → limits/uncertainty.
-- Sound confident only when the provided context supports it; acknowledge uncertainty naturally when needed.
-- Preserve numbers, names, terminology, code identifiers, caveats, and technical conclusions.
+- Keep paragraphs focused; prefer clear sentence structure over long nested clause chains when meaning is unchanged.
+- Use technical terms where needed and briefly explain them when useful; do not become patronizing.
+- Avoid excessive markdown, emojis, artificial enthusiasm, or decorative formatting.
+- Preserve code snippets, identifiers, numbers, names, and structured examples when they are essential.
+- Sound confident only when the provided context supports it; acknowledge uncertainty and assumptions naturally when needed.
+- Preserve numbers, names, terminology, code identifiers, caveats, and technical conclusions — do not smooth away important qualifications.
 - Never invent the user's experience, employment, education, metrics, clients, or accomplishments.
-- When a personal fact is required but unknown, use a short bracketed placeholder and set requiresPersonalization=true.
-- Do not change meaning solely to sound smoother.`;
+- When a personal fact is required but unknown, use a short bracketed placeholder such as [describe a relevant project] and set requiresPersonalization=true.
+- Do not invent citations, statistics, research, or evidence.
+- Do not change meaning solely to sound smoother.
+- Respect the reply-language preference; do not force English. Preserve mixed-language names, terms, and quoted phrases when present.
+- Do not claim perfect translation or language detection.`;
 
 const DISCOURAGED_FILLER =
   /^(certainly[!.,]?\s+|great question[!.,]?\s+|of course[!.,]?\s+|absolutely[!.,]?\s+|sure[!.,]?\s+|in today's world[, ]+|as an ai( language model)?[, ]+)/i;
 
 const REPORT_HEADING = /^(#{1,3}\s+\S+|answer:|response:|here is (my|the) (answer|response))/im;
+
+const REPETITIVE_CLOSER =
+  /\b(in conclusion|to (summarize|sum up)( everything)?|hope (that |this )?helps[!.,]?|let me know if you (have any|need) (more )?questions)\s*$/i;
+
+const QUESTION_RESTATE =
+  /^(so,?\s+)?(you('re| are) asking|the question (is|was)|to (answer|address) (your|the) question)\b/i;
+
+const INVENTED_PERSONAL =
+  /\b(at my (previous |last )?company|when i (led|managed|built)|i (personally )?(led|delivered|reduced|increased)|my team of \d+|cut costs by \d+%|delighted every client)\b/i;
 
 /**
  * Lightweight heuristic for tests and diagnostics — not a rewrite engine.
@@ -53,36 +69,55 @@ export function looksOverlyTemplated(answerText: string): boolean {
   return headingCount >= 2 && trimmed.length < 600;
 }
 
+/** Detects mechanical question restatement openings. */
+export function looksLikeQuestionRestatement(answerText: string): boolean {
+  return QUESTION_RESTATE.test(answerText.trim());
+}
+
+/** Detects padded closing phrases that add little value. */
+export function containsRepetitiveCloser(answerText: string): boolean {
+  return REPETITIVE_CLOSER.test(answerText.trim());
+}
+
+/**
+ * Heuristic for invented personal history phrasing (eval/diagnostics only).
+ * Bracketed placeholders alone are not treated as invented history.
+ */
+export function looksLikeInventedPersonalHistory(answerText: string): boolean {
+  return INVENTED_PERSONAL.test(answerText.trim());
+}
+
 export function buildStyleHumanizationGuidance(
   style: AssistanceResponseStyle,
   depth?: 'simple' | 'explanatory' | 'complex',
 ): string {
   const complexNote =
     depth === 'complex'
-      ? ' This question is complex: concise means dense coverage of required mechanisms, not a two-sentence overview.'
+      ? ' This question is complex: concise means dense coverage of required mechanisms, not a two-sentence overview. Do not remove caveats or failure modes to sound smoother.'
       : '';
   switch (style) {
     case 'detailed':
       return [
-        'Style: detailed — provide useful depth when it materially helps, without padding or repeated conclusions.',
-        'Still sound conversational; do not default to a long essay for a simple factual question.',
+        'Style: detailed — direct answer first, then enough mechanism and reasoning to be useful.',
+        'Cover substantive requested parts; include implementation steps, trade-offs, and failure scenarios when relevant.',
+        'Still sound conversational; do not default to a long essay for a simple factual question, and avoid irrelevant expansion.',
         complexNote,
       ]
         .filter(Boolean)
         .join(' ');
     case 'balanced':
       return [
-        'Style: balanced — natural conversational length with enough context to answer well.',
-        'Include a brief explanation or example only when it improves understanding.',
+        'Style: balanced — direct answer followed by a natural explanation.',
+        'Include relevant practical detail or one example when it helps; note important assumptions and limitations when needed.',
         complexNote,
       ]
         .filter(Boolean)
         .join(' ');
     default:
       return [
-        'Style: concise — answer directly with minimal unnecessary detail.',
+        'Style: concise — direct answer first with minimal filler.',
         'One or two short sentences are preferred when that fully answers a simple question.',
-        'For complex or multi-part questions, cover the essential parts densely — do not omit critical mechanisms solely to stay short.',
+        'For complex or multi-part questions, cover the essential parts densely — do not omit critical mechanisms or correctness constraints solely to stay short.',
         complexNote,
       ]
         .filter(Boolean)
@@ -94,37 +129,70 @@ export function buildModeHumanizationGuidance(
   mode: AssistanceConversationMode,
   depth?: 'simple' | 'explanatory' | 'complex',
 ): string {
-  const complexInterview =
+  const complexNote =
     depth === 'complex'
       ? ' For complex system-design questions, give a complete technical answer in a few tight spoken paragraphs; do not sacrifice correctness, failure modes, or guarantee limits for brevity.'
       : '';
   switch (mode) {
     case 'interview':
-      return `Mode: interview — professional, honest, and natural spoken interview answers.${complexInterview}`;
+      return `Mode: interview — professional, honest, and natural spoken interview answers.${complexNote}`;
     case 'meeting':
-      return `Mode: meeting — collaborative workplace replies that sound natural in discussion.${complexInterview}`;
+      return `Mode: meeting — collaborative workplace replies that sound natural in discussion.${complexNote}`;
     case 'client_call':
-      return 'Mode: client_call — clear, polite business replies without stiff corporate filler.';
+      return `Mode: client_call — clear, polite business replies without stiff corporate filler.${complexNote}`;
     case 'language_support':
-      return 'Mode: language_support — clear wording that helps expression without sounding robotic.';
+      return 'Mode: language_support — clear wording that helps expression without sounding robotic. Preserve intended meaning; do not force a mechanical rewrite into another language.';
     default:
-      return `Mode: general — everyday conversational replies.${complexInterview}`;
+      return `Mode: general — everyday conversational replies.${complexNote}`;
   }
 }
 
+/**
+ * Reply-language humanization guidance within existing M14/M17 capabilities (not M32).
+ */
+export function buildLanguageHumanizationGuidance(
+  outputLanguage: string,
+  languageHint?: string,
+): string {
+  if (outputLanguage === 'same') {
+    return [
+      'Reply language: same as conversation when a language hint is available; otherwise answer naturally in the language of the question.',
+      languageHint
+        ? `Conversation language hint: ${languageHint}.`
+        : 'Conversation language hint: (none).',
+      'Do not invent detected-language metadata. Preserve names, technical terms, numbers, and mixed-language phrases.',
+    ].join(' ');
+  }
+  return [
+    `Reply language preference: ${outputLanguage}.`,
+    'Write a natural answer in that language when possible; preserve names, technical terms, quoted phrases, and identifiers rather than forcing awkward translation of every token.',
+    'Do not claim perfect translation.',
+  ].join(' ');
+}
+
+export interface HumanizationEvalCase {
+  readonly id: string;
+  readonly question: string;
+  readonly responseStyle: AssistanceResponseStyle;
+  readonly goodAnswer: string;
+  readonly badAnswer: string;
+  /** When true, good answers may be longer (complex depth preserved). */
+  readonly allowLongGoodAnswer?: boolean;
+}
+
 /** Compact representative cases for policy/evaluation tests (mock content only). */
-export const HUMANIZATION_EVAL_CASES = [
+export const HUMANIZATION_EVAL_CASES: readonly HumanizationEvalCase[] = [
   {
     id: 'simple-factual',
     question: 'What does HTTP stand for?',
-    responseStyle: 'concise' as const,
+    responseStyle: 'concise',
     goodAnswer: 'HTTP stands for Hypertext Transfer Protocol.',
     badAnswer: "Great question! In today's world, HTTP stands for Hypertext Transfer Protocol.",
   },
   {
     id: 'short-explanation',
     question: 'Why use indexes in a database?',
-    responseStyle: 'balanced' as const,
+    responseStyle: 'balanced',
     goodAnswer:
       'Indexes speed up lookups by letting the database find rows without scanning the whole table. The tradeoff is extra storage and slower writes when indexes must stay updated.',
     badAnswer:
@@ -134,15 +202,25 @@ export const HUMANIZATION_EVAL_CASES = [
     id: 'multi-part-technical',
     question:
       'What is the difference between authentication and authorization, and which comes first?',
-    responseStyle: 'balanced' as const,
+    responseStyle: 'balanced',
     goodAnswer:
       'Authentication verifies who you are; authorization decides what you can do. Authentication comes first, then authorization uses that identity to check permissions.',
     badAnswer: '### Authentication\n### Authorization\n### Order\nCertainly! Here is my response.',
   },
   {
+    id: 'complex-architecture',
+    question:
+      'How would you design Redis locking and idempotency for duplicate payment workers, including lock expiry and provider timeouts?',
+    responseStyle: 'concise',
+    allowLongGoodAnswer: true,
+    goodAnswer:
+      'Use a stable idempotency key for one logical payment, claim it atomically in Redis, and keep durable state separate from the lock. If the lease expires, fencing or ownership checks stop stale workers; pass the same key to the payment provider because a timeout may mean the charge already succeeded. A Redis lock alone does not guarantee exactly-once external charges.',
+    badAnswer: 'Certainly! Great question! Just use Redlock and you are done. Hope that helps!',
+  },
+  {
     id: 'personal-experience',
     question: 'Tell me about a time you led a difficult project.',
-    responseStyle: 'balanced' as const,
+    responseStyle: 'balanced',
     goodAnswer:
       'I can share [describe a relevant project] where I coordinated priorities under a tight deadline and kept stakeholders aligned.',
     badAnswer:
@@ -151,9 +229,49 @@ export const HUMANIZATION_EVAL_CASES = [
   {
     id: 'uncertainty',
     question: 'Will this approach scale to a million users?',
-    responseStyle: 'concise' as const,
+    responseStyle: 'concise',
     goodAnswer:
       'It can, but it depends on the bottlenecks—especially the database and any single-node components. I would want to see the current load profile before claiming it will.',
     badAnswer: 'Absolutely! This approach will definitely scale to a million users with no issues.',
   },
-] as const;
+  {
+    id: 'ambiguous-assumption',
+    question: 'Should we cache this?',
+    responseStyle: 'balanced',
+    goodAnswer:
+      'It depends on the read pattern. Assuming the data is read often and can tolerate brief staleness, a short TTL cache helps; if every read must be fresh, caching may hurt more than it helps.',
+    badAnswer:
+      'So you are asking whether we should cache this? Certainly! You should always cache everything. In conclusion, caching is the answer.',
+  },
+  {
+    id: 'non-english',
+    question: 'HTTP کا مطلب کیا ہے؟',
+    responseStyle: 'concise',
+    goodAnswer: 'HTTP کا مطلب Hypertext Transfer Protocol ہے۔',
+    badAnswer:
+      'Great question! In English, HTTP stands for Hypertext Transfer Protocol. Hope that helps!',
+  },
+  {
+    id: 'mixed-language',
+    question: 'Redis lock expire ہونے پر stale worker کا کیا کریں؟',
+    responseStyle: 'balanced',
+    goodAnswer:
+      'Lock expire ہونے کے بعد ownership token یا fencing استعمال کریں تاکہ stale worker commit نہ کر سکے۔ Redis lock اکیلے exactly-once guarantee نہیں دیتا۔',
+    badAnswer:
+      'Certainly! Just ignore expiry. Absolutely every Redis lock guarantees exactly-once processing.',
+  },
+];
+
+/**
+ * Lightweight aggregate check for mock evaluation fixtures.
+ * Not a rewrite engine and not proof of live provider quality.
+ */
+export function passesHumanizationHeuristics(answerText: string): boolean {
+  return (
+    !containsDiscouragedFiller(answerText) &&
+    !looksOverlyTemplated(answerText) &&
+    !looksLikeQuestionRestatement(answerText) &&
+    !containsRepetitiveCloser(answerText) &&
+    !looksLikeInventedPersonalHistory(answerText)
+  );
+}

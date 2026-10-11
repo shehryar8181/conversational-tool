@@ -1,6 +1,7 @@
 import { buildAnswerDepthGuidance, classifyAnswerDepth } from './answer-depth-policy.js';
 import {
   HUMANIZATION_POLICY,
+  buildLanguageHumanizationGuidance,
   buildModeHumanizationGuidance,
   buildStyleHumanizationGuidance,
 } from './humanization-policy.js';
@@ -41,9 +42,8 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
   const lines = [
     buildModeHumanizationGuidance(request.conversationMode, depth),
     buildStyleHumanizationGuidance(request.responseStyle, depth),
+    buildLanguageHumanizationGuidance(request.outputLanguage, request.languageHint),
     buildAnswerDepthGuidance(depth, request.responseStyle, request.questionText),
-    `Output language preference: ${request.outputLanguage}`,
-    request.languageHint ? `Language hint: ${request.languageHint}` : 'Language hint: (none)',
     `Trigger type: ${request.triggerType}`,
     `Question id: ${request.questionId}`,
     `Answer depth tier: ${depth}`,

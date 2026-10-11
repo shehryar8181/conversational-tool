@@ -77,6 +77,10 @@ Microphone capture runs in the renderer after an explicit **Start listening** ac
 
 Set `OPENAI_API_KEY` in the API environment for real provider sessions. Without a key, starts fail with a safe provider-unavailable error (no fake transcripts).
 
+### Conversation answers (M15–M18)
+
+Assistance preferences live in the Settings view. Answers are generated server-side through M15 detection → M17 depth-aware answer engine → M18 humanization policy inside the **same** M16 generation request (no default rewrite pass). See [conversation-assistance.md](../architecture/conversation-assistance.md), [ai-answer-engine.md](../architecture/ai-answer-engine.md), and [answer-humanization.md](../architecture/answer-humanization.md).
+
 ## Quality commands
 
 ```powershell

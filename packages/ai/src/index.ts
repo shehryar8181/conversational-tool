@@ -170,10 +170,16 @@ export {
 export {
   HUMANIZATION_EVAL_CASES,
   HUMANIZATION_POLICY,
+  buildLanguageHumanizationGuidance,
   buildModeHumanizationGuidance,
   buildStyleHumanizationGuidance,
   containsDiscouragedFiller,
+  containsRepetitiveCloser,
+  looksLikeInventedPersonalHistory,
+  looksLikeQuestionRestatement,
   looksOverlyTemplated,
+  passesHumanizationHeuristics,
+  type HumanizationEvalCase,
 } from './answer/humanization-policy.js';
 
 export {
