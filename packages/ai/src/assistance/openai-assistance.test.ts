@@ -679,4 +679,61 @@ describe('OpenAiAssistanceService', () => {
     });
     expect(answerEngine.lastRequest?.conversationMode).toBe('technical_interview');
   });
+
+  it('passes coding mode into M17 and isolates prior interview modes', async () => {
+    const detection = new FakeQuestionDetectionService();
+    detection.forceCompleteness = 'complete';
+    const answerEngine = new FakeAnswerEngine();
+    const service = createConversationAssistanceService({
+      textProvider: new FakeTextModelProvider(),
+      maxOutputTokens: 600,
+      detectionService: detection,
+      answerEngine,
+    });
+
+    const codingQuestion = 'Find two numbers in an array that add up to a target.';
+    await service.generate({
+      requestId: '00000000-0000-4000-8000-000000000051',
+      automatic: true,
+      conversationMode: 'coding',
+      responseStyle: 'balanced',
+      outputLanguage: 'same',
+      segments: [
+        {
+          segmentId: 's-coding',
+          text: codingQuestion,
+          language: 'en',
+          finalizedAtMs: 1,
+        },
+      ],
+      profileFacts: {
+        personalizationEnabled: false,
+        skills: ['Python'],
+        projects: [],
+        achievements: [],
+      },
+    });
+
+    expect(detection.lastRequest?.conversationMode).toBe('coding');
+    expect(answerEngine.lastRequest?.conversationMode).toBe('coding');
+    expect(answerEngine.lastRequest?.questionText).toContain('add up to a target');
+    expect(answerEngine.lastRequest?.profileContext).toBeFalsy();
+
+    await service.generate({
+      requestId: '00000000-0000-4000-8000-000000000052',
+      automatic: false,
+      conversationMode: 'system_design',
+      responseStyle: 'balanced',
+      outputLanguage: 'same',
+      segments: [
+        {
+          segmentId: 's-design-2',
+          text: 'Design a rate limiter.',
+          language: 'en',
+          finalizedAtMs: 2,
+        },
+      ],
+    });
+    expect(answerEngine.lastRequest?.conversationMode).toBe('system_design');
+  });
 });

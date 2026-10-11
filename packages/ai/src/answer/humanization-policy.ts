@@ -142,6 +142,8 @@ export function buildModeHumanizationGuidance(
       return `Mode: technical_interview — clear, accurate, speakable conceptual technical answers; lead with the direct answer, explain mechanisms and material trade-offs, and never invent personal experience or unsupported guarantees.${complexNote}`;
     case 'system_design':
       return `Mode: system_design — coherent spoken architecture reasoning with requirements, components, data flows, scale, reliability, and explicit trade-offs; use ASCII sketches when helpful; never invent capacity figures or personal production experience.${complexNote}`;
+    case 'coding':
+      return `Mode: coding — clear interview coding answers with a defensible algorithm, complete fenced code, matching complexity analysis, and relevant edge cases; never invent execution results or personal coding achievements.${complexNote}`;
     case 'meeting':
       return `Mode: meeting — collaborative workplace replies that sound natural in discussion.${complexNote}`;
     case 'client_call':

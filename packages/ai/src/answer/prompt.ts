@@ -3,6 +3,7 @@ import {
   isBehavioralQuestion,
 } from './behavioral-interview-policy.js';
 import { buildAnswerDepthGuidance, classifyAnswerDepth } from './answer-depth-policy.js';
+import { buildCodingInterviewGuidance, isCodingQuestion } from './coding-interview-policy.js';
 import {
   HUMANIZATION_POLICY,
   buildLanguageHumanizationGuidance,
@@ -78,6 +79,18 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
   ) {
     depth = 'complex';
   }
+  // Coding solutions need enough budget for approach + complete code + complexity.
+  if (request.conversationMode === 'coding' && isCodingQuestion(request.questionText)) {
+    if (depth === 'simple') {
+      depth = 'explanatory';
+    }
+    if (
+      depth === 'explanatory' &&
+      /\b(dynamic programming|graph|shortest path|optimize)\b/i.test(request.questionText)
+    ) {
+      depth = 'complex';
+    }
+  }
 
   const behavioralGuidance =
     request.conversationMode === 'behavioral_interview'
@@ -98,6 +111,14 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
   const systemDesignGuidance =
     request.conversationMode === 'system_design'
       ? buildSystemDesignGuidance({
+          questionText: request.questionText,
+          profileContext: request.profileContext,
+        })
+      : null;
+
+  const codingGuidance =
+    request.conversationMode === 'coding'
+      ? buildCodingInterviewGuidance({
           questionText: request.questionText,
           profileContext: request.profileContext,
         })
@@ -151,6 +172,15 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
     lines.push(
       '',
       'System design mode is active, but this question is not an architecture/design prompt — answer normally without forcing a full system-design template, capacity exercise, or diagram.',
+    );
+  }
+
+  if (codingGuidance) {
+    lines.push('', codingGuidance);
+  } else if (request.conversationMode === 'coding') {
+    lines.push(
+      '',
+      'Coding mode is active, but this question is not a coding/algorithm prompt — answer the actual question concisely without forcing a full implementation, complexity essay, or code dump.',
     );
   }
 

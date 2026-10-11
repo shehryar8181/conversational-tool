@@ -53,6 +53,7 @@ describe('SettingsPanel', () => {
     expect(screen.getByRole('option', { name: /behavioral interview/i })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /technical interview/i })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /system design/i })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /^coding$/i })).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText(/audio source type/i), 'system');
     expect(onSourceKindChange).toHaveBeenCalledWith('system');
@@ -152,6 +153,38 @@ describe('SettingsPanel', () => {
 
     await user.selectOptions(screen.getByLabelText(/conversation mode/i), 'system_design');
     expect(onModeChange).toHaveBeenCalledWith('system_design');
+  });
+
+  it('notifies when coding mode is selected', async () => {
+    const user = userEvent.setup();
+    const onModeChange = vi.fn();
+
+    render(
+      <SettingsPanel
+        assistance={INITIAL_ASSISTANCE_SNAPSHOT}
+        audio={INITIAL_AUDIO_SOURCE_SNAPSHOT}
+        recording={false}
+        showDisclosure={false}
+        personalizationEnabled={false}
+        showPersonalizationDisclosure={false}
+        onRefreshDevices={vi.fn()}
+        onSourceKindChange={vi.fn()}
+        onMicrophoneDeviceChange={vi.fn()}
+        onApplicationSourceChange={vi.fn()}
+        onToggleAutomatic={vi.fn()}
+        onAcknowledgeDisclosure={vi.fn()}
+        onCancelDisclosure={vi.fn()}
+        onTogglePersonalization={vi.fn()}
+        onAcknowledgePersonalizationDisclosure={vi.fn()}
+        onCancelPersonalizationDisclosure={vi.fn()}
+        onModeChange={onModeChange}
+        onStyleChange={vi.fn()}
+        onLanguageChange={vi.fn()}
+      />,
+    );
+
+    await user.selectOptions(screen.getByLabelText(/conversation mode/i), 'coding');
+    expect(onModeChange).toHaveBeenCalledWith('coding');
   });
 
   it('disables source changes while recording and documents unsupported app capture', () => {

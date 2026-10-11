@@ -185,6 +185,15 @@ export {
 } from './answer/system-design-policy.js';
 
 export {
+  buildCodingInterviewGuidance,
+  classifyCodingQuestionShape,
+  detectCodingLanguageHint,
+  isCodingQuestion,
+  type CodingLanguageHint,
+  type CodingQuestionShape,
+} from './answer/coding-interview-policy.js';
+
+export {
   classifyAnswerDepth,
   resolveAnswerOutputTokens,
   buildAnswerDepthGuidance,

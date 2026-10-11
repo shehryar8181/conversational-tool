@@ -4,7 +4,7 @@ Dedicated conversation mode for system-design interview answers: coherent archit
 
 ## Purpose
 
-When Settings → Conversation mode is **System design** (`system_design`), eligible architecture/design questions receive focused system-design guidance inside the existing M17 answer request. Behavioral STAR (M20) and conceptual technical explanations (M21) remain separate. Coding, debugging, and screen/vision workflows remain M23+.
+When Settings → Conversation mode is **System design** (`system_design`), eligible architecture/design questions receive focused system-design guidance inside the existing M17 answer request. Behavioral STAR (M20) and conceptual technical explanations (M21) remain separate. Coding is M23; debugging and screen/vision workflows remain M24+.
 
 ## Mode contract
 
@@ -66,5 +66,5 @@ Live OpenAI quality checks require API credits and are not part of default CI.
 
 - Deterministic recognition supplements M15; it does not replace detection eligibility.
 - No Mermaid rendering in the floating assistant today.
-- M23 coding, M24 debugging, and M25+ screen/vision features are out of scope.
+- M23 coding (separate mode), M24 debugging, and M25+ screen/vision features are out of scope for this mode’s policy.
 - Live provider answer quality may be unverified when OpenAI credits are exhausted.

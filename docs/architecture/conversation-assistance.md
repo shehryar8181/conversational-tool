@@ -15,8 +15,9 @@ Context-aware reply suggestions for the authenticated desktop shell, built on M1
 9. **M19** optionally attaches selected user-owned professional profile facts when personalization is enabled (server-loaded by session user id). See [user-context-profile.md](./user-context-profile.md).
 10. **M20** Behavioral Interview Mode (`behavioral_interview`) adds STAR-oriented answer guidance for personal-experience questions inside the same M17 request — no second classifier. See [behavioral-interview-mode.md](./behavioral-interview-mode.md).
 11. **M21** Technical Interview Mode (`technical_interview`) adds conceptual technical-answer guidance inside the same M17 request — no second classifier. See [technical-interview-mode.md](./technical-interview-mode.md).
-12. **M22** System Design Mode (`system_design`) adds architecture-reasoning guidance inside the same M17 request — no second classifier, and no M23–M24 workflows. See [system-design-mode.md](./system-design-mode.md).
-13. Validated answers return as `assistance.suggestion` (never as transcript text), optionally with `questionId` / `sourceQuestionText`.
+12. **M22** System Design Mode (`system_design`) adds architecture-reasoning guidance inside the same M17 request — no second classifier. See [system-design-mode.md](./system-design-mode.md).
+13. **M23** Coding Mode (`coding`) adds coding-interview solution guidance inside the same M17 request — no second classifier, and no M24 debugging/execution workflows. See [coding-interview-mode.md](./coding-interview-mode.md).
+14. Validated answers return as `assistance.suggestion` (never as transcript text), optionally with `questionId` / `sourceQuestionText`.
 
 Provider credentials (`OPENAI_API_KEY`) stay server-only. Electron never contacts OpenAI. See [ai-provider-abstraction.md](./ai-provider-abstraction.md) and [ai-answer-engine.md](./ai-answer-engine.md).
 
