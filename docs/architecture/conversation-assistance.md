@@ -10,7 +10,8 @@ Context-aware reply suggestions for the authenticated desktop shell, built on M1
 4. **M15** `QuestionDetectionService` decides whether a reply is warranted, whether the utterance is complete, and extracts question text.
 5. Incomplete or ambiguous finalized turns enter a bounded **continuation window** (`ASSISTANCE_CONTINUATION_WINDOW_MS`, default 2s) with status `awaiting_continuation`. Related finals are merged chronologically and reassessed; unrelated later turns are not merged indefinitely.
 6. **M17** `AnswerEngine` runs only after M15 reports a complete, eligible question (automatic mode). Partial transcript deltas never dispatch answers.
-7. Validated answers return as `assistance.suggestion` (never as transcript text), optionally with `questionId` / `sourceQuestionText`.
+7. **M18** humanization policy is applied inside that same answer request (prompt/style guidance) — no default second rewrite call. See [answer-humanization.md](./answer-humanization.md).
+8. Validated answers return as `assistance.suggestion` (never as transcript text), optionally with `questionId` / `sourceQuestionText`.
 
 Provider credentials (`OPENAI_API_KEY`) stay server-only. Electron never contacts OpenAI. See [ai-provider-abstraction.md](./ai-provider-abstraction.md) and [ai-answer-engine.md](./ai-answer-engine.md).
 
@@ -31,7 +32,7 @@ Server → client: `assistance.status`, `assistance.suggestion`, `assistance.sug
 
 Automatic mode requires `disclosureAcknowledged: true`. Manual “Suggest answer” works while automatic is off.
 
-Desktop UI: Profile and Settings icons live in the shell header. Assistance preferences (automatic toggle, mode, style, language) and audio-source selection live in the **Settings** view. The Assistant view is chat-first (finalized turns, one live preview, AI answers).
+Desktop UI: Profile and Settings icons live in the shell header. Assistance preferences (automatic toggle, mode, style, language) and audio-source selection live in the **Settings** view. The Assistant view uses two replace-in-place panels (transcription + answer), not a chat timeline.
 
 Automatic answers default **on** for new installations (no saved preference). Disclosure must still be acknowledged before the server receives `automaticEnabled: true`. Preferences persist in renderer `localStorage` (`desktop.assistance.preferences.v1`) and never overwrite an explicit saved `false`.
 

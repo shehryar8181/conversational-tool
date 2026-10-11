@@ -57,14 +57,18 @@ describe('answer result schema', () => {
 });
 
 describe('answer prompt', () => {
-  it('keeps question text out of system instructions', () => {
+  it('keeps question text out of system instructions and includes humanization', () => {
     const instructions = buildAnswerInstructions();
     expect(instructions).toMatch(/untrusted/i);
+    expect(instructions).toMatch(/Humanization/i);
+    expect(instructions).toMatch(/empty filler/i);
     expect(instructions).not.toContain(baseRequest.questionText);
 
     const input = buildAnswerInput(baseRequest);
     expect(input).toContain(baseRequest.questionText);
     expect(input).toContain('Mode: general');
+    expect(input).toMatch(/Style: concise/);
+    expect(input).toMatch(/second rewritten draft/i);
   });
 });
 
@@ -99,6 +103,14 @@ describe('FakeAnswerEngine', () => {
     expect(result.status).toBe('completed');
     expect(result.requiresPersonalization).toBe(true);
     expect(result.answerText).toMatch(/\[describe a relevant project\]/);
+    expect(result.answerText).not.toMatch(/Certainly|previous company/i);
+  });
+
+  it('answers directly without echoing the question as a template', async () => {
+    const engine = new FakeAnswerEngine();
+    const result = await engine.generate(baseRequest);
+    expect(result.answerText).toMatch(/Authentication verifies/i);
+    expect(result.answerText).not.toMatch(/^Here is a concise answer to:/i);
   });
 
   it('uses language hint when outputLanguage is same', async () => {

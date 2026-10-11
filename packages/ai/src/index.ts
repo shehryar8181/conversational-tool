@@ -149,3 +149,12 @@ export {
 } from './answer/result-schema.js';
 
 export { buildAnswerInput, buildAnswerInstructions } from './answer/prompt.js';
+
+export {
+  HUMANIZATION_EVAL_CASES,
+  HUMANIZATION_POLICY,
+  buildModeHumanizationGuidance,
+  buildStyleHumanizationGuidance,
+  containsDiscouragedFiller,
+  looksOverlyTemplated,
+} from './answer/humanization-policy.js';
