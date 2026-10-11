@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { looksLikeIncompleteUtterance } from '../detection/incomplete-heuristic.js';
 import type {
   AssistanceGenerationRequest,
   AssistanceGenerationResult,
@@ -37,12 +38,28 @@ export class FakeConversationAssistanceService implements ConversationAssistance
     }
 
     const latest = request.segments[request.segments.length - 1]!;
-    const text = latest.text.toLowerCase();
+    const combined = request.segments
+      .map((segment) => segment.text.trim())
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+    const text = combined.toLowerCase();
     const looksLikeQuestion =
       text.includes('?') ||
       /^(what|why|how|when|where|who|can|could|would|do|does|is|are)\b/.test(text.trim());
 
     request.onPhase?.('evaluating');
+
+    if (request.automatic && looksLikeIncompleteUtterance(combined)) {
+      return {
+        shouldSuggest: false,
+        triggerType: 'none',
+        suggestedReply: '',
+        requiresPersonalization: false,
+        sourceQuestionText: latest.text.trim(),
+        utteranceCompleteness: 'incomplete',
+      };
+    }
 
     if (this.autoSkip || (request.automatic && !looksLikeQuestion)) {
       return {
@@ -50,6 +67,7 @@ export class FakeConversationAssistanceService implements ConversationAssistance
         triggerType: 'none',
         suggestedReply: '',
         requiresPersonalization: false,
+        utteranceCompleteness: 'not_eligible',
       };
     }
 
@@ -66,8 +84,9 @@ export class FakeConversationAssistanceService implements ConversationAssistance
         request.outputLanguage === 'same' ? (latest.language ?? 'en') : request.outputLanguage,
       requiresPersonalization: needsPersonal,
       questionId: randomUUID(),
-      sourceQuestionText: latest.text.trim(),
+      sourceQuestionText: combined || latest.text.trim(),
       answerId: randomUUID(),
+      utteranceCompleteness: 'complete',
     };
   }
 }

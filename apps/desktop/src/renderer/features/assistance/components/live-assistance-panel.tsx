@@ -42,6 +42,8 @@ export function LiveAssistancePanel({
     !busy &&
     assistance.phase !== 'generating' &&
     assistance.phase !== 'evaluating';
+  // Manual suggest stays available during awaiting_continuation; the server
+  // returns a clear insufficient-context error for unfinished utterances.
 
   return (
     <Card>
@@ -95,11 +97,18 @@ export function LiveAssistancePanel({
             </p>
           ) : null}
 
+          {assistance.phase === 'awaiting_continuation' ? (
+            <p className="text-sm text-muted-foreground" role="status">
+              Waiting for the question to finish…
+            </p>
+          ) : null}
+
           {!assistance.suggestion &&
           !assistance.errorMessage &&
           assistance.phase !== 'skipped' &&
           assistance.phase !== 'generating' &&
-          assistance.phase !== 'evaluating' ? (
+          assistance.phase !== 'evaluating' &&
+          assistance.phase !== 'awaiting_continuation' ? (
             <p className="text-sm text-muted-foreground" role="status">
               Capture a finalized transcript, then request a suggestion or enable automatic mode in
               Settings.

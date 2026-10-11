@@ -1,4 +1,5 @@
 import { createAssistanceError } from '../assistance/errors.js';
+import { looksLikeIncompleteUtterance } from './incomplete-heuristic.js';
 import type {
   QuestionDetectionRequest,
   QuestionDetectionResult,
@@ -12,6 +13,8 @@ export class FakeQuestionDetectionService implements QuestionDetectionService {
   failWith: Error | null = null;
   autoSkip = false;
   lastRequest: QuestionDetectionRequest | null = null;
+  /** Force completeness for tests; null uses heuristics. */
+  forceCompleteness: QuestionDetectionResult['utteranceCompleteness'] | null = null;
 
   async detect(request: QuestionDetectionRequest): Promise<QuestionDetectionResult> {
     this.lastRequest = request;
@@ -26,24 +29,51 @@ export class FakeQuestionDetectionService implements QuestionDetectionService {
     }
 
     const latest = request.segments[request.segments.length - 1]!;
-    const text = latest.text.toLowerCase();
+    const combined = request.segments
+      .map((segment) => segment.text.trim())
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+    const text = combined.toLowerCase();
     const looksLikeQuestion =
       text.includes('?') ||
       /^(what|why|how|when|where|who|can|could|would|do|does|is|are)\b/.test(text.trim());
+    const incomplete =
+      this.forceCompleteness === 'incomplete' ||
+      this.forceCompleteness === 'ambiguous' ||
+      (this.forceCompleteness === null && looksLikeIncompleteUtterance(combined));
 
-    if (this.autoSkip || (request.automatic && !looksLikeQuestion)) {
+    if (incomplete) {
+      return {
+        shouldSuggest: false,
+        triggerType: 'none',
+        questionText: latest.text.trim(),
+        sourceSegmentId: latest.segmentId,
+        utteranceCompleteness: this.forceCompleteness === 'ambiguous' ? 'ambiguous' : 'incomplete',
+        responseLanguage:
+          request.outputLanguage === 'same' ? (latest.language ?? 'en') : request.outputLanguage,
+      };
+    }
+
+    if (
+      this.forceCompleteness === 'not_eligible' ||
+      this.autoSkip ||
+      (request.automatic && !looksLikeQuestion)
+    ) {
       return {
         shouldSuggest: false,
         triggerType: 'none',
         questionText: '',
+        utteranceCompleteness: 'not_eligible',
       };
     }
 
     return {
       shouldSuggest: true,
       triggerType: looksLikeQuestion ? 'question' : 'conversation_response',
-      questionText: latest.text.trim(),
+      questionText: combined || latest.text.trim(),
       sourceSegmentId: latest.segmentId,
+      utteranceCompleteness: 'complete',
       responseLanguage:
         request.outputLanguage === 'same' ? (latest.language ?? 'en') : request.outputLanguage,
     };

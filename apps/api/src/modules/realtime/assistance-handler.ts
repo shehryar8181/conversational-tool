@@ -139,6 +139,16 @@ export function onAssistanceTranscriptFinal(
     return;
   }
 
+  // Related speech during a pending incomplete turn cancels the continuation timer
+  // and reassesses the merged chronological context.
+  assistance.clearContinuationTimer(input.streamId);
+  if (ctx.pendingTurn) {
+    assistance.beginPendingTurn(input.streamId, {
+      segmentId: input.segmentId,
+      provisionalQuestionText: input.text.trim(),
+    });
+  }
+
   scheduleAutomaticAssistance({
     socket,
     connection,
@@ -410,11 +420,84 @@ async function runAssistanceGeneration(options: {
       return;
     }
 
+    const completeness =
+      result.utteranceCompleteness ?? (result.shouldSuggest ? 'complete' : 'not_eligible');
+    const durationMs = Date.now() - started;
+
+    // Incomplete / ambiguous turns wait for related continuation speech — do not answer yet.
+    if (automatic && (completeness === 'incomplete' || completeness === 'ambiguous')) {
+      const provisional =
+        result.sourceQuestionText?.trim() ||
+        ctx.segments[ctx.segments.length - 1]?.text.trim() ||
+        '';
+      if (focusSegmentId) {
+        assistance.beginPendingTurn(streamId, {
+          segmentId: focusSegmentId,
+          provisionalQuestionText: provisional,
+        });
+      }
+      assistance.clearContinuationTimer(streamId);
+      const pending = assistance.get(streamId);
+      if (pending) {
+        pending.continuationTimer = setTimeout(() => {
+          pending.continuationTimer = null;
+          const active = assistance.get(streamId);
+          if (!active?.pendingTurn || streams.get(streamId)?.cleanedUp) {
+            return;
+          }
+          assistance.clearPendingTurn(streamId, true);
+          active.lastAutoCompletedAtMs = Date.now();
+          logger.info('assistance-continuation-expired', {
+            connectionId: connection.connectionId,
+            streamId,
+            requestId,
+            continuationWindowMs: config.continuationWindowMs,
+          });
+          send(
+            socket,
+            createAssistanceSkippedMessage({
+              streamId,
+              requestId,
+              triggerType: 'none',
+              automatic: true,
+            }),
+          );
+          send(
+            socket,
+            createAssistanceStatusMessage({
+              streamId,
+              requestId,
+              phase: 'skipped',
+            }),
+          );
+        }, config.continuationWindowMs);
+      }
+
+      logger.info('assistance-awaiting-continuation', {
+        connectionId: connection.connectionId,
+        streamId,
+        requestId,
+        completeness,
+        continuationWindowMs: config.continuationWindowMs,
+        detectionMs,
+        durationMs,
+      });
+      send(
+        socket,
+        createAssistanceStatusMessage({
+          streamId,
+          requestId,
+          phase: 'awaiting_continuation',
+        }),
+      );
+      return;
+    }
+
     if (focusSegmentId) {
       ctx.evaluatedSegmentIds.add(focusSegmentId);
     }
+    assistance.clearPendingTurn(streamId, true);
 
-    const durationMs = Date.now() - started;
     if (!result.shouldSuggest) {
       ctx.lastAutoCompletedAtMs = Date.now();
       logger.info('assistance-skipped', {
@@ -422,6 +505,7 @@ async function runAssistanceGeneration(options: {
         streamId,
         requestId,
         automatic,
+        completeness,
         durationMs,
       });
       send(
@@ -459,6 +543,7 @@ async function runAssistanceGeneration(options: {
       durationMs,
       detectionMs,
       firstDeltaMs,
+      completenessAssessmentMs: detectionMs,
     });
 
     ctx.lastAutoCompletedAtMs = Date.now();

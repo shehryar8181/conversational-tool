@@ -36,7 +36,10 @@ export type ClientSpeechEndDecision =
 
 const MIN_SPEECH_ENERGY = 55;
 const NOISE_EMA = 0.08;
-const SPEECH_TO_NOISE_RATIO = 3.2;
+/** Enter speech when energy exceeds noise × this ratio. */
+const SPEECH_ENTER_RATIO = 3.2;
+/** Exit speech only when energy falls below noise × this lower ratio (hysteresis). */
+const SPEECH_EXIT_RATIO = 2.2;
 
 export function createClientSpeechEndState(): ClientSpeechEndState {
   return {
@@ -70,8 +73,11 @@ export function observeClientSpeechEnd(input: {
   readonly chunkDurationMs: number;
 }): ClientSpeechEndDecision {
   const next: ClientSpeechEndState = { ...input.state };
-  const threshold = Math.max(MIN_SPEECH_ENERGY, next.noiseFloor * SPEECH_TO_NOISE_RATIO);
-  const isSpeech = input.energy >= threshold;
+  const enterThreshold = Math.max(MIN_SPEECH_ENERGY, next.noiseFloor * SPEECH_ENTER_RATIO);
+  const exitThreshold = Math.max(MIN_SPEECH_ENERGY * 0.7, next.noiseFloor * SPEECH_EXIT_RATIO);
+  const isSpeech = next.speechActive
+    ? input.energy >= exitThreshold
+    : input.energy >= enterThreshold;
 
   if (!isSpeech) {
     next.noiseFloor = next.noiseFloor * (1 - NOISE_EMA) + input.energy * NOISE_EMA;

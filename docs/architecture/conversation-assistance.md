@@ -7,9 +7,10 @@ Context-aware reply suggestions for the authenticated desktop shell, built on M1
 1. Desktop captures audio and receives `transcript.final` events (unchanged M14 path).
 2. The API keeps a **transient in-memory** bounded segment buffer per transcription stream.
 3. Assistance requests use the existing authenticated WebSocket (`/api/v1/realtime`).
-4. **M15** `QuestionDetectionService` decides whether a reply is warranted and extracts question text.
-5. **M17** `AnswerEngine` generates a validated answer through the M16 `TextModelProvider` (OpenAI Responses API + Structured Outputs).
-6. Validated answers return as `assistance.suggestion` (never as transcript text), optionally with `questionId` / `sourceQuestionText`.
+4. **M15** `QuestionDetectionService` decides whether a reply is warranted, whether the utterance is complete, and extracts question text.
+5. Incomplete or ambiguous finalized turns enter a bounded **continuation window** (`ASSISTANCE_CONTINUATION_WINDOW_MS`, default 2s) with status `awaiting_continuation`. Related finals are merged chronologically and reassessed; unrelated later turns are not merged indefinitely.
+6. **M17** `AnswerEngine` runs only after M15 reports a complete, eligible question (automatic mode). Partial transcript deltas never dispatch answers.
+7. Validated answers return as `assistance.suggestion` (never as transcript text), optionally with `questionId` / `sourceQuestionText`.
 
 Provider credentials (`OPENAI_API_KEY`) stay server-only. Electron never contacts OpenAI. See [ai-provider-abstraction.md](./ai-provider-abstraction.md) and [ai-answer-engine.md](./ai-answer-engine.md).
 
@@ -32,11 +33,18 @@ Automatic mode requires `disclosureAcknowledged: true`. Manual “Suggest answer
 
 Desktop UI: assistance preferences (automatic toggle, mode, style, language) and audio-source selection live in the **Settings** view. The Assistant view focuses on listening, transcript, and answers.
 
+### Turn completion (M14 endpointing + M15 completeness)
+
+- Client speech-end uses the **selected** capture source with adaptive RMS energy, hysteresis, and trailing silence (`TRANSCRIPTION_COMMIT_SILENCE_MS`, default 1000 ms). Short pauses cancel the end-candidate when speech resumes; silence commit is a candidate boundary, not proof the question is complete.
+- M15 `utteranceCompleteness`: `complete` | `incomplete` | `not_eligible` | `ambiguous`. Automatic M17 requires `complete` + eligible.
+- Incomplete/ambiguous turns do **not** mark the segment evaluated until the continuation window expires or a later reassessment completes.
+- Complete eligible questions dispatch M17 immediately (no extra incomplete-turn delay).
+
 ### Automatic consecutive questions
 
 - Deduplication is per finalized segment id (`evaluatedSegmentIds`), not a session-wide one-shot flag.
 - While a generation is in flight, a newer eligible segment is deferred (`pendingAutoSegmentId`) and drained when the active request ends.
-- Defaults: `ASSISTANCE_AUTO_DEBOUNCE_MS=50`, `ASSISTANCE_AUTO_COOLDOWN_MS=250`.
+- Defaults: `ASSISTANCE_AUTO_DEBOUNCE_MS=50`, `ASSISTANCE_AUTO_COOLDOWN_MS=250`, `ASSISTANCE_CONTINUATION_WINDOW_MS=2000`.
 
 ### Streaming
 
@@ -50,7 +58,8 @@ Measured local targets after this integration (dev machine; excludes provider ne
 
 | Stage                                 | Target                        | Notes                                         |
 | ------------------------------------- | ----------------------------- | --------------------------------------------- |
-| Final transcript → detection dispatch | ≤ 300 ms p95 local            | Debounce default 200 ms + scheduling          |
+| Final transcript → detection dispatch | ≤ 300 ms p95 local            | Debounce default 50 ms + scheduling           |
+| Complete → M17 local dispatch         | ≤ 300 ms p95 after ready      | Excludes incomplete continuation window       |
 | First visible answer delta            | Aim ≤ 2.5 s after dispatch    | Provider-bound; document actual smoke timings |
 | Consecutive distinct questions        | Second answer without restart | Covered by API integration test               |
 

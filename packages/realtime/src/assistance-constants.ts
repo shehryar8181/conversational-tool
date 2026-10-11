@@ -25,11 +25,22 @@ export type AssistanceTriggerType = (typeof ASSISTANCE_TRIGGER_TYPES)[number];
 export const ASSISTANCE_STATUS_PHASES = [
   'idle',
   'evaluating',
+  'awaiting_continuation',
   'generating',
   'completed',
   'skipped',
   'error',
 ] as const;
+
+/** How complete the latest utterance is for automatic answering. */
+export const ASSISTANCE_UTTERANCE_COMPLETENESS = [
+  'complete',
+  'incomplete',
+  'not_eligible',
+  'ambiguous',
+] as const;
+
+export type AssistanceUtteranceCompleteness = (typeof ASSISTANCE_UTTERANCE_COMPLETENESS)[number];
 
 export type AssistanceStatusPhase = (typeof ASSISTANCE_STATUS_PHASES)[number];
 

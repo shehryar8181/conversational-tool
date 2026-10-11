@@ -2,6 +2,7 @@ import type {
   AssistanceConversationMode,
   AssistanceResponseStyle,
   AssistanceTriggerType,
+  AssistanceUtteranceCompleteness,
 } from '@project/realtime';
 
 export interface AssistanceTranscriptSegment {
@@ -38,6 +39,8 @@ export interface AssistanceGenerationResult {
   readonly sourceQuestionText?: string;
   /** Stable answer id from the answer engine (M17). */
   readonly answerId?: string;
+  /** Completeness assessment from M15; gates automatic M17 dispatch. */
+  readonly utteranceCompleteness?: AssistanceUtteranceCompleteness;
 }
 
 export interface ConversationAssistanceService {

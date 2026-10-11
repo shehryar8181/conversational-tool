@@ -77,6 +77,7 @@ class QuestionDetectionServiceImpl implements QuestionDetectionService {
           triggerType: normalized.triggerType,
           questionText: normalized.questionText,
           responseLanguage: normalized.responseLanguage,
+          utteranceCompleteness: normalized.utteranceCompleteness,
         };
       }
 
@@ -86,6 +87,7 @@ class QuestionDetectionServiceImpl implements QuestionDetectionService {
         questionText: normalized.questionText,
         sourceSegmentId: normalized.sourceSegmentId,
         responseLanguage: normalized.responseLanguage,
+        utteranceCompleteness: normalized.utteranceCompleteness,
       };
     } catch (error) {
       if (request.abortSignal?.aborted) {

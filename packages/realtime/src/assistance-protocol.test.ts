@@ -42,6 +42,11 @@ describe('assistance protocol', () => {
         requestId: REQUEST_ID,
         phase: 'generating',
       }),
+      createAssistanceStatusMessage({
+        streamId: STREAM_ID,
+        requestId: REQUEST_ID,
+        phase: 'awaiting_continuation',
+      }),
       createAssistanceSuggestionMessage({
         streamId: STREAM_ID,
         requestId: REQUEST_ID,

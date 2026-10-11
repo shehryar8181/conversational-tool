@@ -69,13 +69,13 @@ Live OpenAI smoke requires `OPENAI_API_KEY` and interactive microphone access; i
 | System audio         | Supported on Windows via Electron display-media loopback (`audio: 'loopback'`). Any video track required by the API is stopped immediately and never uploaded.                                                                     |
 | Specific application | **Not claimed.** Electron window sources can be listed, but isolated external-process audio is unavailable through current Electron APIs. The UI disables this option with an explanation rather than mislabeling system loopback. |
 
-Default commit silence: `TRANSCRIPTION_COMMIT_SILENCE_MS=700` (tune 600–900 ms). Partial revisions update a provisional line; finals upsert by `segmentId` and collapse near-duplicate/extended revisions in the desktop UI.
+Default commit silence: `TRANSCRIPTION_COMMIT_SILENCE_MS=1000` (tune 900–1200 ms). Partial revisions update a provisional line; finals upsert by `segmentId` and collapse near-duplicate/extended revisions in the desktop UI. Speech-end commit is a **candidate turn boundary**; M15 completeness decides whether to answer or await continuation.
 
 ### Critical latency fix (speech-end commit)
 
 **Root cause:** continuous silent PCM chunks kept resetting a trailing-silence `setTimeout`, so `input_audio_buffer.commit` never fired until Stop Listening. That deferred final transcripts, M15 detection, and M17 answers for minutes.
 
-**Fix:** adaptive energy VAD (`client-speech-end.ts`) evaluates speech/silence on each chunk with a monotonic `lastSpeechAt` timestamp. Silent frames no longer postpone commit indefinitely. Session config sets `transcription.delay: low` for `gpt-live-transcribe`.
+**Fix:** adaptive energy VAD (`client-speech-end.ts`) evaluates speech/silence on each chunk with hysteresis and a monotonic `lastSpeechAt` timestamp. Silent frames no longer postpone commit indefinitely; speech resuming before the silence threshold cancels the end-candidate. Session config sets `transcription.delay: low` for `gpt-live-transcribe`.
 
 ## Latency diagnostics (content-free)
 
@@ -83,7 +83,7 @@ Provider session diagnostics expose `msToFirstAppend` / `msToFirstPartial` / `ms
 
 | Stage                      | Expected local behavior after fix                          |
 | -------------------------- | ---------------------------------------------------------- |
-| Speech-end → commit        | ≈ `TRANSCRIPTION_COMMIT_SILENCE_MS` (default 700 ms)       |
+| Speech-end → commit        | ≈ `TRANSCRIPTION_COMMIT_SILENCE_MS` (default 1000 ms)      |
 | Final → detection dispatch | debounce default 50 ms + scheduling                        |
 | Answer TTFT                | provider-bound; streamed via `assistance.suggestion_delta` |
 

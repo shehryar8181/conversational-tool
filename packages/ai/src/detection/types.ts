@@ -2,6 +2,7 @@ import type {
   AssistanceConversationMode,
   AssistanceResponseStyle,
   AssistanceTriggerType,
+  AssistanceUtteranceCompleteness,
 } from '@project/realtime';
 
 import type { AssistanceTranscriptSegment } from '../assistance/types.js';
@@ -24,6 +25,8 @@ export interface QuestionDetectionResult {
   /** Primary finalized segment that contains the question, when identifiable. */
   readonly sourceSegmentId?: string;
   readonly responseLanguage?: string;
+  /** Whether the logical utterance is ready for automatic answering. */
+  readonly utteranceCompleteness: AssistanceUtteranceCompleteness;
 }
 
 export interface QuestionDetectionService {

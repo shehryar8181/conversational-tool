@@ -146,11 +146,13 @@ export {
   ASSISTANCE_RESPONSE_STYLES,
   ASSISTANCE_STATUS_PHASES,
   ASSISTANCE_TRIGGER_TYPES,
+  ASSISTANCE_UTTERANCE_COMPLETENESS,
   type AssistanceConversationMode,
   type AssistanceLanguagePreset,
   type AssistanceResponseStyle,
   type AssistanceStatusPhase,
   type AssistanceTriggerType,
+  type AssistanceUtteranceCompleteness,
 } from './assistance-constants.js';
 
 export {

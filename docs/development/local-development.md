@@ -154,6 +154,8 @@ Unit/architecture tests may not need infrastructure. Redis/queue integration tes
 | `OPENAI_MODEL`             | api          | No (M15 Responses API text model; default gpt-4.1-nano) |
 | `AI_TEXT_PROVIDER`         | api          | No (M16; only `openai` registered; default openai)      |
 | `ASSISTANCE_ENABLED`       | api          | No (M15 conversation assistance)                        |
+| `TRANSCRIPTION_COMMIT_SILENCE_MS` | api   | No (M14 speech-end; default 1000)                       |
+| `ASSISTANCE_CONTINUATION_WINDOW_MS` | api | No (incomplete-turn wait; default 2000)                 |
 | `GEMINI_API_KEY`           | api, worker  | No                                                      |
 | `STRIPE_SECRET_KEY`        | api          | No                                                      |
 | `STRIPE_WEBHOOK_SECRET`    | api          | No                                                      |

@@ -66,6 +66,20 @@ async function waitForType(
   });
 }
 
+async function waitUntil(
+  predicate: () => boolean,
+  timeoutMs: number,
+  label: string,
+): Promise<void> {
+  const started = Date.now();
+  while (!predicate()) {
+    if (Date.now() - started > timeoutMs) {
+      throw new Error(`Timeout waiting for ${label}`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
 describe('Realtime assistance (M15)', () => {
   let database: DatabaseHandle;
   let bundle: TestAppBundle | undefined;
@@ -134,6 +148,7 @@ describe('Realtime assistance (M15)', () => {
           maxSuggestionChars: 2_000,
           autoDebounceMs: 20,
           autoCooldownMs: 10,
+          continuationWindowMs: 150,
           maxGenerationsPerWindow: 20,
           generationWindowMs: 60_000,
           maxConcurrentPerStream: 1,
@@ -464,6 +479,92 @@ describe('Realtime assistance (M15)', () => {
       expect(second.message.payload.requestId).not.toBe(firstRequestId);
       expect(second.message.payload.suggestedReply.length).toBeGreaterThan(0);
     }
+
+    transcriptionProvider.respondEveryChunk = false;
+    socket.close();
+  }, 60_000);
+
+  it('waits for continuation before answering an incomplete automatic turn', async () => {
+    transcriptionProvider.respondEveryChunk = true;
+    transcriptionProvider.finalText = 'What would happen to the rest of the batch if';
+    const socket = await openAuthedSocket();
+    const streamId = randomUUID();
+    const phases: string[] = [];
+    socket.on('message', (data) => {
+      const text = typeof data === 'string' ? data : data.toString('utf8');
+      const parsed = parseServerToClientMessage(text);
+      if (parsed.ok && parsed.message.type === 'assistance.status') {
+        phases.push(parsed.message.payload.phase);
+      }
+    });
+
+    socket.send(
+      serializeRealtimeMessage(
+        createTranscriptionStartMessage({
+          streamId,
+          audioFormat: {
+            encoding: TRANSCRIPTION_AUDIO_ENCODING,
+            sampleRateHz: TRANSCRIPTION_SAMPLE_RATE_HZ,
+            channelCount: TRANSCRIPTION_CHANNEL_COUNT,
+          },
+        }),
+      ),
+    );
+    await waitForType(socket, 'transcription.ready');
+    socket.send(
+      serializeRealtimeMessage(
+        createAssistanceConfigureMessage({
+          streamId,
+          automaticEnabled: true,
+          conversationMode: 'general',
+          responseStyle: 'concise',
+          outputLanguage: 'en',
+          disclosureAcknowledged: true,
+        }),
+      ),
+    );
+    await waitForType(socket, 'assistance.status');
+
+    socket.send(
+      serializeRealtimeMessage(
+        createAudioChunkMessage({
+          streamId,
+          sequence: 0,
+          encoding: TRANSCRIPTION_AUDIO_ENCODING,
+          sampleRateHz: TRANSCRIPTION_SAMPLE_RATE_HZ,
+          channelCount: TRANSCRIPTION_CHANNEL_COUNT,
+          audioBase64: Buffer.alloc(200).toString('base64'),
+        }),
+      ),
+    );
+    await waitForType(socket, 'transcript.final');
+
+    await waitUntil(() => phases.includes('awaiting_continuation'), 5_000, 'awaiting_continuation');
+    expect(phases.includes('generating')).toBe(false);
+
+    transcriptionProvider.finalText = 'one payment request timed out?';
+    socket.send(
+      serializeRealtimeMessage(
+        createAudioChunkMessage({
+          streamId,
+          sequence: 1,
+          encoding: TRANSCRIPTION_AUDIO_ENCODING,
+          sampleRateHz: TRANSCRIPTION_SAMPLE_RATE_HZ,
+          channelCount: TRANSCRIPTION_CHANNEL_COUNT,
+          audioBase64: Buffer.alloc(200).toString('base64'),
+        }),
+      ),
+    );
+    await waitForType(socket, 'transcript.final');
+    const suggestion = await waitForType(socket, 'assistance.suggestion', 15_000);
+    expect(suggestion.ok).toBe(true);
+    if (suggestion.ok && suggestion.message.type === 'assistance.suggestion') {
+      expect(suggestion.message.payload.automatic).toBe(true);
+      expect(suggestion.message.payload.suggestedReply.length).toBeGreaterThan(0);
+    }
+    expect(assistanceService.lastRequest?.segments.some((s) => s.text.includes('batch'))).toBe(
+      true,
+    );
 
     transcriptionProvider.respondEveryChunk = false;
     socket.close();

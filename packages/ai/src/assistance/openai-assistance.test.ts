@@ -210,6 +210,66 @@ describe('ConversationAssistanceService orchestration (M15 + M17)', () => {
     expect(answerEngine.lastRequest).toBeNull();
   });
 
+  it('does not invoke M17 for incomplete automatic turns', async () => {
+    const detection = new FakeQuestionDetectionService();
+    detection.forceCompleteness = 'incomplete';
+    const answerEngine = new FakeAnswerEngine();
+    const service = createConversationAssistanceService({
+      textProvider: new FakeTextModelProvider(),
+      maxOutputTokens: 200,
+      detectionService: detection,
+      answerEngine,
+    });
+
+    const result = await service.generate({
+      requestId: '00000000-0000-4000-8000-000000000014',
+      automatic: true,
+      conversationMode: 'general',
+      responseStyle: 'concise',
+      outputLanguage: 'en',
+      segments: [
+        {
+          segmentId: 's1',
+          text: 'What would happen to the rest of the batch if',
+          finalizedAtMs: 1,
+        },
+      ],
+    });
+    expect(result.shouldSuggest).toBe(false);
+    expect(result.utteranceCompleteness).toBe('incomplete');
+    expect(answerEngine.lastRequest).toBeNull();
+  });
+
+  it('rejects manual answers for unfinished utterances', async () => {
+    const detection = new FakeQuestionDetectionService();
+    detection.forceCompleteness = 'incomplete';
+    const answerEngine = new FakeAnswerEngine();
+    const service = createConversationAssistanceService({
+      textProvider: new FakeTextModelProvider(),
+      maxOutputTokens: 200,
+      detectionService: detection,
+      answerEngine,
+    });
+
+    await expect(
+      service.generate({
+        requestId: '00000000-0000-4000-8000-000000000015',
+        automatic: false,
+        conversationMode: 'general',
+        responseStyle: 'concise',
+        outputLanguage: 'en',
+        segments: [
+          {
+            segmentId: 's1',
+            text: 'What would happen to the rest of the batch if',
+            finalizedAtMs: 1,
+          },
+        ],
+      }),
+    ).rejects.toMatchObject({ code: 'ASSISTANCE_INSUFFICIENT_CONTEXT' });
+    expect(answerEngine.lastRequest).toBeNull();
+  });
+
   it('manual requests still answer when automatic detection would skip', async () => {
     const detection = new FakeQuestionDetectionService();
     detection.autoSkip = true;
@@ -281,6 +341,7 @@ describe('OpenAiAssistanceService', () => {
                 questionText: 'Could you send the notes?',
                 sourceSegmentId: 's1',
                 responseLanguage: 'en',
+                utteranceCompleteness: 'complete',
               })
             : JSON.stringify({
                 answerText: 'I can follow up tomorrow.',

@@ -55,7 +55,9 @@ export function useDesktopAssistance({
     return api.assistance.onProtocolMessage((message) => {
       if (message.type === 'assistance.status') {
         const nextPending =
-          message.payload.phase === 'evaluating' || message.payload.phase === 'generating'
+          message.payload.phase === 'evaluating' ||
+          message.payload.phase === 'generating' ||
+          message.payload.phase === 'awaiting_continuation'
             ? (message.payload.requestId ?? snapshotRef.current.pendingRequestId)
             : message.payload.phase === 'idle'
               ? null
@@ -192,7 +194,9 @@ export function useDesktopAssistance({
         const errorMessage =
           message.payload.code === 'ASSISTANCE_STREAM_NOT_FOUND'
             ? 'Start listening and let the app capture a question before requesting an answer.'
-            : message.payload.message;
+            : message.payload.code === 'ASSISTANCE_INSUFFICIENT_CONTEXT'
+              ? 'The question still looks unfinished. Wait for the full question, then try Suggest answer again.'
+              : message.payload.message;
         publish({
           phase: 'error',
           pendingRequestId: null,
@@ -213,7 +217,8 @@ export function useDesktopAssistance({
     if (transcriptionSnapshot.streamPhase === 'stopped' || !transcriptionSnapshot.streamId) {
       if (
         snapshotRef.current.phase === 'evaluating' ||
-        snapshotRef.current.phase === 'generating'
+        snapshotRef.current.phase === 'generating' ||
+        snapshotRef.current.phase === 'awaiting_continuation'
       ) {
         publish({
           phase: 'idle',
@@ -432,9 +437,11 @@ export function useDesktopAssistance({
   const statusLabel = useMemo(() => {
     switch (snapshot.phase) {
       case 'evaluating':
-        return 'Evaluating';
+        return 'Checking question…';
+      case 'awaiting_continuation':
+        return 'Waiting for the question to finish…';
       case 'generating':
-        return 'Generating';
+        return 'Generating answer…';
       case 'completed':
         return 'Suggestion ready';
       case 'skipped':

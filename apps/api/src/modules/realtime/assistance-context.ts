@@ -14,6 +14,22 @@ export interface AssistanceStreamSettings {
   outputLanguage: string;
 }
 
+export type AssistanceTurnPhase =
+  | 'listening'
+  | 'evaluating-completeness'
+  | 'awaiting-continuation'
+  | 'question-ready'
+  | 'ignored'
+  | 'failed';
+
+export interface AssistancePendingTurn {
+  segmentIds: string[];
+  startedAtMs: number;
+  lastSegmentAtMs: number;
+  provisionalQuestionText: string;
+  phase: AssistanceTurnPhase;
+}
+
 export interface AssistanceStreamContext {
   readonly streamId: string;
   readonly connectionId: string;
@@ -26,7 +42,9 @@ export interface AssistanceStreamContext {
   lastAutoCompletedAtMs: number;
   generationTimestamps: number[];
   debounceTimer: NodeJS.Timeout | null;
+  continuationTimer: NodeJS.Timeout | null;
   pendingAutoSegmentId: string | null;
+  pendingTurn: AssistancePendingTurn | null;
   generationSeq: number;
 }
 
@@ -70,7 +88,9 @@ export class AssistanceContextRegistry {
       lastAutoCompletedAtMs: 0,
       generationTimestamps: [],
       debounceTimer: null,
+      continuationTimer: null,
       pendingAutoSegmentId: null,
+      pendingTurn: null,
       generationSeq: 0,
     };
     this.byStream.set(streamId, created);
@@ -199,6 +219,60 @@ export class AssistanceContextRegistry {
     this.endGeneration(streamId, requestId);
   }
 
+  clearContinuationTimer(streamId: string): void {
+    const entry = this.byStream.get(streamId);
+    if (!entry?.continuationTimer) {
+      return;
+    }
+    clearTimeout(entry.continuationTimer);
+    entry.continuationTimer = null;
+  }
+
+  beginPendingTurn(
+    streamId: string,
+    input: {
+      segmentId: string;
+      provisionalQuestionText: string;
+    },
+  ): AssistancePendingTurn | null {
+    const entry = this.byStream.get(streamId);
+    if (!entry) {
+      return null;
+    }
+    const now = Date.now();
+    if (entry.pendingTurn) {
+      if (!entry.pendingTurn.segmentIds.includes(input.segmentId)) {
+        entry.pendingTurn.segmentIds.push(input.segmentId);
+      }
+      entry.pendingTurn.lastSegmentAtMs = now;
+      entry.pendingTurn.provisionalQuestionText = input.provisionalQuestionText;
+      entry.pendingTurn.phase = 'awaiting-continuation';
+      return entry.pendingTurn;
+    }
+    entry.pendingTurn = {
+      segmentIds: [input.segmentId],
+      startedAtMs: now,
+      lastSegmentAtMs: now,
+      provisionalQuestionText: input.provisionalQuestionText,
+      phase: 'awaiting-continuation',
+    };
+    return entry.pendingTurn;
+  }
+
+  clearPendingTurn(streamId: string, markEvaluated: boolean): void {
+    const entry = this.byStream.get(streamId);
+    if (!entry) {
+      return;
+    }
+    this.clearContinuationTimer(streamId);
+    if (markEvaluated && entry.pendingTurn) {
+      for (const segmentId of entry.pendingTurn.segmentIds) {
+        entry.evaluatedSegmentIds.add(segmentId);
+      }
+    }
+    entry.pendingTurn = null;
+  }
+
   cancelActive(streamId: string): void {
     const entry = this.byStream.get(streamId);
     if (!entry) {
@@ -208,7 +282,9 @@ export class AssistanceContextRegistry {
       clearTimeout(entry.debounceTimer);
       entry.debounceTimer = null;
     }
+    this.clearContinuationTimer(streamId);
     entry.pendingAutoSegmentId = null;
+    entry.pendingTurn = null;
     if (entry.activeAbort) {
       entry.activeAbort.abort();
     }

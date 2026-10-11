@@ -26,6 +26,8 @@ export interface AssistanceConfig {
   readonly maxSuggestionChars: number;
   readonly autoDebounceMs: number;
   readonly autoCooldownMs: number;
+  /** How long to wait for related speech after an incomplete utterance (ms). */
+  readonly continuationWindowMs: number;
   readonly maxGenerationsPerWindow: number;
   readonly generationWindowMs: number;
   readonly maxConcurrentPerStream: number;
@@ -117,6 +119,11 @@ export function loadAssistanceConfig(): AssistanceConfig {
       getOptionalEnv('ASSISTANCE_AUTO_COOLDOWN_MS'),
       250,
       'ASSISTANCE_AUTO_COOLDOWN_MS',
+    ),
+    continuationWindowMs: parsePositiveInt(
+      getOptionalEnv('ASSISTANCE_CONTINUATION_WINDOW_MS'),
+      2_000,
+      'ASSISTANCE_CONTINUATION_WINDOW_MS',
     ),
     maxGenerationsPerWindow: parsePositiveInt(
       getOptionalEnv('ASSISTANCE_MAX_GENERATIONS_PER_WINDOW'),

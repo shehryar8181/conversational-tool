@@ -116,10 +116,27 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
       let questionText = detection.questionText.trim();
       let triggerType = detection.triggerType;
       let shouldSuggest = detection.shouldSuggest;
+      const completeness = detection.utteranceCompleteness;
+
+      // Never answer automatic requests from incomplete / ambiguous turns.
+      if (request.automatic && (completeness === 'incomplete' || completeness === 'ambiguous')) {
+        return {
+          shouldSuggest: false,
+          triggerType: 'none',
+          suggestedReply: '',
+          requiresPersonalization: false,
+          questionId: undefined,
+          sourceQuestionText: questionText || latest.text.trim(),
+          utteranceCompleteness: completeness,
+        };
+      }
 
       // Manual requests may still produce an answer from meaningful context
-      // even when automatic evaluation would skip.
+      // even when automatic evaluation would skip — but not from unfinished fragments.
       if (!shouldSuggest && !request.automatic) {
+        if (completeness === 'incomplete' || completeness === 'ambiguous') {
+          throw createAssistanceError('ASSISTANCE_INSUFFICIENT_CONTEXT', 'invalid_output');
+        }
         questionText = latest.text.trim();
         if (!questionText) {
           throw createAssistanceError('ASSISTANCE_INSUFFICIENT_CONTEXT', 'invalid_output');
@@ -136,6 +153,7 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
           requiresPersonalization: false,
           questionId: undefined,
           sourceQuestionText: undefined,
+          utteranceCompleteness: completeness === 'complete' ? 'not_eligible' : completeness,
         };
       }
 
@@ -171,6 +189,7 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
         questionId: answer.questionId,
         sourceQuestionText: questionText,
         answerId: answer.answerId,
+        utteranceCompleteness: 'complete',
       };
     } catch (error) {
       if (request.abortSignal?.aborted) {

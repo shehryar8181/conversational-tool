@@ -17,7 +17,7 @@ describe('loadTranscriptionConfig', () => {
     expect(config.openaiApiKey).toBeNull();
     expect(config.model).toBe('gpt-live-transcribe');
     expect(config.maxStreamsPerUser).toBe(1);
-    expect(config.commitSilenceMs).toBe(700);
+    expect(config.commitSilenceMs).toBe(1_000);
   });
 
   it('rejects model query params on the realtime URL', () => {

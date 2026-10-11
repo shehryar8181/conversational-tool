@@ -89,6 +89,71 @@ describe('client-speech-end', () => {
     expect(earlySilence.action).toBe('none');
   });
 
+  it('cancels an end-candidate when speech resumes before silence confirms', () => {
+    let state = createClientSpeechEndState();
+    const config = {
+      commitSilenceMs: 1_000,
+      minSpeechMs: 200,
+      maxTurnMs: 30_000,
+    };
+
+    for (let i = 0; i < 3; i += 1) {
+      const decision = observeClientSpeechEnd({
+        state,
+        config,
+        energy: 400,
+        nowMs: 1_000 + i * 100,
+        chunkDurationMs: 100,
+      });
+      state = decision.state;
+    }
+
+    // Short internal pause — below trailing-silence threshold.
+    for (let i = 0; i < 4; i += 1) {
+      const decision = observeClientSpeechEnd({
+        state,
+        config,
+        energy: 8,
+        nowMs: 1_300 + i * 100,
+        chunkDurationMs: 100,
+      });
+      expect(decision.action).toBe('none');
+      state = decision.state;
+    }
+    expect(state.speechActive).toBe(true);
+
+    // Speech resumes — pending silence candidate is abandoned.
+    const resumed = observeClientSpeechEnd({
+      state,
+      config,
+      energy: 450,
+      nowMs: 1_800,
+      chunkDurationMs: 100,
+    });
+    expect(resumed.action).toBe('none');
+    state = resumed.state;
+    expect(state.lastSpeechAtMs).toBe(1_800);
+
+    // Full trailing silence after the resumed speech.
+    let committed = false;
+    for (let i = 0; i < 14; i += 1) {
+      const decision = observeClientSpeechEnd({
+        state,
+        config,
+        energy: 8,
+        nowMs: 1_900 + i * 100,
+        chunkDurationMs: 100,
+      });
+      state = decision.state;
+      if (decision.action === 'commit') {
+        committed = true;
+        expect(decision.msSinceSpeechEnd).toBeGreaterThanOrEqual(1_000);
+        break;
+      }
+    }
+    expect(committed).toBe(true);
+  });
+
   it('force-commits a long continuous turn', () => {
     let state = createClientSpeechEndState();
     const config = {

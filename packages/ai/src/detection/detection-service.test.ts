@@ -20,22 +20,36 @@ describe('detection prompt', () => {
       segments: [{ segmentId: 'seg-1', text: 'What is JavaScript?', finalizedAtMs: 1 }],
     });
     expect(automatic).toContain('automatic_evaluation');
-    expect(automatic).toContain('clear question or request');
-    expect(automatic).toContain('ordinary statement');
-    expect(buildDetectionInstructions()).toMatch(/clear interrogatives/i);
+    expect(automatic).toContain('finished question or request');
+    expect(automatic).toContain('unfinished question fragment');
+    expect(automatic).toContain('ordinary finished statement');
+    expect(buildDetectionInstructions()).toMatch(/utteranceCompleteness/i);
   });
 });
 
 describe('question detection schema', () => {
-  it('rejects fabricated question text when skipped', () => {
+  it('rejects fabricated question text when complete but not suggesting', () => {
     const parsed = questionDetectionModelResultSchema.safeParse({
       shouldSuggest: false,
       triggerType: 'none',
       questionText: 'still inventing',
       sourceSegmentId: null,
       responseLanguage: 'en',
+      utteranceCompleteness: 'complete',
     });
     expect(parsed.success).toBe(false);
+  });
+
+  it('allows provisional question text for incomplete utterances', () => {
+    const parsed = questionDetectionModelResultSchema.safeParse({
+      shouldSuggest: false,
+      triggerType: 'none',
+      questionText: 'What would happen if',
+      sourceSegmentId: 's1',
+      responseLanguage: 'en',
+      utteranceCompleteness: 'incomplete',
+    });
+    expect(parsed.success).toBe(true);
   });
 
   it('requires every property key for OpenAI strict Structured Outputs', () => {
@@ -92,6 +106,7 @@ describe('createQuestionDetectionService', () => {
       questionText: 'What is next?',
       sourceSegmentId: 's1',
       responseLanguage: 'en',
+      utteranceCompleteness: 'complete',
     });
     const service = createQuestionDetectionService({
       textProvider,
@@ -118,6 +133,7 @@ describe('createQuestionDetectionService', () => {
       questionText: 'Why?',
       sourceSegmentId: 'not-real',
       responseLanguage: null,
+      utteranceCompleteness: 'complete',
     });
     const service = createQuestionDetectionService({
       textProvider,
