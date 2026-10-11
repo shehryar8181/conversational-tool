@@ -16,6 +16,7 @@ import {
 } from '@project/realtime';
 import type { Logger } from '@project/telemetry';
 
+import { ProfessionalProfileService } from '../professional-profile/professional-profile-service.js';
 import type { AssistanceContextRegistry } from './assistance-context.js';
 import {
   cleanupConnectionAssistance,
@@ -113,12 +114,30 @@ export async function acceptRealtimeConnection(
     assistanceContexts,
   } = deps;
 
+  const professionalProfiles = new ProfessionalProfileService(db);
   const assistanceDeps: AssistanceHandlerDeps = {
     config: assistance,
     logger,
     streams,
     assistance: assistanceContexts,
     assistanceServiceFactory: deps.assistanceServiceFactory,
+    loadProfileFacts: async (userId) => {
+      const row = await professionalProfiles.getPersonalizationContext(userId);
+      if (!row) {
+        return null;
+      }
+      return {
+        professionalSummary: row.professionalSummary,
+        currentRole: row.currentRole,
+        industry: row.industry,
+        skills: row.skills,
+        projects: row.projects,
+        achievements: row.achievements,
+        education: row.education,
+        goals: row.goals,
+        personalizationEnabled: row.personalizationEnabled,
+      };
+    },
   };
 
   const transcriptionDeps: TranscriptionHandlerDeps = {

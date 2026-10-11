@@ -27,6 +27,13 @@ export {
 export { devices, type DeviceRow, type NewDeviceRow } from './devices.js';
 export { users, type NewUserRow, type UserRow } from './users.js';
 export {
+  userProfessionalProfiles,
+  type NewUserProfessionalProfileRow,
+  type ProfessionalProfileProject,
+  type ProfessionalProfileSkill,
+  type UserProfessionalProfileRow,
+} from './user-professional-profiles.js';
+export {
   workspaceMembers,
   type NewWorkspaceMemberRow,
   type WorkspaceMemberRow,

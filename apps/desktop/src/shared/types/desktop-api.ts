@@ -18,6 +18,12 @@ import type {
 } from './transcription-types.js';
 import type { DesktopAudioApplicationSource } from './audio-source-types.js';
 import type { WindowStateSnapshot } from './window-types.js';
+import type {
+  ProfessionalProfileDeleteResult,
+  ProfessionalProfileGetResult,
+  ProfessionalProfileMutationResult,
+  UpsertProfessionalProfileInput,
+} from './professional-profile-types.js';
 
 export type DesktopRuntimeEnvironment = 'development' | 'packaged';
 
@@ -77,6 +83,13 @@ export interface DesktopAudioSourcesApi {
   setLoopbackCaptureAllowed(allowed: boolean): Promise<{ ok: boolean; allowed: boolean }>;
 }
 
+export interface DesktopProfessionalProfileApi {
+  get(): Promise<ProfessionalProfileGetResult>;
+  save(input: UpsertProfessionalProfileInput): Promise<ProfessionalProfileMutationResult>;
+  setPersonalization(enabled: boolean): Promise<ProfessionalProfileMutationResult>;
+  delete(): Promise<ProfessionalProfileDeleteResult>;
+}
+
 export interface DesktopAPI {
   getApplicationInfo(): Promise<ApplicationInfo>;
   windowControls: DesktopWindowControls;
@@ -85,6 +98,7 @@ export interface DesktopAPI {
   transcription: DesktopTranscriptionApi;
   assistance: DesktopAssistanceApi;
   audioSources: DesktopAudioSourcesApi;
+  professionalProfile: DesktopProfessionalProfileApi;
 }
 
 declare global {

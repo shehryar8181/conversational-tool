@@ -22,6 +22,8 @@ describe('SettingsPanel', () => {
         audio={INITIAL_AUDIO_SOURCE_SNAPSHOT}
         recording={false}
         showDisclosure={false}
+        personalizationEnabled={false}
+        showPersonalizationDisclosure={false}
         onRefreshDevices={vi.fn()}
         onSourceKindChange={onSourceKindChange}
         onMicrophoneDeviceChange={vi.fn()}
@@ -29,6 +31,9 @@ describe('SettingsPanel', () => {
         onToggleAutomatic={onToggleAutomatic}
         onAcknowledgeDisclosure={vi.fn()}
         onCancelDisclosure={vi.fn()}
+        onTogglePersonalization={vi.fn()}
+        onAcknowledgePersonalizationDisclosure={vi.fn()}
+        onCancelPersonalizationDisclosure={vi.fn()}
         onModeChange={vi.fn()}
         onStyleChange={vi.fn()}
         onLanguageChange={vi.fn()}
@@ -40,6 +45,7 @@ describe('SettingsPanel', () => {
     expect(screen.getByLabelText(/audio source type/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/microphone device/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/automatic answers/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/use my profile to personalize answers/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/conversation mode/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/response style/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/response language/i)).toBeInTheDocument();
@@ -59,6 +65,8 @@ describe('SettingsPanel', () => {
         }}
         recording
         showDisclosure={false}
+        personalizationEnabled={false}
+        showPersonalizationDisclosure={false}
         onRefreshDevices={vi.fn()}
         onSourceKindChange={vi.fn()}
         onMicrophoneDeviceChange={vi.fn()}
@@ -66,6 +74,9 @@ describe('SettingsPanel', () => {
         onToggleAutomatic={vi.fn()}
         onAcknowledgeDisclosure={vi.fn()}
         onCancelDisclosure={vi.fn()}
+        onTogglePersonalization={vi.fn()}
+        onAcknowledgePersonalizationDisclosure={vi.fn()}
+        onCancelPersonalizationDisclosure={vi.fn()}
         onModeChange={vi.fn()}
         onStyleChange={vi.fn()}
         onLanguageChange={vi.fn()}

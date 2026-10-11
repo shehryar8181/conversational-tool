@@ -2,6 +2,7 @@ import { ipcMain } from 'electron';
 
 import { createAudioSourceHandlers } from '../audio/audio-source-handlers.js';
 import { createAuthHandlers, type AuthHandlerContext } from '../auth/auth-handlers.js';
+import { createProfessionalProfileHandlers } from '../professional-profile/professional-profile-handlers.js';
 import { createAssistanceHandlers } from '../realtime/assistance-handlers.js';
 import { createRealtimeHandlers } from '../realtime/realtime-handlers.js';
 import { createTranscriptionHandlers } from '../realtime/transcription-handlers.js';
@@ -24,6 +25,7 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
   const realtimeHandlers = createRealtimeHandlers(context);
   const transcriptionHandlers = createTranscriptionHandlers(context);
   const assistanceHandlers = createAssistanceHandlers(context);
+  const professionalProfileHandlers = createProfessionalProfileHandlers(context);
   const audioSourceHandlers = createAudioSourceHandlers();
 
   ipcMain.handle(IpcInvokeChannels.applicationGetInfo, wrap(windowHandlers.getApplicationInfo));
@@ -60,6 +62,16 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
     wrap(async (_event, allowed: boolean) =>
       audioSourceHandlers.setLoopbackCaptureAllowed(allowed),
     ),
+  );
+  ipcMain.handle(IpcInvokeChannels.professionalProfileGet, wrap(professionalProfileHandlers.get));
+  ipcMain.handle(IpcInvokeChannels.professionalProfileSave, wrap(professionalProfileHandlers.save));
+  ipcMain.handle(
+    IpcInvokeChannels.professionalProfileSetPersonalization,
+    wrap(professionalProfileHandlers.setPersonalization),
+  );
+  ipcMain.handle(
+    IpcInvokeChannels.professionalProfileDelete,
+    wrap(professionalProfileHandlers.delete),
   );
 
   registered = true;

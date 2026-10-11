@@ -77,9 +77,9 @@ Microphone capture runs in the renderer after an explicit **Start listening** ac
 
 Set `OPENAI_API_KEY` in the API environment for real provider sessions. Without a key, starts fail with a safe provider-unavailable error (no fake transcripts).
 
-### Conversation answers (M15–M18)
+### Conversation answers (M15–M19)
 
-Assistance preferences live in the Settings view. Answers are generated server-side through M15 detection → M17 depth-aware answer engine → M18 humanization policy inside the **same** M16 generation request (no default rewrite pass). See [conversation-assistance.md](../architecture/conversation-assistance.md), [ai-answer-engine.md](../architecture/ai-answer-engine.md), and [answer-humanization.md](../architecture/answer-humanization.md).
+Assistance preferences live in the Settings view. Answers are generated server-side through M15 detection → optional M19 profile context (when personalization is enabled) → M17 depth-aware answer engine → M18 humanization policy inside the **same** M16 generation request (no default rewrite pass). Professional profile CRUD uses authenticated `GET/PUT/PATCH/DELETE /api/v1/me/professional-profile*` via main-process IPC. See [conversation-assistance.md](../architecture/conversation-assistance.md), [ai-answer-engine.md](../architecture/ai-answer-engine.md), [answer-humanization.md](../architecture/answer-humanization.md), and [user-context-profile.md](../architecture/user-context-profile.md).
 
 ## Quality commands
 

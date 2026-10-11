@@ -86,6 +86,16 @@ describe('OpenAiRealtimeTranscriptionProvider', () => {
       code: 'TRANSCRIPTION_PROVIDER_UNAVAILABLE',
       category: 'rate_limited',
     });
+    expect(
+      classifyProviderError({
+        code: 'credit_balance_exhausted',
+        type: 'insufficient_quota',
+        message: 'You have no credits remaining.',
+      }),
+    ).toEqual({
+      code: 'TRANSCRIPTION_PROVIDER_REJECTED',
+      category: 'billing_quota',
+    });
     expect(classifyProviderError({ code: 'server_error', type: 'server_error' })).toEqual({
       code: 'TRANSCRIPTION_PROVIDER_UNAVAILABLE',
       category: 'provider_unavailable',

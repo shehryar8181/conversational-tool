@@ -2,6 +2,9 @@ import type { RealtimeClientSnapshot } from '@project/realtime/browser';
 import { Alert, AlertDescription, AlertTitle, Button, Card, CardContent, Stack } from '@project/ui';
 
 import { SignInForm } from '../../auth/components/sign-in-form.js';
+import { ProfessionalProfilePanel } from '../../profile/components/professional-profile-panel.js';
+import type { ProfessionalProfileDraft } from '../../../../shared/types/professional-profile-types.js';
+import type { ProfileSaveState } from '../../profile/state/use-desktop-professional-profile.js';
 import { SettingsPanel } from '../../settings/components/settings-panel.js';
 import type { DesktopAssistanceSnapshot } from '../../../../shared/types/assistance-types.js';
 import type { DesktopAudioSourceSnapshot } from '../../../../shared/types/audio-source-types.js';
@@ -21,7 +24,15 @@ export interface AssistantContentProps {
   readonly assistanceShowDisclosure: boolean;
   readonly audioSourceSnapshot: DesktopAudioSourceSnapshot;
   readonly audioSourceLabel: string;
-  readonly activeView: 'assistant' | 'settings';
+  readonly activeView: 'assistant' | 'settings' | 'profile';
+  readonly profileDraft: ProfessionalProfileDraft;
+  readonly profileDirty: boolean;
+  readonly profileLoading: boolean;
+  readonly profileSaveState: ProfileSaveState;
+  readonly profileErrorMessage: string | null;
+  readonly hasSavedProfile: boolean;
+  readonly personalizationEnabled: boolean;
+  readonly showPersonalizationDisclosure: boolean;
   readonly onSignIn: (input: {
     email: string;
     password: string;
@@ -38,6 +49,14 @@ export interface AssistantContentProps {
   readonly onToggleAutomatic: (enabled: boolean) => void;
   readonly onAcknowledgeDisclosure: () => void;
   readonly onCancelDisclosure: () => void;
+  readonly onTogglePersonalization: (enabled: boolean) => void;
+  readonly onAcknowledgePersonalizationDisclosure: () => void;
+  readonly onCancelPersonalizationDisclosure: () => void;
+  readonly onProfileDraftChange: (patch: Partial<ProfessionalProfileDraft>) => void;
+  readonly onProfileSave: () => void;
+  readonly onProfileDiscard: () => void;
+  readonly onProfileDelete: () => void;
+  readonly onOpenAssistant: () => void;
   readonly onAssistanceModeChange: (mode: DesktopAssistanceSnapshot['conversationMode']) => void;
   readonly onAssistanceStyleChange: (style: DesktopAssistanceSnapshot['responseStyle']) => void;
   readonly onAssistanceLanguageChange: (language: string) => void;
@@ -58,6 +77,14 @@ export function AssistantContent({
   audioSourceSnapshot,
   audioSourceLabel,
   activeView,
+  profileDraft,
+  profileDirty,
+  profileLoading,
+  profileSaveState,
+  profileErrorMessage,
+  hasSavedProfile,
+  personalizationEnabled,
+  showPersonalizationDisclosure,
   onSignIn,
   onOpenExternal,
   onRetryAuth,
@@ -71,6 +98,14 @@ export function AssistantContent({
   onToggleAutomatic,
   onAcknowledgeDisclosure,
   onCancelDisclosure,
+  onTogglePersonalization,
+  onAcknowledgePersonalizationDisclosure,
+  onCancelPersonalizationDisclosure,
+  onProfileDraftChange,
+  onProfileSave,
+  onProfileDiscard,
+  onProfileDelete,
+  onOpenAssistant,
   onAssistanceModeChange,
   onAssistanceStyleChange,
   onAssistanceLanguageChange,
@@ -168,6 +203,21 @@ export function AssistantContent({
                   onSuggest={onSuggestResponse}
                   onCopy={onCopySuggestion}
                 />
+              ) : activeView === 'profile' ? (
+                <ProfessionalProfilePanel
+                  user={authSnapshot.user}
+                  draft={profileDraft}
+                  dirty={profileDirty}
+                  loading={profileLoading}
+                  saveState={profileSaveState}
+                  errorMessage={profileErrorMessage}
+                  hasSavedProfile={hasSavedProfile}
+                  onChange={onProfileDraftChange}
+                  onSave={onProfileSave}
+                  onDiscard={onProfileDiscard}
+                  onDelete={onProfileDelete}
+                  onBack={onOpenAssistant}
+                />
               ) : (
                 <div className="min-h-0 flex-1 overflow-auto">
                   <SettingsPanel
@@ -175,6 +225,8 @@ export function AssistantContent({
                     audio={audioSourceSnapshot}
                     recording={recording}
                     showDisclosure={assistanceShowDisclosure}
+                    personalizationEnabled={personalizationEnabled}
+                    showPersonalizationDisclosure={showPersonalizationDisclosure}
                     onRefreshDevices={onRefreshAudioDevices}
                     onSourceKindChange={onAudioSourceKindChange}
                     onMicrophoneDeviceChange={onMicrophoneDeviceChange}
@@ -182,6 +234,9 @@ export function AssistantContent({
                     onToggleAutomatic={onToggleAutomatic}
                     onAcknowledgeDisclosure={onAcknowledgeDisclosure}
                     onCancelDisclosure={onCancelDisclosure}
+                    onTogglePersonalization={onTogglePersonalization}
+                    onAcknowledgePersonalizationDisclosure={onAcknowledgePersonalizationDisclosure}
+                    onCancelPersonalizationDisclosure={onCancelPersonalizationDisclosure}
                     onModeChange={onAssistanceModeChange}
                     onStyleChange={onAssistanceStyleChange}
                     onLanguageChange={onAssistanceLanguageChange}

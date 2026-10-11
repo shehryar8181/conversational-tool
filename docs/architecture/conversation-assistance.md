@@ -12,7 +12,8 @@ Context-aware reply suggestions for the authenticated desktop shell, built on M1
 6. **M15** evaluates the **complete assembled logical question** (chronological turn segments), not each audio fragment in isolation. Detection may return a provisional `questionText` while incomplete; authoritative answering waits for `utteranceCompleteness=complete`.
 7. **M17** `AnswerEngine` runs only after M15 reports a complete, eligible question (automatic mode). Partial transcript deltas never dispatch answers. The answer request snapshot uses the full source question; older context is reduced before the current question when budgets are tight. Over-limit questions fail with `ASSISTANCE_QUESTION_TOO_LONG` (no silent prefix truncation).
 8. **M18** humanization policy is applied inside that same answer request (prompt/style guidance) — no default second rewrite call. See [answer-humanization.md](./answer-humanization.md).
-9. Validated answers return as `assistance.suggestion` (never as transcript text), optionally with `questionId` / `sourceQuestionText`.
+9. **M19** optionally attaches selected user-owned professional profile facts when personalization is enabled (server-loaded by session user id). See [user-context-profile.md](./user-context-profile.md).
+10. Validated answers return as `assistance.suggestion` (never as transcript text), optionally with `questionId` / `sourceQuestionText`.
 
 Provider credentials (`OPENAI_API_KEY`) stay server-only. Electron never contacts OpenAI. See [ai-provider-abstraction.md](./ai-provider-abstraction.md) and [ai-answer-engine.md](./ai-answer-engine.md).
 
@@ -33,7 +34,7 @@ Server → client: `assistance.status`, `assistance.suggestion`, `assistance.sug
 
 Automatic mode requires `disclosureAcknowledged: true`. Manual “Suggest answer” works while automatic is off.
 
-Desktop UI: Profile and Settings icons live in the shell header. Assistance preferences (automatic toggle, mode, style, language) and audio-source selection live in the **Settings** view. The Assistant view uses two replace-in-place panels (transcription + answer), not a chat timeline.
+Desktop UI: Profile and Settings icons live in the shell header. The Profile menu opens the optional professional-profile form. Assistance preferences (automatic toggle, profile personalization toggle, mode, style, language) and audio-source selection live in the **Settings** view. The Assistant view uses two replace-in-place panels (transcription + answer), not a chat timeline.
 
 **UI preview vs authoritative context:** the transcription box shows a scrollable active-utterance preview (finalized turn segments + live partial). Filling the visible height scrolls; it must not delete earlier clauses. Authoritative question context for M15/M17 is the server-side pending logical-turn buffer / answer request snapshot — never the textarea/DOM string alone. After an answer completes, a new distinct utterance replaces the previous turn in the preview.
 

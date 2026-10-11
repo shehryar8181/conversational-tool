@@ -4,13 +4,14 @@ Core answer generation for Interview AI Assistant. Converts an eligible M15 dete
 
 ## Separation of concerns
 
-| Milestone | Responsibility                                                                              |
-| --------- | ------------------------------------------------------------------------------------------- |
-| M15       | Question / conversational-prompt detection (`shouldSuggest`, `triggerType`, `questionText`) |
-| M16       | Provider-neutral `TextModelProvider` + OpenAI adapter                                       |
-| M17       | Answer engine: generate one coherent answer for a detected question                         |
-| M18       | Humanization policy inside the M17 generation request (no second rewrite call by default)   |
-| M19+      | Profile intelligence, specialized modes (not in M17/M18)                                    |
+| Milestone | Responsibility                                                                                                      |
+| --------- | ------------------------------------------------------------------------------------------------------------------- |
+| M15       | Question / conversational-prompt detection (`shouldSuggest`, `triggerType`, `questionText`)                         |
+| M16       | Provider-neutral `TextModelProvider` + OpenAI adapter                                                               |
+| M17       | Answer engine: generate one coherent answer for a detected question                                                 |
+| M18       | Humanization policy inside the M17 generation request (no second rewrite call by default)                           |
+| M19       | Optional user-owned professional context personalization (see [user-context-profile.md](./user-context-profile.md)) |
+| M20+      | Specialized modes (not in M17–M19)                                                                                  |
 
 See [answer-humanization.md](./answer-humanization.md) for M18 policy details.
 
@@ -20,6 +21,7 @@ See [answer-humanization.md](./answer-humanization.md) for M18 policy details.
 Finalized transcript
   → M15 QuestionDetectionService
   → eligible detection (or manual request with context)
+  → optional M19 selected profile facts (only if personalization enabled)
   → M17 AnswerEngine (+ M18 humanization instructions)
   → M16 TextModelProvider (single call)
   → validated answer

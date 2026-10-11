@@ -8,9 +8,11 @@ import type {
   DesktopAssistanceApi,
   DesktopAudioSourcesApi,
   DesktopAuthApi,
+  DesktopProfessionalProfileApi,
   DesktopRealtimeApi,
   DesktopTranscriptionApi,
 } from '../shared/types/desktop-api.js';
+import type { UpsertProfessionalProfileInput } from '../shared/types/professional-profile-types.js';
 import type {
   AssistanceConfigureRequest,
   AssistanceRequestRequest,
@@ -125,6 +127,19 @@ function createAudioSourcesApi(): DesktopAudioSourcesApi {
   };
 }
 
+function createProfessionalProfileApi(): DesktopProfessionalProfileApi {
+  return {
+    get: () => ipcRenderer.invoke(IpcInvokeChannels.professionalProfileGet),
+    save: (input: UpsertProfessionalProfileInput) =>
+      ipcRenderer.invoke(IpcInvokeChannels.professionalProfileSave, input),
+    setPersonalization: (enabled: boolean) =>
+      ipcRenderer.invoke(IpcInvokeChannels.professionalProfileSetPersonalization, {
+        personalizationEnabled: enabled,
+      }),
+    delete: () => ipcRenderer.invoke(IpcInvokeChannels.professionalProfileDelete),
+  };
+}
+
 export function createDesktopApi(): DesktopAPI {
   return {
     getApplicationInfo: () =>
@@ -146,5 +161,6 @@ export function createDesktopApi(): DesktopAPI {
     transcription: createTranscriptionApi(),
     assistance: createAssistanceApi(),
     audioSources: createAudioSourcesApi(),
+    professionalProfile: createProfessionalProfileApi(),
   };
 }

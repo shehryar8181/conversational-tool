@@ -26,10 +26,11 @@ export interface AssistantHeaderProps {
   readonly alwaysOnTop: boolean;
   readonly controlsDisabled?: boolean;
   readonly authenticatedUser: DesktopAuthUser | null;
-  readonly activeView: 'assistant' | 'settings';
+  readonly activeView: 'assistant' | 'settings' | 'profile';
   readonly signingOut?: boolean;
   readonly onOpenSettings: () => void;
   readonly onOpenAssistant: () => void;
+  readonly onOpenProfile: () => void;
   readonly onSignOut: () => void;
   readonly onMinimize: () => void;
   readonly onToggleAlwaysOnTop: () => void;
@@ -46,6 +47,7 @@ export function AssistantHeader({
   signingOut = false,
   onOpenSettings,
   onOpenAssistant,
+  onOpenProfile,
   onSignOut,
   onMinimize,
   onToggleAlwaysOnTop,
@@ -69,7 +71,11 @@ export function AssistantHeader({
               {productName}
             </p>
             <p className="truncate text-xs text-muted-foreground">
-              {activeView === 'settings' ? 'Settings' : 'Assistant'}
+              {activeView === 'settings'
+                ? 'Settings'
+                : activeView === 'profile'
+                  ? 'Profile'
+                  : 'Assistant'}
             </p>
           </div>
         </div>
@@ -111,6 +117,14 @@ export function AssistantHeader({
                     </p>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    disabled={signingOut}
+                    onSelect={() => {
+                      onOpenProfile();
+                    }}
+                  >
+                    Professional profile
+                  </DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={signingOut}
                     onSelect={() => {

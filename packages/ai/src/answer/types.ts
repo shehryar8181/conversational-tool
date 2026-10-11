@@ -5,6 +5,7 @@ import type {
 } from '@project/realtime';
 
 import type { AssistanceTranscriptSegment } from '../assistance/types.js';
+import type { SelectedProfileContext } from './profile-context.js';
 
 export type AnswerGenerationStatus = 'completed' | 'failed' | 'cancelled';
 
@@ -24,6 +25,11 @@ export interface AnswerGenerationRequest {
   readonly outputLanguage: string;
   readonly languageHint?: string;
   readonly segments: readonly AssistanceTranscriptSegment[];
+  /**
+   * Optional M19 selected professional facts. Server-built only; never trust renderer-supplied profile blobs.
+   * Resolved once per answer request (immutable snapshot for that generation).
+   */
+  readonly profileContext?: SelectedProfileContext | null;
   readonly abortSignal?: AbortSignal;
   /** Optional incremental answer-text callback (provider-neutral streaming). */
   readonly onDelta?: (delta: string) => void;

@@ -5,6 +5,8 @@ import type {
   AssistanceUtteranceCompleteness,
 } from '@project/realtime';
 
+import type { SelectedProfileContext, UserProfileFacts } from '../answer/profile-context.js';
+
 export interface AssistanceTranscriptSegment {
   readonly segmentId: string;
   readonly text: string;
@@ -25,12 +27,19 @@ export interface AssistanceGenerationRequest {
    * When present, question assembly and context selection prioritize these over older turns.
    */
   readonly currentTurnSegmentIds?: readonly string[];
+  /**
+   * Optional M19 professional profile snapshot for this request.
+   * Built server-side from the authenticated user; omitted when personalization is off.
+   */
+  readonly profileFacts?: UserProfileFacts | null;
   readonly abortSignal?: AbortSignal;
   /** Optional lifecycle hook for evaluating → generating transitions (M17). */
   readonly onPhase?: (phase: 'evaluating' | 'generating') => void;
   /** Optional incremental answer text while the answer engine streams. */
   readonly onAnswerDelta?: (delta: string) => void;
 }
+
+export type { SelectedProfileContext, UserProfileFacts };
 
 export interface AssistanceGenerationResult {
   readonly shouldSuggest: boolean;

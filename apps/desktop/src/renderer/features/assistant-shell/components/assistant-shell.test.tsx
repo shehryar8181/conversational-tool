@@ -12,6 +12,7 @@ function createMockApi(overrides?: {
   transcription?: Partial<DesktopAPI['transcription']>;
   assistance?: Partial<DesktopAPI['assistance']>;
   audioSources?: Partial<DesktopAPI['audioSources']>;
+  professionalProfile?: Partial<DesktopAPI['professionalProfile']>;
 }): DesktopAPI {
   const windowState = {
     isVisible: true,
@@ -92,6 +93,23 @@ function createMockApi(overrides?: {
       setLoopbackCaptureAllowed: vi.fn(async (allowed: boolean) => ({ ok: true, allowed })),
       ...overrides?.audioSources,
     },
+    professionalProfile: {
+      get: vi.fn(async () => ({
+        ok: true as const,
+        profile: null,
+        personalizationEnabled: false,
+      })),
+      save: vi.fn(async () => ({
+        ok: false as const,
+        message: 'not implemented in mock',
+      })),
+      setPersonalization: vi.fn(async () => ({
+        ok: false as const,
+        message: 'not implemented in mock',
+      })),
+      delete: vi.fn(async () => ({ ok: true as const, deleted: false })),
+      ...overrides?.professionalProfile,
+    },
   };
 }
 
@@ -151,7 +169,14 @@ describe('AssistantShell', () => {
     await user.click(screen.getByRole('button', { name: /^profile$/i }));
     expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument();
     expect(screen.getByText('ada@example.com')).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /professional profile/i })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: /^sign out$/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('menuitem', { name: /professional profile/i }));
+    expect(
+      await screen.findByRole('heading', { name: /professional profile/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/no professional profile yet/i)).toBeInTheDocument();
   });
 
   it('invokes approved preload window controls', async () => {

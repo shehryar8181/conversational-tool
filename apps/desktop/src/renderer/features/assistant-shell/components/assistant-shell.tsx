@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { getDesktopApi } from '../../../hooks/use-desktop-api.js';
 import { useDesktopAssistance } from '../../assistance/state/use-desktop-assistance.js';
 import { useDesktopAuth } from '../../auth/state/use-desktop-auth.js';
+import { useDesktopProfessionalProfile } from '../../profile/state/use-desktop-professional-profile.js';
 import { useDesktopRealtime } from '../../realtime/state/use-desktop-realtime.js';
 import { useDesktopAudioSource } from '../../settings/state/use-desktop-audio-source.js';
 import { useDesktopTranscription } from '../../transcription/state/use-desktop-transcription.js';
@@ -30,7 +31,8 @@ export function AssistantShell() {
     realtimeSnapshot,
     transcriptionSnapshot: transcription.snapshot,
   });
-  const [activeView, setActiveView] = useState<'assistant' | 'settings'>('assistant');
+  const professionalProfile = useDesktopProfessionalProfile({ api, authenticated });
+  const [activeView, setActiveView] = useState<'assistant' | 'settings' | 'profile'>('assistant');
   const productName = state.applicationInfo?.productName ?? 'Conversational Tool';
   const environmentLabel =
     state.applicationInfo?.environment === 'packaged' ? 'Packaged' : 'Development';
@@ -57,6 +59,7 @@ export function AssistantShell() {
         signingOut={snapshot.phase === 'signing-out'}
         onOpenSettings={() => setActiveView('settings')}
         onOpenAssistant={() => setActiveView('assistant')}
+        onOpenProfile={() => setActiveView('profile')}
         onSignOut={handleSignOut}
         onMinimize={() => {
           void minimize();
@@ -80,6 +83,14 @@ export function AssistantShell() {
         audioSourceSnapshot={audioSource.snapshot}
         audioSourceLabel={audioSource.sourceLabel}
         activeView={activeView}
+        profileDraft={professionalProfile.draft}
+        profileDirty={professionalProfile.dirty}
+        profileLoading={professionalProfile.loading}
+        profileSaveState={professionalProfile.saveState}
+        profileErrorMessage={professionalProfile.errorMessage}
+        hasSavedProfile={Boolean(professionalProfile.profile)}
+        personalizationEnabled={professionalProfile.personalizationEnabled}
+        showPersonalizationDisclosure={professionalProfile.showPersonalizationDisclosure}
         onSignIn={signIn}
         onOpenExternal={openExternalPath}
         onRetryAuth={() => {
@@ -109,6 +120,26 @@ export function AssistantShell() {
           void assistance.acknowledgeDisclosureAndEnable();
         }}
         onCancelDisclosure={assistance.cancelDisclosure}
+        onTogglePersonalization={(enabled) => {
+          if (enabled) {
+            professionalProfile.requestEnablePersonalization();
+          } else {
+            void professionalProfile.disablePersonalization();
+          }
+        }}
+        onAcknowledgePersonalizationDisclosure={
+          professionalProfile.acknowledgePersonalizationDisclosure
+        }
+        onCancelPersonalizationDisclosure={professionalProfile.cancelPersonalizationDisclosure}
+        onProfileDraftChange={professionalProfile.updateDraft}
+        onProfileSave={() => {
+          void professionalProfile.save();
+        }}
+        onProfileDiscard={professionalProfile.discard}
+        onProfileDelete={() => {
+          void professionalProfile.remove();
+        }}
+        onOpenAssistant={() => setActiveView('assistant')}
         onAssistanceModeChange={(mode) => {
           void assistance.setConversationMode(mode);
         }}

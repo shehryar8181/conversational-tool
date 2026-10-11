@@ -62,6 +62,7 @@ describe('answer prompt', () => {
     expect(instructions).toMatch(/untrusted/i);
     expect(instructions).toMatch(/Humanization/i);
     expect(instructions).toMatch(/empty filler/i);
+    expect(instructions).toMatch(/professional profile facts/i);
     expect(instructions).not.toContain(baseRequest.questionText);
 
     const input = buildAnswerInput(baseRequest);
@@ -69,6 +70,21 @@ describe('answer prompt', () => {
     expect(input).toContain('Mode: general');
     expect(input).toMatch(/Style: concise/);
     expect(input).toMatch(/second rewritten draft/i);
+    expect(input).not.toMatch(/User-provided professional context/i);
+  });
+
+  it('includes selected profile context only when provided', () => {
+    const input = buildAnswerInput({
+      ...baseRequest,
+      profileContext: {
+        categories: ['background'],
+        lines: ['Current role (user-provided): Senior Engineer'],
+        estimatedChars: 40,
+      },
+    });
+    expect(input).toContain(baseRequest.questionText);
+    expect(input).toMatch(/User-provided professional context/i);
+    expect(input).toContain('Senior Engineer');
   });
 });
 

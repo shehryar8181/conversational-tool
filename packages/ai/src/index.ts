@@ -151,6 +151,16 @@ export {
 export { buildAnswerInput, buildAnswerInstructions } from './answer/prompt.js';
 
 export {
+  MAX_PROFILE_CONTEXT_CHARS,
+  classifyProfileRelevance,
+  formatProfileContextForPrompt,
+  selectProfileContext,
+  type ProfileContextCategory,
+  type SelectedProfileContext,
+  type UserProfileFacts,
+} from './answer/profile-context.js';
+
+export {
   classifyAnswerDepth,
   resolveAnswerOutputTokens,
   buildAnswerDepthGuidance,

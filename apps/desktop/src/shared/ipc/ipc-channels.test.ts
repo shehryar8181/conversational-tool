@@ -26,6 +26,10 @@ describe('IPC channel registry', () => {
       'desktop:assistance:copy-text',
       'desktop:audio:list-sources',
       'desktop:audio:set-loopback-allowed',
+      'desktop:professional-profile:get',
+      'desktop:professional-profile:save',
+      'desktop:professional-profile:set-personalization',
+      'desktop:professional-profile:delete',
     ]);
   });
 

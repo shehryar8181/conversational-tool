@@ -55,6 +55,8 @@ export interface SettingsPanelProps {
   readonly audio: DesktopAudioSourceSnapshot;
   readonly recording: boolean;
   readonly showDisclosure: boolean;
+  readonly personalizationEnabled: boolean;
+  readonly showPersonalizationDisclosure: boolean;
   readonly onRefreshDevices: () => void;
   readonly onSourceKindChange: (kind: AudioSourceKind) => void;
   readonly onMicrophoneDeviceChange: (deviceId: string) => void;
@@ -62,6 +64,9 @@ export interface SettingsPanelProps {
   readonly onToggleAutomatic: (enabled: boolean) => void;
   readonly onAcknowledgeDisclosure: () => void;
   readonly onCancelDisclosure: () => void;
+  readonly onTogglePersonalization: (enabled: boolean) => void;
+  readonly onAcknowledgePersonalizationDisclosure: () => void;
+  readonly onCancelPersonalizationDisclosure: () => void;
   readonly onModeChange: (mode: DesktopAssistanceSnapshot['conversationMode']) => void;
   readonly onStyleChange: (style: DesktopAssistanceSnapshot['responseStyle']) => void;
   readonly onLanguageChange: (language: string) => void;
@@ -72,6 +77,8 @@ export function SettingsPanel({
   audio,
   recording,
   showDisclosure,
+  personalizationEnabled,
+  showPersonalizationDisclosure,
   onRefreshDevices,
   onSourceKindChange,
   onMicrophoneDeviceChange,
@@ -79,6 +86,9 @@ export function SettingsPanel({
   onToggleAutomatic,
   onAcknowledgeDisclosure,
   onCancelDisclosure,
+  onTogglePersonalization,
+  onAcknowledgePersonalizationDisclosure,
+  onCancelPersonalizationDisclosure,
   onModeChange,
   onStyleChange,
   onLanguageChange,
@@ -244,6 +254,48 @@ export function SettingsPanel({
                 checked={assistance.automaticEnabled}
                 onCheckedChange={onToggleAutomatic}
                 aria-label="Automatic answers"
+              />
+            </div>
+
+            {showPersonalizationDisclosure ? (
+              <Alert role="alertdialog" aria-label="Profile personalization disclosure">
+                <AlertTitle>Profile personalization disclosure</AlertTitle>
+                <AlertDescription>
+                  Enabling this setting allows relevant facts from your professional profile to be
+                  sent to the configured AI model when generating answers. Microphone permission
+                  alone is not consent for this. Profile text is never logged by the app.
+                </AlertDescription>
+                <div className="mt-3 flex gap-2">
+                  <Button type="button" size="sm" onClick={onAcknowledgePersonalizationDisclosure}>
+                    Acknowledge and enable
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={onCancelPersonalizationDisclosure}
+                  >
+                    Not now
+                  </Button>
+                </div>
+              </Alert>
+            ) : null}
+
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <Label htmlFor="settings-profile-personalization">
+                  Use my profile to personalize answers
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Off by default. When on, only relevant user-supplied profile facts may be included
+                  in answer requests. Edit your profile from the Profile menu.
+                </p>
+              </div>
+              <Switch
+                id="settings-profile-personalization"
+                checked={personalizationEnabled}
+                onCheckedChange={onTogglePersonalization}
+                aria-label="Use my profile to personalize answers"
               />
             </div>
 

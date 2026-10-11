@@ -81,6 +81,16 @@ function createAuthApi(overrides?: Partial<DesktopAPI['auth']>): DesktopAPI {
       })),
       setLoopbackCaptureAllowed: vi.fn(async (allowed: boolean) => ({ ok: true, allowed })),
     },
+    professionalProfile: {
+      get: vi.fn(async () => ({
+        ok: true as const,
+        profile: null,
+        personalizationEnabled: false,
+      })),
+      save: vi.fn(async () => ({ ok: false as const, message: 'unused' })),
+      setPersonalization: vi.fn(async () => ({ ok: false as const, message: 'unused' })),
+      delete: vi.fn(async () => ({ ok: true as const, deleted: false })),
+    },
   };
 }
 

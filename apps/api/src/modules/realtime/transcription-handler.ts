@@ -325,6 +325,14 @@ export async function handleTranscriptionStart(
       error && typeof error === 'object' && 'category' in error
         ? String((error as { category: unknown }).category)
         : 'provider_unavailable';
+    const providerCode =
+      error && typeof error === 'object' && 'providerCode' in error
+        ? String((error as { providerCode: unknown }).providerCode)
+        : undefined;
+    const providerType =
+      error && typeof error === 'object' && 'providerType' in error
+        ? String((error as { providerType: unknown }).providerType)
+        : undefined;
     const mapped =
       code === 'TRANSCRIPTION_PROVIDER_TIMEOUT'
         ? 'TRANSCRIPTION_PROVIDER_TIMEOUT'
@@ -336,11 +344,14 @@ export async function handleTranscriptionStart(
       streamId: entry.streamId,
       code: mapped,
       category,
+      providerCode: providerCode ?? null,
+      providerType: providerType ?? null,
     });
     sendJson(
       socket,
       createTranscriptionErrorMessage(mapped, {
         streamId: entry.streamId,
+        message: error instanceof Error ? error.message : undefined,
         recoverable: mapped !== 'TRANSCRIPTION_PROVIDER_REJECTED',
       }),
     );

@@ -134,17 +134,26 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
     const fail = (
       code: TranscriptionErrorCode,
       category: ProviderFailureCategory = 'provider_unavailable',
+      diagnostics?: { readonly providerCode?: string; readonly providerType?: string },
     ): void => {
       const recoverable = isRecoverableTranscriptionError(code);
+      const message = messageForProviderFailure(code, category);
       emit({
         kind: 'error',
         code,
-        message: safeTranscriptionErrorMessage(code),
+        message,
         recoverable,
       });
       if (!settled) {
         settled = true;
-        rejectSession(createProviderError(code, recoverable, category));
+        const rejected = createProviderError(code, recoverable, category);
+        if (diagnostics?.providerCode) {
+          (rejected as Error & { providerCode?: string }).providerCode = diagnostics.providerCode;
+        }
+        if (diagnostics?.providerType) {
+          (rejected as Error & { providerType?: string }).providerType = diagnostics.providerType;
+        }
+        rejectSession(rejected);
       }
       forceClose('error');
     };
@@ -391,7 +400,10 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
         if (finalizing) {
           return;
         }
-        fail(classified.code, classified.category);
+        fail(classified.code, classified.category, {
+          providerCode: typeof errorObj.code === 'string' ? errorObj.code : undefined,
+          providerType: typeof errorObj.type === 'string' ? errorObj.type : undefined,
+        });
         return;
       }
 
@@ -481,6 +493,7 @@ export type ProviderFailureCategory =
   | 'unsupported_configuration'
   | 'empty_buffer'
   | 'rate_limited'
+  | 'billing_quota'
   | 'network'
   | 'provider_unavailable';
 
@@ -513,6 +526,17 @@ export function classifyProviderError(errorObj: Record<string, unknown>): {
     return { code: 'TRANSCRIPTION_PROVIDER_REJECTED', category: 'provider_auth' };
   }
 
+  if (
+    codeRaw.includes('credit_balance_exhausted') ||
+    codeRaw.includes('insufficient_quota') ||
+    typeRaw.includes('insufficient_quota') ||
+    messageRaw.includes('no credits remaining') ||
+    messageRaw.includes('insufficient quota') ||
+    messageRaw.includes('exceeded your current quota')
+  ) {
+    return { code: 'TRANSCRIPTION_PROVIDER_REJECTED', category: 'billing_quota' };
+  }
+
   if (codeRaw.includes('rate') || typeRaw.includes('rate') || messageRaw.includes('rate limit')) {
     return { code: 'TRANSCRIPTION_PROVIDER_UNAVAILABLE', category: 'rate_limited' };
   }
@@ -532,6 +556,22 @@ export function classifyProviderError(errorObj: Record<string, unknown>): {
   return { code: 'TRANSCRIPTION_PROVIDER_UNAVAILABLE', category: 'provider_unavailable' };
 }
 
+function messageForProviderFailure(
+  code: TranscriptionErrorCode,
+  category: ProviderFailureCategory,
+): string {
+  switch (category) {
+    case 'billing_quota':
+      return 'OpenAI API credits are exhausted. Add credits in your OpenAI billing settings, then try Start listening again.';
+    case 'provider_auth':
+      return 'Transcription credentials were rejected. Check OPENAI_API_KEY on the API server.';
+    case 'missing_configuration':
+      return 'Transcription is not configured on the server. Set OPENAI_API_KEY in the API environment.';
+    default:
+      return safeTranscriptionErrorMessage(code);
+  }
+}
+
 function createProviderError(
   code: TranscriptionErrorCode,
   recoverable: boolean,
@@ -541,7 +581,7 @@ function createProviderError(
   recoverable: boolean;
   category: ProviderFailureCategory;
 } {
-  const error = new Error(safeTranscriptionErrorMessage(code)) as Error & {
+  const error = new Error(messageForProviderFailure(code, category)) as Error & {
     code: TranscriptionErrorCode;
     recoverable: boolean;
     category: ProviderFailureCategory;

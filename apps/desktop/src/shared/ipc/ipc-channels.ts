@@ -24,6 +24,10 @@ export const IpcInvokeChannels = {
   assistanceCopyText: 'desktop:assistance:copy-text',
   audioListSources: 'desktop:audio:list-sources',
   audioSetLoopbackAllowed: 'desktop:audio:set-loopback-allowed',
+  professionalProfileGet: 'desktop:professional-profile:get',
+  professionalProfileSave: 'desktop:professional-profile:save',
+  professionalProfileSetPersonalization: 'desktop:professional-profile:set-personalization',
+  professionalProfileDelete: 'desktop:professional-profile:delete',
 } as const;
 
 export type IpcInvokeChannel = (typeof IpcInvokeChannels)[keyof typeof IpcInvokeChannels];

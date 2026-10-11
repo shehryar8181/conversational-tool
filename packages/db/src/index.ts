@@ -54,6 +54,10 @@ export {
   type UpdateDeviceMetadataInput,
 } from './repositories/devices-repository.js';
 export {
+  ProfessionalProfileRepository,
+  type UpsertProfessionalProfileInput,
+} from './repositories/professional-profile-repository.js';
+export {
   ensurePersonalWorkspaceForUser,
   type PersonalWorkspaceResult,
 } from './repositories/personal-workspace.js';

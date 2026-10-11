@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import type { ConversationAssistanceService } from '@project/ai';
+import type { ConversationAssistanceService, UserProfileFacts } from '@project/ai';
 import { isAiProviderError, isAssistanceServiceError } from '@project/ai';
 import type { AssistanceConfig } from '@project/config';
 import {
@@ -28,6 +28,11 @@ export interface AssistanceHandlerDeps {
   readonly streams: TranscriptionStreamRegistry;
   readonly assistance: AssistanceContextRegistry;
   readonly assistanceServiceFactory: () => ConversationAssistanceService | null;
+  /**
+   * Optional M19 profile loader. Must use authenticated userId only.
+   * Return null when personalization is off/missing. Throw to fail closed (no stale data).
+   */
+  readonly loadProfileFacts?: (userId: string) => Promise<UserProfileFacts | null>;
 }
 
 function send(socket: WebSocket, message: Parameters<typeof serializeRealtimeMessage>[0]): void {
@@ -350,6 +355,31 @@ async function runAssistanceGeneration(options: {
   let firstDeltaMs: number | null = null;
   let deltaSequence = 0;
   try {
+    // Resolve profile once per generation (immutable snapshot). Never accept client-supplied profile.
+    let profileFacts: UserProfileFacts | null = null;
+    if (deps.loadProfileFacts) {
+      try {
+        profileFacts = await deps.loadProfileFacts(connection.userId);
+      } catch {
+        logger.warn('assistance-profile-load-failed', {
+          connectionId: connection.connectionId,
+          streamId,
+          requestId,
+        });
+        send(
+          socket,
+          createAssistanceErrorMessage('ASSISTANCE_INTERNAL_ERROR', {
+            streamId,
+            requestId,
+            message:
+              'Unable to load profile personalization. Try again or disable personalization.',
+          }),
+        );
+        assistance.endGeneration(streamId, requestId);
+        return;
+      }
+    }
+
     const currentTurnSegmentIds =
       ctx.pendingTurn?.segmentIds ?? (focusSegmentId ? [focusSegmentId] : undefined);
     const result = await service.generate({
@@ -360,6 +390,7 @@ async function runAssistanceGeneration(options: {
       outputLanguage: ctx.settings.outputLanguage,
       segments: [...ctx.segments],
       currentTurnSegmentIds,
+      profileFacts,
       abortSignal: controller.signal,
       onPhase: (phase) => {
         if (ctx.generationSeq !== generationSeq || streams.get(streamId)?.cleanedUp) {

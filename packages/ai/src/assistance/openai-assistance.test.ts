@@ -184,7 +184,76 @@ describe('ConversationAssistanceService orchestration (M15 + M17)', () => {
     expect(result.questionId).toBeTruthy();
     expect(result.sourceQuestionText).toContain('authentication');
     expect(answerEngine.lastRequest?.questionText).toContain('authentication');
+    expect(answerEngine.lastRequest?.profileContext).toBeFalsy();
     expect(phases).toEqual(['evaluating', 'generating']);
+  });
+
+  it('attaches selected profile context only when personalization is enabled', async () => {
+    const detection = new FakeQuestionDetectionService();
+    detection.forceCompleteness = 'complete';
+    const answerEngine = new FakeAnswerEngine();
+    const service = createConversationAssistanceService({
+      textProvider: new FakeTextModelProvider(),
+      maxOutputTokens: 200,
+      detectionService: detection,
+      answerEngine,
+    });
+
+    const question = 'What is your professional background?';
+    await service.generate({
+      requestId: '00000000-0000-4000-8000-000000000011',
+      automatic: true,
+      conversationMode: 'interview',
+      responseStyle: 'concise',
+      outputLanguage: 'same',
+      segments: [
+        {
+          segmentId: 's1',
+          text: question,
+          language: 'en',
+          finalizedAtMs: 1,
+        },
+      ],
+      profileFacts: {
+        personalizationEnabled: true,
+        professionalSummary: 'Realtime systems engineer',
+        currentRole: 'Senior Engineer',
+        skills: ['TypeScript'],
+        projects: [],
+        achievements: [],
+      },
+    });
+
+    expect(
+      answerEngine.lastRequest?.profileContext?.lines.some((line) =>
+        line.includes('Senior Engineer'),
+      ),
+    ).toBe(true);
+
+    await service.generate({
+      requestId: '00000000-0000-4000-8000-000000000012',
+      automatic: true,
+      conversationMode: 'interview',
+      responseStyle: 'concise',
+      outputLanguage: 'same',
+      segments: [
+        {
+          segmentId: 's1',
+          text: question,
+          language: 'en',
+          finalizedAtMs: 1,
+        },
+      ],
+      profileFacts: {
+        personalizationEnabled: false,
+        professionalSummary: 'Realtime systems engineer',
+        currentRole: 'Senior Engineer',
+        skills: [],
+        projects: [],
+        achievements: [],
+      },
+    });
+    expect(answerEngine.lastRequest?.profileContext).toBeFalsy();
   });
 
   it('assembles a multi-segment logical question for M17 and covers the full problem', async () => {

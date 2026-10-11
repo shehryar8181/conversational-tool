@@ -99,7 +99,7 @@ export function safeTranscriptionErrorMessage(code: TranscriptionErrorCode): str
     case 'TRANSCRIPTION_PROVIDER_TIMEOUT':
       return 'The transcription service timed out.';
     case 'TRANSCRIPTION_PROVIDER_REJECTED':
-      return 'The transcription service rejected the session configuration.';
+      return 'The transcription service rejected the session. Check API credentials and billing credits.';
     case 'TRANSCRIPTION_INCOMPLETE':
       return 'Transcription ended before a final result was available.';
     case 'TRANSCRIPTION_INTERNAL_ERROR':

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { createAnswerEngine } from '../answer/answer-service.js';
+import { selectProfileContext } from '../answer/profile-context.js';
 import type { AnswerEngine } from '../answer/types.js';
 import { createQuestionDetectionService } from '../detection/detection-service.js';
 import type { QuestionDetectionService } from '../detection/types.js';
@@ -205,6 +206,9 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
           .reverse()
           .find((segment) => segment.language)?.language;
 
+      // Resolve profile context once per answer request from the immutable snapshot.
+      const profileContext = selectProfileContext(request.profileFacts ?? null, questionText);
+
       request.onPhase?.('generating');
       const answer = await this.answerEngine.generate({
         requestId: request.requestId,
@@ -216,6 +220,7 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
         outputLanguage: request.outputLanguage,
         languageHint,
         segments: answerSegments,
+        profileContext,
         abortSignal: request.abortSignal,
         onDelta: request.onAnswerDelta,
       });
