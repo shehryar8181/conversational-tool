@@ -4,6 +4,7 @@ import type { ConversationAssistanceService } from '@project/ai';
 import { isAiProviderError, isAssistanceServiceError } from '@project/ai';
 import type { AssistanceConfig } from '@project/config';
 import {
+  ASSISTANCE_MAX_SOURCE_QUESTION_LENGTH,
   createAssistanceErrorMessage,
   createAssistanceSkippedMessage,
   createAssistanceStatusMessage,
@@ -349,6 +350,8 @@ async function runAssistanceGeneration(options: {
   let firstDeltaMs: number | null = null;
   let deltaSequence = 0;
   try {
+    const currentTurnSegmentIds =
+      ctx.pendingTurn?.segmentIds ?? (focusSegmentId ? [focusSegmentId] : undefined);
     const result = await service.generate({
       requestId,
       automatic,
@@ -356,6 +359,7 @@ async function runAssistanceGeneration(options: {
       responseStyle: ctx.settings.responseStyle,
       outputLanguage: ctx.settings.outputLanguage,
       segments: [...ctx.segments],
+      currentTurnSegmentIds,
       abortSignal: controller.signal,
       onPhase: (phase) => {
         if (ctx.generationSeq !== generationSeq || streams.get(streamId)?.cleanedUp) {
@@ -529,7 +533,12 @@ async function runAssistanceGeneration(options: {
     }
 
     const suggestionId = result.answerId ?? randomUUID();
-    const sourceSegmentIds = ctx.segments.map((segment) => segment.segmentId).slice(-8);
+    const sourceSegmentIds = (
+      currentTurnSegmentIds?.length
+        ? currentTurnSegmentIds
+        : ctx.segments.map((segment) => segment.segmentId)
+    ).slice(-16);
+    const sourceQuestionChars = result.sourceQuestionText?.length ?? 0;
     logger.info('assistance-suggestion-completed', {
       connectionId: connection.connectionId,
       streamId,
@@ -540,6 +549,8 @@ async function runAssistanceGeneration(options: {
       triggerType: result.triggerType,
       requiresPersonalization: result.requiresPersonalization,
       replyLength: result.suggestedReply.length,
+      sourceQuestionChars,
+      currentTurnSegmentCount: currentTurnSegmentIds?.length ?? 0,
       durationMs,
       detectionMs,
       firstDeltaMs,
@@ -560,7 +571,10 @@ async function runAssistanceGeneration(options: {
         requiresPersonalization: result.requiresPersonalization,
         automatic,
         questionId: result.questionId,
-        sourceQuestionText: result.sourceQuestionText?.slice(0, 500),
+        sourceQuestionText: result.sourceQuestionText?.slice(
+          0,
+          ASSISTANCE_MAX_SOURCE_QUESTION_LENGTH,
+        ),
       }),
     );
     send(

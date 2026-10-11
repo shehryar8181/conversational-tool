@@ -60,6 +60,8 @@ export const ASSISTANCE_LANGUAGE_PRESETS = [
 export type AssistanceLanguagePreset = (typeof ASSISTANCE_LANGUAGE_PRESETS)[number];
 
 export const ASSISTANCE_MAX_CUSTOM_LANGUAGE_LENGTH = 32;
-export const ASSISTANCE_MAX_SUGGESTION_LENGTH = 2_000;
+/** Aligned with M17 answer output bound — must not silently truncate complex answers. */
+export const ASSISTANCE_MAX_SUGGESTION_LENGTH = 4_000;
 export const ASSISTANCE_MAX_SOURCE_SEGMENT_IDS = 16;
-export const ASSISTANCE_MAX_SOURCE_QUESTION_LENGTH = 500;
+/** Aligned with M15/M17 question bounds so long logical questions are not UI-truncated. */
+export const ASSISTANCE_MAX_SOURCE_QUESTION_LENGTH = 1_500;

@@ -187,6 +187,64 @@ describe('ConversationAssistanceService orchestration (M15 + M17)', () => {
     expect(phases).toEqual(['evaluating', 'generating']);
   });
 
+  it('assembles a multi-segment logical question for M17 and covers the full problem', async () => {
+    const detection = new FakeQuestionDetectionService();
+    // Simulate a detector that only extracted the newest clause.
+    detection.forceCompleteness = 'complete';
+    const originalDetect = detection.detect.bind(detection);
+    detection.detect = async (request) => {
+      const result = await originalDetect(request);
+      return {
+        ...result,
+        shouldSuggest: true,
+        triggerType: 'question',
+        utteranceCompleteness: 'complete',
+        questionText: 'and what happens if one payment times out?',
+      };
+    };
+    const answerEngine = new FakeAnswerEngine();
+    const service = createConversationAssistanceService({
+      textProvider: new FakeTextModelProvider(),
+      maxOutputTokens: 900,
+      detectionService: detection,
+      answerEngine,
+    });
+
+    const result = await service.generate({
+      requestId: '00000000-0000-4000-8000-000000000020',
+      automatic: true,
+      conversationMode: 'interview',
+      responseStyle: 'concise',
+      outputLanguage: 'en',
+      currentTurnSegmentIds: ['s1', 's2', 's3'],
+      segments: [
+        {
+          segmentId: 's1',
+          text: 'How would you design distributed locking with Redis for payment retries,',
+          finalizedAtMs: 1,
+        },
+        {
+          segmentId: 's2',
+          text: 'including idempotency keys and exactly-once style guarantees,',
+          finalizedAtMs: 2,
+        },
+        {
+          segmentId: 's3',
+          text: 'and what happens if one payment times out?',
+          finalizedAtMs: 3,
+        },
+      ],
+    });
+
+    expect(result.shouldSuggest).toBe(true);
+    expect(answerEngine.lastRequest?.questionText).toContain('distributed locking');
+    expect(answerEngine.lastRequest?.questionText).toContain('idempotency keys');
+    expect(answerEngine.lastRequest?.questionText).toContain('one payment times out');
+    expect(result.sourceQuestionText).toContain('distributed locking');
+    expect(result.suggestedReply).toMatch(/idempotency|lock|timeout/i);
+    expect(result.suggestedReply).toMatch(/exactly-once|at-least-once|trade-off/i);
+  });
+
   it('skips answer generation when detection says no', async () => {
     const detection = new FakeQuestionDetectionService();
     detection.autoSkip = true;

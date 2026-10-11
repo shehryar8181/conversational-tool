@@ -20,6 +20,11 @@ export interface AssistanceGenerationRequest {
   /** `same` or a language code/label. */
   readonly outputLanguage: string;
   readonly segments: readonly AssistanceTranscriptSegment[];
+  /**
+   * Segment ids that belong to the current pending logical turn (M15 continuation).
+   * When present, question assembly and context selection prioritize these over older turns.
+   */
+  readonly currentTurnSegmentIds?: readonly string[];
   readonly abortSignal?: AbortSignal;
   /** Optional lifecycle hook for evaluating → generating transitions (M17). */
   readonly onPhase?: (phase: 'evaluating' | 'generating') => void;

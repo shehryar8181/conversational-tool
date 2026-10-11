@@ -69,7 +69,7 @@ Live OpenAI smoke requires `OPENAI_API_KEY` and interactive microphone access; i
 | System audio         | Supported on Windows via Electron display-media loopback (`audio: 'loopback'`). Any video track required by the API is stopped immediately and never uploaded.                                                                     |
 | Specific application | **Not claimed.** Electron window sources can be listed, but isolated external-process audio is unavailable through current Electron APIs. The UI disables this option with an explanation rather than mislabeling system loopback. |
 
-Default commit silence: `TRANSCRIPTION_COMMIT_SILENCE_MS=1000` (tune 900–1200 ms). Partial revisions update a single provisional preview line; finals upsert by `segmentId` and collapse near-duplicate/extended revisions in the desktop UI. Speech-end commit is a **candidate turn boundary**; M15 completeness decides whether to answer or await continuation.
+Default commit silence: `TRANSCRIPTION_COMMIT_SILENCE_MS=1000` (tune 900–1200 ms). Partial revisions replace the provisional preview for the same `segmentId` (replacement-style revisions, not append-every-revision). Finals upsert by `segmentId` and collapse near-duplicate/extended revisions in the desktop UI. The Assistant transcription panel joins **current logical-turn** finals plus the live partial and scrolls when the box is full — it must not drop the beginning of an ongoing utterance. Speech-end commit is a **candidate turn boundary**; M15 completeness and the pending logical-turn buffer decide whether to answer or await continuation across multiple provider finals.
 
 ### Speaker / opposite-side attribution
 

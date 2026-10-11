@@ -47,7 +47,8 @@ export class FakeQuestionDetectionService implements QuestionDetectionService {
       return {
         shouldSuggest: false,
         triggerType: 'none',
-        questionText: latest.text.trim(),
+        // Provisional text keeps the full chronological assembly, not only the newest fragment.
+        questionText: combined || latest.text.trim(),
         sourceSegmentId: latest.segmentId,
         utteranceCompleteness: this.forceCompleteness === 'ambiguous' ? 'ambiguous' : 'incomplete',
         responseLanguage:

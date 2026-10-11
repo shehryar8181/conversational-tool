@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-export const MAX_ANSWER_CHARS = 2_000;
+/** Ceiling for a single validated answer (complex architecture answers need headroom). */
+export const MAX_ANSWER_CHARS = 4_000;
 
 export const answerModelResultSchema = z
   .object({

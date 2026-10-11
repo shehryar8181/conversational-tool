@@ -144,7 +144,8 @@ describe('AssistantShell', () => {
     expect(await screen.findByRole('button', { name: /^profile$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^settings$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /start listening/i })).toBeInTheDocument();
-    expect(screen.getByLabelText(/^conversation$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^transcription$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^ai answer$/i)).toBeInTheDocument();
     expect(screen.queryByLabelText(/automatic answers/i)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /^profile$/i }));

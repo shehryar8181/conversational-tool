@@ -19,7 +19,7 @@ describe('ConversationPanel', () => {
     cleanup();
   });
 
-  it('is chat-first without configuration controls', () => {
+  it('shows two panels without configuration controls or chat timeline', () => {
     render(
       <ConversationPanel
         realtimeSnapshot={connectedRealtime}
@@ -37,92 +37,111 @@ describe('ConversationPanel', () => {
       />,
     );
 
-    expect(screen.getByLabelText(/^conversation$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^transcription$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^ai answer$/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /start listening/i })).toBeInTheDocument();
     expect(screen.queryByLabelText(/automatic answers/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/conversation mode/i)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/audio source type/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/does not identify individual speakers/i)).toBeInTheDocument();
+    expect(screen.queryByTestId('chat-incoming-turn')).not.toBeInTheDocument();
   });
 
-  it('replaces the provisional preview and keeps finalized turns', () => {
-    const { rerender } = render(
-      <ConversationPanel
-        realtimeSnapshot={connectedRealtime}
-        transcription={{
-          ...INITIAL_TRANSCRIPTION_SNAPSHOT,
-          streamPhase: 'ready',
-          streamId: '22222222-2222-4222-8222-222222222222',
-          recording: true,
-          segments: [
-            {
-              segmentId: 'seg-1',
-              text: 'What is JavaScript?',
-              revision: 1,
-              isFinal: true,
-            },
-          ],
-          partialText: 'Could you also',
-        }}
-        assistance={INITIAL_ASSISTANCE_SNAPSHOT}
-        transcriptionStatusLabel="Listening"
-        assistanceStatusLabel="Idle"
-        audioSourceLabel="Microphone"
-        busy={false}
-        onStart={vi.fn()}
-        onStop={vi.fn()}
-        onClear={vi.fn()}
-        onSuggest={vi.fn()}
-        onCopy={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByTestId('chat-incoming-turn')).toHaveTextContent('What is JavaScript?');
-    expect(screen.getByTestId('chat-partial-preview')).toHaveTextContent('Could you also');
-    expect(screen.getAllByTestId('chat-partial-preview')).toHaveLength(1);
-
-    rerender(
-      <ConversationPanel
-        realtimeSnapshot={connectedRealtime}
-        transcription={{
-          ...INITIAL_TRANSCRIPTION_SNAPSHOT,
-          streamPhase: 'ready',
-          streamId: '22222222-2222-4222-8222-222222222222',
-          recording: true,
-          segments: [
-            {
-              segmentId: 'seg-1',
-              text: 'What is JavaScript?',
-              revision: 1,
-              isFinal: true,
-            },
-          ],
-          partialText: 'Could you also explain closures?',
-        }}
-        assistance={INITIAL_ASSISTANCE_SNAPSHOT}
-        transcriptionStatusLabel="Listening"
-        assistanceStatusLabel="Idle"
-        audioSourceLabel="Microphone"
-        busy={false}
-        onStart={vi.fn()}
-        onStop={vi.fn()}
-        onClear={vi.fn()}
-        onSuggest={vi.fn()}
-        onCopy={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByTestId('chat-incoming-turn')).toHaveTextContent('What is JavaScript?');
-    expect(screen.getByTestId('chat-partial-preview')).toHaveTextContent(
-      'Could you also explain closures?',
-    );
-    expect(screen.getAllByTestId('chat-partial-preview')).toHaveLength(1);
-    expect(screen.queryByText(/interviewer/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/^you$/i)).not.toBeInTheDocument();
-  });
-
-  it('renders AI answers distinctly from captured audio', () => {
+  it('keeps earlier clauses of a long question while a live partial continues', () => {
     render(
+      <ConversationPanel
+        realtimeSnapshot={connectedRealtime}
+        transcription={{
+          ...INITIAL_TRANSCRIPTION_SNAPSHOT,
+          streamPhase: 'ready',
+          streamId: '22222222-2222-4222-8222-222222222222',
+          recording: true,
+          segments: [
+            {
+              segmentId: 'seg-1',
+              text: 'How would you design distributed locking with Redis',
+              revision: 1,
+              isFinal: true,
+            },
+            {
+              segmentId: 'seg-2',
+              text: 'for payment retries and idempotency keys,',
+              revision: 1,
+              isFinal: true,
+            },
+          ],
+          partialText: 'and what happens if one payment times out?',
+        }}
+        assistance={INITIAL_ASSISTANCE_SNAPSHOT}
+        transcriptionStatusLabel="Listening"
+        assistanceStatusLabel="Idle"
+        audioSourceLabel="Microphone"
+        busy={false}
+        onStart={vi.fn()}
+        onStop={vi.fn()}
+        onClear={vi.fn()}
+        onSuggest={vi.fn()}
+        onCopy={vi.fn()}
+      />,
+    );
+
+    const box = screen.getByTestId('transcription-box');
+    expect(box).toHaveTextContent('How would you design distributed locking with Redis');
+    expect(box).toHaveTextContent('for payment retries and idempotency keys');
+    expect(box).toHaveTextContent('and what happens if one payment times out?');
+    expect(screen.getAllByTestId('transcription-box')).toHaveLength(1);
+  });
+
+  it('preserves the full finalized multi-segment question in the transcription box', () => {
+    render(
+      <ConversationPanel
+        realtimeSnapshot={connectedRealtime}
+        transcription={{
+          ...INITIAL_TRANSCRIPTION_SNAPSHOT,
+          streamPhase: 'ready',
+          streamId: '22222222-2222-4222-8222-222222222222',
+          recording: true,
+          segments: [
+            {
+              segmentId: 'seg-1',
+              text: 'How would you design distributed locking with Redis',
+              revision: 1,
+              isFinal: true,
+            },
+            {
+              segmentId: 'seg-2',
+              text: 'for payment retries, including idempotency keys,',
+              revision: 1,
+              isFinal: true,
+            },
+            {
+              segmentId: 'seg-3',
+              text: 'and what happens if one payment times out?',
+              revision: 1,
+              isFinal: true,
+            },
+          ],
+          partialText: null,
+        }}
+        assistance={INITIAL_ASSISTANCE_SNAPSHOT}
+        transcriptionStatusLabel="Listening"
+        assistanceStatusLabel="Idle"
+        audioSourceLabel="Microphone"
+        busy={false}
+        onStart={vi.fn()}
+        onStop={vi.fn()}
+        onClear={vi.fn()}
+        onSuggest={vi.fn()}
+        onCopy={vi.fn()}
+      />,
+    );
+
+    const box = screen.getByTestId('transcription-box');
+    expect(box).toHaveTextContent('How would you design distributed locking');
+    expect(box).toHaveTextContent('idempotency keys');
+    expect(box).toHaveTextContent('one payment times out');
+  });
+
+  it('keeps a single answer box and replaces the previous answer', () => {
+    const { rerender } = render(
       <ConversationPanel
         realtimeSnapshot={connectedRealtime}
         transcription={{
@@ -138,17 +157,17 @@ describe('ConversationPanel', () => {
         }}
         assistance={{
           ...INITIAL_ASSISTANCE_SNAPSHOT,
-          answerHistory: [
-            {
-              suggestionId: 'ans-1',
-              requestId: 'req-1',
-              suggestedReply: 'TypeScript adds types to JavaScript.',
-              triggerType: 'question',
-              requiresPersonalization: false,
-              automatic: true,
-              sourceSegmentIds: ['seg-1'],
-            },
-          ],
+          phase: 'completed',
+          suggestion: {
+            suggestionId: 'ans-1',
+            requestId: 'req-1',
+            suggestedReply: 'TypeScript adds types to JavaScript.',
+            triggerType: 'question',
+            requiresPersonalization: false,
+            automatic: true,
+            sourceSegmentIds: ['seg-1'],
+            sourceQuestionText: 'What is TypeScript?',
+          },
         }}
         transcriptionStatusLabel="Idle"
         assistanceStatusLabel="Suggestion ready"
@@ -162,8 +181,58 @@ describe('ConversationPanel', () => {
       />,
     );
 
-    expect(screen.getByTestId('chat-incoming-turn')).toHaveTextContent('What is TypeScript?');
-    expect(screen.getByTestId('chat-answer')).toHaveTextContent('TypeScript adds types');
-    expect(screen.getByText(/source: system audio/i)).toBeInTheDocument();
+    expect(screen.getByTestId('answer-box')).toHaveTextContent('TypeScript adds types');
+    expect(screen.getByTestId('answer-source-question')).toHaveTextContent('What is TypeScript?');
+    expect(screen.getAllByTestId('answer-box')).toHaveLength(1);
+
+    rerender(
+      <ConversationPanel
+        realtimeSnapshot={connectedRealtime}
+        transcription={{
+          ...INITIAL_TRANSCRIPTION_SNAPSHOT,
+          segments: [
+            {
+              segmentId: 'seg-1',
+              text: 'What is TypeScript?',
+              revision: 1,
+              isFinal: true,
+            },
+            {
+              segmentId: 'seg-2',
+              text: 'What is React?',
+              revision: 1,
+              isFinal: true,
+            },
+          ],
+        }}
+        assistance={{
+          ...INITIAL_ASSISTANCE_SNAPSHOT,
+          phase: 'completed',
+          suggestion: {
+            suggestionId: 'ans-2',
+            requestId: 'req-2',
+            suggestedReply: 'React is a UI library.',
+            triggerType: 'question',
+            requiresPersonalization: false,
+            automatic: true,
+            sourceSegmentIds: ['seg-2'],
+            sourceQuestionText: 'What is React?',
+          },
+        }}
+        transcriptionStatusLabel="Idle"
+        assistanceStatusLabel="Suggestion ready"
+        audioSourceLabel="System audio"
+        busy={false}
+        onStart={vi.fn()}
+        onStop={vi.fn()}
+        onClear={vi.fn()}
+        onSuggest={vi.fn()}
+        onCopy={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('answer-box')).toHaveTextContent('React is a UI library');
+    expect(screen.getByTestId('answer-box')).not.toHaveTextContent('TypeScript adds types');
+    expect(screen.getAllByTestId('answer-box')).toHaveLength(1);
   });
 });

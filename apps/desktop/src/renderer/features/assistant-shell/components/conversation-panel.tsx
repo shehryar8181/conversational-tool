@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { RealtimeClientSnapshot } from '@project/realtime/browser';
-import { Badge, Button, Card, CardContent, Stack } from '@project/ui';
+import { Badge, Button, Card, CardContent } from '@project/ui';
 
 import type { DesktopAssistanceSnapshot } from '../../../../shared/types/assistance-types.js';
 import type { DesktopTranscriptionSnapshot } from '../../../../shared/types/transcription-types.js';
+import { buildActiveTranscriptionDisplay } from './active-transcription-display.js';
 
 export interface ConversationPanelProps {
   readonly realtimeSnapshot: RealtimeClientSnapshot;
@@ -22,8 +23,8 @@ export interface ConversationPanelProps {
 }
 
 /**
- * Chat-first Assistant surface: finalized turns, one provisional preview, and AI answers.
- * Source labels reflect the selected capture stream only — not speaker diarization.
+ * Assistant surface with two replace-in-place panels: transcription and answer.
+ * The transcription panel scrolls long logical utterances; it does not delete earlier clauses.
  */
 export function ConversationPanel({
   realtimeSnapshot,
@@ -39,8 +40,6 @@ export function ConversationPanel({
   onSuggest,
   onCopy,
 }: ConversationPanelProps) {
-  const scrollerRef = useRef<HTMLDivElement | null>(null);
-  const stickToBottomRef = useRef(true);
   const transportReady = realtimeSnapshot.phase === 'connected';
   const listening =
     transcription.recording ||
@@ -58,26 +57,56 @@ export function ConversationPanel({
     assistance.phase !== 'generating' &&
     assistance.phase !== 'evaluating';
 
-  const history = assistance.answerHistory;
-  const liveSuggestion =
-    assistance.suggestion &&
-    !history.some((item) => item.suggestionId === assistance.suggestion?.suggestionId)
-      ? assistance.suggestion
-      : null;
+  const [turnStartSegmentIndex, setTurnStartSegmentIndex] = useState(0);
+  const completedBoundaryRef = useRef<number | null>(null);
+  const transcriptBoxRef = useRef<HTMLDivElement | null>(null);
+  const stickToBottomRef = useRef(true);
 
   useEffect(() => {
-    const node = scrollerRef.current;
-    if (!node || !stickToBottomRef.current) {
+    if (assistance.phase === 'completed' || assistance.phase === 'skipped') {
+      completedBoundaryRef.current = transcription.segments.length;
+    }
+  }, [assistance.phase, transcription.segments.length]);
+
+  useEffect(() => {
+    if (transcription.segments.length === 0 && !transcription.partialText) {
+      setTurnStartSegmentIndex(0);
+      completedBoundaryRef.current = null;
       return;
     }
-    node.scrollTop = node.scrollHeight;
-  }, [
-    transcription.segments,
-    transcription.partialText,
-    assistance.answerHistory,
-    assistance.suggestion?.suggestedReply,
-    assistance.phase,
-  ]);
+    const boundary = completedBoundaryRef.current;
+    if (boundary === null) {
+      return;
+    }
+    const hasNewFinal = transcription.segments.length > boundary;
+    const hasNewPartial =
+      Boolean(transcription.partialText) && transcription.segments.length >= boundary;
+    if (hasNewFinal || hasNewPartial) {
+      setTurnStartSegmentIndex(boundary);
+      completedBoundaryRef.current = null;
+    }
+  }, [transcription.segments.length, transcription.partialText]);
+
+  const transcriptText = buildActiveTranscriptionDisplay({
+    segments: transcription.segments,
+    partialText: transcription.partialText,
+    turnStartSegmentIndex,
+  });
+  const isLive = Boolean(transcription.partialText);
+  const answer = assistance.suggestion;
+  const answerGenerating =
+    assistance.phase === 'generating' ||
+    assistance.phase === 'evaluating' ||
+    assistance.phase === 'awaiting_continuation' ||
+    Boolean(answer?.streaming);
+
+  useEffect(() => {
+    const el = transcriptBoxRef.current;
+    if (!el || !stickToBottomRef.current) {
+      return;
+    }
+    el.scrollTop = el.scrollHeight;
+  }, [transcriptText]);
 
   return (
     <Card className="flex min-h-0 flex-1 flex-col">
@@ -98,90 +127,89 @@ export function ConversationPanel({
           ) : null}
         </div>
 
-        <div
-          ref={scrollerRef}
-          className="min-h-40 flex-1 overflow-auto rounded-lg border border-border bg-muted/15 px-3 py-3"
-          aria-label="Conversation"
-          onScroll={(event) => {
-            const el = event.currentTarget;
-            const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
-            stickToBottomRef.current = distance < 48;
-          }}
-        >
-          {transcription.segments.length === 0 &&
-          !transcription.partialText &&
-          history.length === 0 &&
-          !liveSuggestion ? (
-            <p className="text-sm text-muted-foreground" role="status">
-              Start listening to capture speech. Finalized turns and AI answers appear here. The app
-              listens to one selected source at a time and does not identify individual speakers.
-            </p>
-          ) : (
-            <Stack gap="sm">
-              {transcription.segments.map((segment) => (
-                <div
-                  key={segment.segmentId}
-                  className="max-w-[92%] rounded-lg border border-border bg-background px-3 py-2 text-sm"
-                  data-testid="chat-incoming-turn"
-                >
-                  <p className="mb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                    Captured audio
-                  </p>
-                  <p className="text-foreground">{segment.text}</p>
-                  {segment.language ? (
-                    <p className="mt-1 text-xs text-muted-foreground">{segment.language}</p>
-                  ) : null}
-                </div>
-              ))}
+        <section className="flex min-h-0 flex-1 flex-col gap-1" aria-label="Transcription">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-muted-foreground">Transcription</p>
+            {isLive ? (
+              <Badge variant="outline" className="text-[10px]">
+                Live
+              </Badge>
+            ) : null}
+          </div>
+          <div
+            ref={transcriptBoxRef}
+            className="min-h-28 flex-1 overflow-auto rounded-lg border border-border bg-muted/20 px-3 py-3"
+            aria-label="Transcription text"
+            data-testid="transcription-box"
+            onScroll={(event) => {
+              const el = event.currentTarget;
+              const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+              stickToBottomRef.current = distanceFromBottom < 48;
+            }}
+          >
+            {transcriptText ? (
+              <p
+                className={
+                  isLive
+                    ? 'whitespace-pre-wrap break-words text-sm italic text-muted-foreground'
+                    : 'whitespace-pre-wrap break-words text-sm text-foreground'
+                }
+              >
+                {transcriptText}
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground" role="status">
+                Captured speech appears here. Long questions scroll; a new question replaces the
+                previous turn after it is answered.
+              </p>
+            )}
+          </div>
+        </section>
 
-              {transcription.partialText ? (
-                <div
-                  className="max-w-[92%] rounded-lg border border-dashed border-border bg-muted/40 px-3 py-2 text-sm italic text-muted-foreground"
-                  aria-label="Active transcription preview"
-                  data-testid="chat-partial-preview"
-                >
-                  <p className="mb-1 text-[10px] font-medium uppercase tracking-wide not-italic">
-                    Live preview
+        <section className="flex min-h-0 flex-1 flex-col gap-1" aria-label="AI answer">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-muted-foreground">Answer</p>
+            {answerGenerating ? (
+              <Badge variant="outline" className="text-[10px]">
+                {assistanceStatusLabel}
+              </Badge>
+            ) : answer?.automatic ? (
+              <Badge variant="outline" className="text-[10px]">
+                Automatic
+              </Badge>
+            ) : null}
+          </div>
+          <div
+            className="min-h-28 flex-1 overflow-auto rounded-lg border border-primary/15 bg-primary/5 px-3 py-3"
+            aria-label="AI-generated answer"
+            data-testid="answer-box"
+            role="region"
+          >
+            {answer?.suggestedReply ? (
+              <div className="space-y-2">
+                {answer.sourceQuestionText ? (
+                  <p
+                    className="whitespace-pre-wrap break-words text-xs text-muted-foreground"
+                    data-testid="answer-source-question"
+                  >
+                    Q: {answer.sourceQuestionText}
                   </p>
-                  <p>{transcription.partialText}</p>
-                </div>
-              ) : null}
-
-              {history.map((answer) => (
-                <div
-                  key={answer.suggestionId}
-                  className="ml-auto max-w-[92%] rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm"
-                  data-testid="chat-answer"
-                  role="region"
-                  aria-label="AI-generated answer"
-                >
-                  <p className="mb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                    AI answer
-                    {answer.automatic ? ' · Automatic' : ' · Manual'}
-                  </p>
-                  <p className="whitespace-pre-wrap text-foreground">{answer.suggestedReply}</p>
-                </div>
-              ))}
-
-              {liveSuggestion ? (
-                <div
-                  className="ml-auto max-w-[92%] rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm"
-                  data-testid="chat-answer-live"
-                  role="region"
-                  aria-label="AI-generated answer"
-                >
-                  <p className="mb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                    AI answer
-                    {liveSuggestion.streaming ? ' · Generating…' : ''}
-                  </p>
-                  <p className="whitespace-pre-wrap text-foreground">
-                    {liveSuggestion.suggestedReply || '…'}
-                  </p>
-                </div>
-              ) : null}
-            </Stack>
-          )}
-        </div>
+                ) : null}
+                <p className="whitespace-pre-wrap break-words text-sm text-foreground">
+                  {answer.suggestedReply}
+                </p>
+              </div>
+            ) : answerGenerating ? (
+              <p className="text-sm italic text-muted-foreground" role="status">
+                Generating answer…
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground" role="status">
+                Suggested answers appear here. A new answer replaces the previous one.
+              </p>
+            )}
+          </div>
+        </section>
 
         {transcription.errorMessage ? (
           <p className="text-sm text-destructive" role="alert">
@@ -222,7 +250,7 @@ export function ConversationPanel({
             size="sm"
             variant="outline"
             onClick={onCopy}
-            disabled={!assistance.suggestion && history.length === 0}
+            disabled={!answer?.suggestedReply}
           >
             Copy
           </Button>
@@ -232,20 +260,13 @@ export function ConversationPanel({
             variant="ghost"
             onClick={onClear}
             disabled={
-              transcription.segments.length === 0 &&
-              !transcription.partialText &&
-              history.length === 0 &&
-              !assistance.suggestion &&
-              !assistance.errorMessage
+              !transcriptText && !answer && !transcription.errorMessage && !assistance.errorMessage
             }
-            aria-label="Clear conversation"
+            aria-label="Clear panels"
           >
             Clear
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Clear removes the current in-memory conversation only. Nothing is saved to disk.
-        </p>
       </CardContent>
     </Card>
   );

@@ -8,6 +8,7 @@ import { isAiProviderError, type AiProviderFailureCategory } from '../provider/e
 import { createTextModelProvider } from '../provider/registry.js';
 import type { TextModelProvider } from '../provider/types.js';
 import { createAssistanceError, isAssistanceServiceError } from './errors.js';
+import { resolveSourceQuestionText, selectAssistanceContextSegments } from './logical-question.js';
 import type {
   AssistanceGenerationRequest,
   AssistanceGenerationResult,
@@ -97,6 +98,23 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
     }
 
     try {
+      const turnSegments =
+        request.currentTurnSegmentIds && request.currentTurnSegmentIds.length > 0
+          ? request.segments.filter((segment) =>
+              request.currentTurnSegmentIds!.includes(segment.segmentId),
+            )
+          : [];
+      // Detection evaluates the current logical turn as a unit (not older answered turns).
+      const detectionSegments =
+        turnSegments.length > 0
+          ? turnSegments
+          : selectAssistanceContextSegments(request.segments, undefined);
+      // Answer generation may keep bounded older context for reference resolution.
+      const answerSegments = selectAssistanceContextSegments(
+        request.segments,
+        request.currentTurnSegmentIds,
+      );
+
       request.onPhase?.('evaluating');
       const detection = await this.detectionService.detect({
         requestId: request.requestId,
@@ -104,7 +122,7 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
         conversationMode: request.conversationMode,
         responseStyle: request.responseStyle,
         outputLanguage: request.outputLanguage,
-        segments: request.segments,
+        segments: detectionSegments,
         abortSignal: request.abortSignal,
       });
 
@@ -112,21 +130,34 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
         throw createAssistanceError('ASSISTANCE_CANCELLED', 'cancelled');
       }
 
-      const latest = request.segments[request.segments.length - 1]!;
+      const latest = detectionSegments[detectionSegments.length - 1]!;
       let questionText = detection.questionText.trim();
       let triggerType = detection.triggerType;
       let shouldSuggest = detection.shouldSuggest;
       const completeness = detection.utteranceCompleteness;
 
+      const resolveQuestion = (detected: string) =>
+        resolveSourceQuestionText({
+          detectedQuestionText: detected,
+          segments: detectionSegments,
+          currentTurnSegmentIds:
+            turnSegments.length > 0
+              ? turnSegments.map((segment) => segment.segmentId)
+              : request.currentTurnSegmentIds,
+        });
+
       // Never answer automatic requests from incomplete / ambiguous turns.
       if (request.automatic && (completeness === 'incomplete' || completeness === 'ambiguous')) {
+        const provisional = resolveQuestion(questionText);
         return {
           shouldSuggest: false,
           triggerType: 'none',
           suggestedReply: '',
           requiresPersonalization: false,
           questionId: undefined,
-          sourceQuestionText: questionText || latest.text.trim(),
+          sourceQuestionText: provisional.overLimit
+            ? questionText || latest.text.trim()
+            : provisional.questionText || questionText || latest.text.trim(),
           utteranceCompleteness: completeness,
         };
       }
@@ -157,10 +188,19 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
         };
       }
 
+      const resolved = resolveQuestion(questionText);
+      if (resolved.overLimit) {
+        throw createAssistanceError('ASSISTANCE_QUESTION_TOO_LONG', 'invalid_output');
+      }
+      questionText = resolved.questionText || questionText;
+      if (!questionText) {
+        throw createAssistanceError('ASSISTANCE_INSUFFICIENT_CONTEXT', 'invalid_output');
+      }
+
       const questionId = randomUUID();
       const languageHint =
         detection.responseLanguage ??
-        request.segments
+        answerSegments
           .slice()
           .reverse()
           .find((segment) => segment.language)?.language;
@@ -175,7 +215,7 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
         responseStyle: request.responseStyle,
         outputLanguage: request.outputLanguage,
         languageHint,
-        segments: request.segments,
+        segments: answerSegments,
         abortSignal: request.abortSignal,
         onDelta: request.onAnswerDelta,
       });

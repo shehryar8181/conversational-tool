@@ -27,7 +27,9 @@ describe('loadAssistanceConfig', () => {
     expect(config.maxConcurrentPerStream).toBe(1);
     expect(config.autoDebounceMs).toBe(50);
     expect(config.autoCooldownMs).toBe(250);
-    expect(config.continuationWindowMs).toBe(2_000);
+    expect(config.continuationWindowMs).toBe(3_500);
+    expect(config.maxOutputTokens).toBe(900);
+    expect(config.maxSuggestionChars).toBe(4_000);
   });
 
   it('reads OPENAI_MODEL separately from transcription defaults', () => {

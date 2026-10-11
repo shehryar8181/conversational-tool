@@ -67,9 +67,22 @@ OpenAI Responses Structured Outputs (`strict: true`) require every key in `prope
 
 Status phases `evaluating` → `generating` → `completed` | `skipped` | `error` (and `awaiting_continuation` for incomplete turns) are emitted on the existing assistance realtime protocol. Suggestion payloads may include `questionId` and `sourceQuestionText` for UI association.
 
+## Adaptive answer depth (M17)
+
+Without a second classification model call, the answer engine classifies depth from the full question text (and M15 trigger metadata) into `simple` | `explanatory` | `complex`:
+
+| Tier        | Behavior                                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------------------------- |
+| simple      | Direct, brief answers; small output-token budget within the configured ceiling                                |
+| explanatory | Mechanism + practical steps/example when useful                                                               |
+| complex     | Cover substantive parts, mechanisms, trade-offs, failure/retry/edge cases; may use the full configured budget |
+
+Response style (`concise` / `balanced` / `detailed`) still guides delivery. Concise does **not** authorize omitting essential parts of a complex multi-part question. Default `ASSISTANCE_MAX_OUTPUT_TOKENS=900` and answer char ceiling 4000 leave headroom for architecture answers while preserving first-token streaming.
+
 ## Bounds and lifecycle
 
-- Question text, context segments, and answer length are capped.
+- Question text, context segments, and answer length are capped. Current-turn text is prioritized over older context; over-limit current questions raise `ASSISTANCE_QUESTION_TOO_LONG` instead of silent prefix truncation.
+- Provider `incomplete` generations are rejected — streamed partial text is never marked as a completed validated answer.
 - Existing assistance concurrency, cooldown, debounce, continuation, and rate limits apply.
 - Stale results are discarded after stream cleanup, newer generation sequence, or sign-out.
 - No transcript/answer persistence (Postgres/Redis/files/logs).

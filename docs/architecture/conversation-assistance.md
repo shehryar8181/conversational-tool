@@ -8,10 +8,11 @@ Context-aware reply suggestions for the authenticated desktop shell, built on M1
 2. The API keeps a **transient in-memory** bounded segment buffer per transcription stream.
 3. Assistance requests use the existing authenticated WebSocket (`/api/v1/realtime`).
 4. **M15** `QuestionDetectionService` decides whether a reply is warranted, whether the utterance is complete, and extracts question text.
-5. Incomplete or ambiguous finalized turns enter a bounded **continuation window** (`ASSISTANCE_CONTINUATION_WINDOW_MS`, default 2s) with status `awaiting_continuation`. Related finals are merged chronologically and reassessed; unrelated later turns are not merged indefinitely.
-6. **M17** `AnswerEngine` runs only after M15 reports a complete, eligible question (automatic mode). Partial transcript deltas never dispatch answers.
-7. **M18** humanization policy is applied inside that same answer request (prompt/style guidance) — no default second rewrite call. See [answer-humanization.md](./answer-humanization.md).
-8. Validated answers return as `assistance.suggestion` (never as transcript text), optionally with `questionId` / `sourceQuestionText`.
+5. Incomplete or ambiguous finalized turns enter a bounded **continuation window** (`ASSISTANCE_CONTINUATION_WINDOW_MS`, default 3.5s) with status `awaiting_continuation`. Related finals are collected on a pending logical-turn buffer and reassessed together; unrelated later turns are not merged indefinitely.
+6. **M15** evaluates the **complete assembled logical question** (chronological turn segments), not each audio fragment in isolation. Detection may return a provisional `questionText` while incomplete; authoritative answering waits for `utteranceCompleteness=complete`.
+7. **M17** `AnswerEngine` runs only after M15 reports a complete, eligible question (automatic mode). Partial transcript deltas never dispatch answers. The answer request snapshot uses the full source question; older context is reduced before the current question when budgets are tight. Over-limit questions fail with `ASSISTANCE_QUESTION_TOO_LONG` (no silent prefix truncation).
+8. **M18** humanization policy is applied inside that same answer request (prompt/style guidance) — no default second rewrite call. See [answer-humanization.md](./answer-humanization.md).
+9. Validated answers return as `assistance.suggestion` (never as transcript text), optionally with `questionId` / `sourceQuestionText`.
 
 Provider credentials (`OPENAI_API_KEY`) stay server-only. Electron never contacts OpenAI. See [ai-provider-abstraction.md](./ai-provider-abstraction.md) and [ai-answer-engine.md](./ai-answer-engine.md).
 
@@ -34,6 +35,8 @@ Automatic mode requires `disclosureAcknowledged: true`. Manual “Suggest answer
 
 Desktop UI: Profile and Settings icons live in the shell header. Assistance preferences (automatic toggle, mode, style, language) and audio-source selection live in the **Settings** view. The Assistant view uses two replace-in-place panels (transcription + answer), not a chat timeline.
 
+**UI preview vs authoritative context:** the transcription box shows a scrollable active-utterance preview (finalized turn segments + live partial). Filling the visible height scrolls; it must not delete earlier clauses. Authoritative question context for M15/M17 is the server-side pending logical-turn buffer / answer request snapshot — never the textarea/DOM string alone. After an answer completes, a new distinct utterance replaces the previous turn in the preview.
+
 Automatic answers default **on** for new installations (no saved preference). Disclosure must still be acknowledged before the server receives `automaticEnabled: true`. Preferences persist in renderer `localStorage` (`desktop.assistance.preferences.v1`) and never overwrite an explicit saved `false`.
 
 ### Turn completion (M14 endpointing + M15 completeness)
@@ -47,7 +50,7 @@ Automatic answers default **on** for new installations (no saved preference). Di
 
 - Deduplication is per finalized segment id (`evaluatedSegmentIds`), not a session-wide one-shot flag.
 - While a generation is in flight, a newer eligible segment is deferred (`pendingAutoSegmentId`) and drained when the active request ends.
-- Defaults: `ASSISTANCE_AUTO_DEBOUNCE_MS=50`, `ASSISTANCE_AUTO_COOLDOWN_MS=250`, `ASSISTANCE_CONTINUATION_WINDOW_MS=2000`.
+- Defaults: `ASSISTANCE_AUTO_DEBOUNCE_MS=50`, `ASSISTANCE_AUTO_COOLDOWN_MS=250`, `ASSISTANCE_CONTINUATION_WINDOW_MS=3500`.
 
 ### Streaming
 
@@ -82,10 +85,14 @@ Preferences are session memory only (no DB migrations in M15).
 
 ## Limits
 
-Configurable via `ASSISTANCE_*` env vars: request timeout, output tokens, context size, auto debounce/cooldown, per-stream and global concurrency, per-window generation caps.
+Configurable via `ASSISTANCE_*` env vars: request timeout, output tokens (default 900; simple questions use a smaller adaptive budget), context size, suggestion length (default 4000), auto debounce/cooldown, continuation window, per-stream and global concurrency, per-window generation caps.
+
+Source-question protocol bound: `ASSISTANCE_MAX_SOURCE_QUESTION_LENGTH` = 1500 (aligned with M15/M17 question bounds). Diagnostics may log `sourceQuestionChars` / token-budget decisions without logging transcript text.
 
 ## Limitations
 
 - Language matching depends on provider language hints and model behavior; not claimed perfect.
 - Personal facts are never invented; placeholders may appear when details are missing.
 - Suggestions are for user review only — the app does not type or speak them into other apps.
+- Extremely long questions above the configured character bound are rejected explicitly rather than answered from a truncated suffix.
+- Live Windows microphone verification is still required to confirm end-to-end provider behavior beyond automated tests.

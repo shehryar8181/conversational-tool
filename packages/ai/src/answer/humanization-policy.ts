@@ -12,7 +12,7 @@ export const HUMANIZATION_POLICY = `Humanization (delivery quality — never inv
 - Do not restate the question before answering unless needed to resolve ambiguity.
 - Prefer coherent prose over report-style headings or mechanical numbered lists, unless a short list clearly helps.
 - Use transitions naturally; do not pad with repetitive conclusions.
-- Match length to the question: short questions → short answers; complex questions → enough explanation without essays by default.
+- Match length to the question: short questions → short answers; complex multi-part or architecture questions → enough depth to cover essential mechanisms and trade-offs without essays by default.
 - Prefer this flexible shape when it fits: direct answer → brief reasoning → one useful example if it helps → note limits/uncertainty when relevant.
 - Sound confident only when the provided context supports it; acknowledge uncertainty naturally when needed.
 - Preserve numbers, names, terminology, code identifiers, caveats, and technical conclusions.
@@ -68,7 +68,8 @@ export function buildStyleHumanizationGuidance(style: AssistanceResponseStyle): 
     default:
       return [
         'Style: concise — answer directly with minimal unnecessary detail.',
-        'One or two short sentences are preferred when that fully answers the question.',
+        'One or two short sentences are preferred when that fully answers a simple question.',
+        'For complex or multi-part questions, cover the essential parts densely — do not omit critical mechanisms solely to stay short.',
       ].join(' ');
   }
 }

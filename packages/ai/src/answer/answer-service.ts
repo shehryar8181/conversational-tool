@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { createAssistanceError, isAssistanceServiceError } from '../assistance/errors.js';
 import { isAiProviderError, type AiProviderFailureCategory } from '../provider/errors.js';
 import type { TextModelProvider } from '../provider/types.js';
+import { classifyAnswerDepth, resolveAnswerOutputTokens } from './answer-depth-policy.js';
 import { buildAnswerInput, buildAnswerInstructions } from './prompt.js';
 import {
   ANSWER_JSON_SCHEMA,
@@ -40,10 +41,16 @@ class AnswerEngineImpl implements AnswerEngine {
     }
 
     try {
+      const depth = classifyAnswerDepth(request.questionText, request.triggerType);
+      const maxOutputTokens = resolveAnswerOutputTokens(
+        depth,
+        request.responseStyle,
+        this.config.maxOutputTokens,
+      );
       const generationRequest = {
         instructions: buildAnswerInstructions(),
         input: buildAnswerInput(request),
-        maxOutputTokens: this.config.maxOutputTokens,
+        maxOutputTokens,
         operationId: `${request.requestId}:answer`,
         abortSignal: request.abortSignal,
         outputFormat: {
@@ -58,6 +65,10 @@ class AnswerEngineImpl implements AnswerEngine {
             onDelta: request.onDelta,
           })
         : await this.config.textProvider.generate(generationRequest);
+
+      if (response.status !== 'completed') {
+        throw createAssistanceError('ASSISTANCE_INVALID_MODEL_OUTPUT', 'invalid_output');
+      }
 
       const rawText = response.text.trim();
       if (!rawText) {
@@ -85,7 +96,7 @@ class AnswerEngineImpl implements AnswerEngine {
         answerId: randomUUID(),
         questionId: request.questionId,
         status: 'completed',
-        answerText: normalized.answerText.slice(0, this.maxAnswerChars),
+        answerText: normalized.answerText,
         responseLanguage: normalized.responseLanguage,
         requiresPersonalization: normalized.requiresPersonalization,
         usage: response.usage,

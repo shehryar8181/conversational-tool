@@ -14,11 +14,12 @@ Completeness (utteranceCompleteness):
 
 Rules:
 - Set shouldSuggest=true ONLY when utteranceCompleteness=complete AND the turn is a genuine question, request, clarification need, or clear conversational opening that merits a reply.
-- For incomplete or ambiguous turns, set shouldSuggest=false, triggerType=none, and put the best provisional question text in questionText when identifiable.
+- For incomplete or ambiguous turns, set shouldSuggest=false, triggerType=none, and put the best provisional question text in questionText when identifiable — include all related continuation fragments chronologically, not only the newest suffix.
 - For not_eligible turns, set shouldSuggest=false, triggerType=none, and questionText="".
 - Do not treat a question mark alone as proof the speaker finished; unfinished speech can include punctuation from the transcript.
 - Do not require a question mark for a complete spoken question.
-- Prefer the newest relevant finalized turn; use prior finalized segments only as context for continuation fragments.
+- Prefer the newest relevant finalized logical turn. When consecutive recent segments form one multi-clause question (including after short pauses), put the FULL assembled question text in questionText — beginning, middle, and end.
+- Do not merge unrelated later questions into the same questionText merely because they appear nearby.
 - Match responseLanguage to the conversation when outputLanguage is "same" and a language is available; otherwise use the requested output language.
 - Do not invent language metadata that is not supported by the transcript.
 - Output must match the required JSON schema exactly.`;

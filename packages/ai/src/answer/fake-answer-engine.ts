@@ -58,6 +58,14 @@ function naturalFakeAnswer(request: AnswerGenerationRequest): string {
   if (/http stand/i.test(q)) {
     return 'HTTP stands for Hypertext Transfer Protocol.';
   }
+  if (/distributed locking|idempotency|payment retries/i.test(q)) {
+    return [
+      'Use a Redis lock with a short TTL plus an idempotency key per payment attempt so retries do not double-charge.',
+      'The lock prevents concurrent workers from processing the same payment; the idempotency key makes safe retries at-least-once rather than true exactly-once.',
+      'If one payment times out, release or let the lock expire, then retry with the same idempotency key and check the processor status before charging again.',
+      'Trade-off: short TTLs reduce stuck locks but need fencing or ownership tokens so a late holder cannot commit after expiry.',
+    ].join(' ');
+  }
   // Direct reply without echoing the question or empty filler.
   if (request.responseStyle === 'detailed') {
     return 'The main point is to address the request clearly, then add only the detail that helps the listener act on it.';

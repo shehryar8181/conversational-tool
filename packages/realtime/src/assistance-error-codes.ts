@@ -9,6 +9,7 @@ export const ASSISTANCE_ERROR_CODES = [
   'ASSISTANCE_CONCURRENCY_LIMIT',
   'ASSISTANCE_INVALID_SETTINGS',
   'ASSISTANCE_INSUFFICIENT_CONTEXT',
+  'ASSISTANCE_QUESTION_TOO_LONG',
   'ASSISTANCE_INVALID_MODEL_OUTPUT',
   'ASSISTANCE_STREAM_NOT_FOUND',
   'ASSISTANCE_STALE_REQUEST',
@@ -23,6 +24,7 @@ export const RECOVERABLE_ASSISTANCE_ERROR_CODES: ReadonlySet<AssistanceErrorCode
   'ASSISTANCE_PROVIDER_TIMEOUT',
   'ASSISTANCE_RATE_LIMITED',
   'ASSISTANCE_CONCURRENCY_LIMIT',
+  'ASSISTANCE_QUESTION_TOO_LONG',
 ]);
 
 export function isRecoverableAssistanceError(code: AssistanceErrorCode): boolean {
@@ -51,6 +53,8 @@ export function safeAssistanceErrorMessage(code: AssistanceErrorCode): string {
       return 'Assistance settings are invalid.';
     case 'ASSISTANCE_INSUFFICIENT_CONTEXT':
       return 'Not enough finalized conversation context for a suggestion.';
+    case 'ASSISTANCE_QUESTION_TOO_LONG':
+      return 'This question exceeds the supported length. Ask a shorter question or split it into parts.';
     case 'ASSISTANCE_INVALID_MODEL_OUTPUT':
       return 'The assistance model returned an unusable response.';
     case 'ASSISTANCE_STREAM_NOT_FOUND':

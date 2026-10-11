@@ -92,7 +92,7 @@ export function loadAssistanceConfig(): AssistanceConfig {
     ),
     maxOutputTokens: parsePositiveInt(
       getOptionalEnv('ASSISTANCE_MAX_OUTPUT_TOKENS'),
-      400,
+      900,
       'ASSISTANCE_MAX_OUTPUT_TOKENS',
     ),
     maxContextSegments: parsePositiveInt(
@@ -107,7 +107,7 @@ export function loadAssistanceConfig(): AssistanceConfig {
     ),
     maxSuggestionChars: parsePositiveInt(
       getOptionalEnv('ASSISTANCE_MAX_SUGGESTION_CHARS'),
-      2_000,
+      4_000,
       'ASSISTANCE_MAX_SUGGESTION_CHARS',
     ),
     autoDebounceMs: parsePositiveInt(
@@ -122,7 +122,7 @@ export function loadAssistanceConfig(): AssistanceConfig {
     ),
     continuationWindowMs: parsePositiveInt(
       getOptionalEnv('ASSISTANCE_CONTINUATION_WINDOW_MS'),
-      2_000,
+      3_500,
       'ASSISTANCE_CONTINUATION_WINDOW_MS',
     ),
     maxGenerationsPerWindow: parsePositiveInt(

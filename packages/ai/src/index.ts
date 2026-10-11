@@ -151,6 +151,13 @@ export {
 export { buildAnswerInput, buildAnswerInstructions } from './answer/prompt.js';
 
 export {
+  classifyAnswerDepth,
+  resolveAnswerOutputTokens,
+  buildAnswerDepthGuidance,
+  type AnswerDepthTier,
+} from './answer/answer-depth-policy.js';
+
+export {
   HUMANIZATION_EVAL_CASES,
   HUMANIZATION_POLICY,
   buildModeHumanizationGuidance,
@@ -158,3 +165,10 @@ export {
   containsDiscouragedFiller,
   looksOverlyTemplated,
 } from './answer/humanization-policy.js';
+
+export {
+  resolveSourceQuestionText,
+  selectAssistanceContextSegments,
+  LOGICAL_QUESTION_MAX_CHARS,
+  LOGICAL_QUESTION_MAX_CONTEXT_SEGMENTS,
+} from './assistance/logical-question.js';
