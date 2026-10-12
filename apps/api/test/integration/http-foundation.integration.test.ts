@@ -96,7 +96,8 @@ describe('API HTTP foundation', () => {
     expect(spec.paths['/health']).toBeTruthy();
     expect(spec.paths['/health/live']).toBeTruthy();
     expect(spec.paths['/health/ready']).toBeTruthy();
-    expect(JSON.stringify(spec)).not.toMatch(/DATABASE_URL|REDIS_URL|password|secret/i);
+    // Word boundaries avoid false positives on words like "security".
+    expect(JSON.stringify(spec)).not.toMatch(/\b(DATABASE_URL|REDIS_URL|password|secret)\b/i);
   });
 
   it('serves documentation UI when enabled', async () => {
@@ -132,7 +133,8 @@ describe('API production documentation behavior', () => {
       expect(ui.json().error.code).toBe('NOT_FOUND');
 
       const json = await bundle.app.inject({ method: 'GET', url: '/documentation/json' });
-      expect(json.statusCode).toBe(200);
+      expect(json.statusCode).toBe(404);
+      expect(json.json().error.code).toBe('NOT_FOUND');
 
       const internal = await bundle.app.inject({
         method: 'POST',

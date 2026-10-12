@@ -63,6 +63,16 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
         options.config?.auth?.emailDeliveryEnabled ??
         (environment === 'production' || emailSender.name === 'fake'),
     },
+    // Deep-merge nested configs so partial test overrides cannot drop required fields
+    // (e.g. visionModel) needed by model routing startup.
+    assistance: {
+      ...base.assistance,
+      ...options.config?.assistance,
+    },
+    transcription: {
+      ...base.transcription,
+      ...options.config?.transcription,
+    },
   };
 
   const database = options.database ?? createDatabase(config.database);

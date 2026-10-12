@@ -13,6 +13,7 @@ import { disposeRealtimeManager } from '../realtime/realtime-manager.js';
 import { DESKTOP_EVENT_WINDOW_STATE_CHANGED } from '../../shared/types/desktop-events.js';
 import { mainLogger } from '../lib/logger.js';
 import { applyDefaultDenyPermissionPolicy } from '../security/permission-policy.js';
+import { resolveRendererRootDir } from '../security/renderer-path-trust.js';
 import {
   disposeDesktopUpdater,
   initializeDesktopUpdater,
@@ -70,6 +71,7 @@ export async function startDesktopApplication(): Promise<void> {
         isPackaged: app.isPackaged,
         primaryWebContentsId: getPrimaryWindow()?.webContents.id ?? null,
         devServerOrigin,
+        rendererRootDir: resolveRendererRootDir(paths.rendererFilePath),
       };
     },
     userDataPath: app.getPath('userData'),
@@ -110,12 +112,14 @@ export function createOrFocusPrimaryWindow(): BrowserWindow {
   }
 
   const paths = resolveDesktopRuntimePaths();
+  const config = loadDesktopConfig();
   const window = createMainWindow({
     preloadPath: paths.preloadPath,
     rendererDevUrl: paths.rendererDevUrl,
     rendererFilePath: paths.rendererFilePath,
     userDataPath: app.getPath('userData'),
     isPackaged: app.isPackaged,
+    allowedExternalOrigins: [config.webOrigin],
   });
 
   primaryWindow = window;

@@ -21,10 +21,13 @@ function assertTrusted(event: IpcMainInvokeEvent, context: DesktopIpcContext): v
   }
 }
 
+/** Mirrors API createResumeImportSchema base64 ceiling (≈5 MiB decoded). */
+const MAX_RESUME_CONTENT_BASE64_CHARS = 12 * 1024 * 1024;
+
 const uploadSchema = z
   .object({
     filename: z.string().min(1).max(255),
-    contentBase64: z.string().min(1),
+    contentBase64: z.string().min(1).max(MAX_RESUME_CONTENT_BASE64_CHARS),
     declaredMimeType: z.string().max(120).optional(),
   })
   .strict();

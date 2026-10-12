@@ -1,6 +1,10 @@
 import type { FastifyInstance } from 'fastify';
 
 import { ApiError } from '../../errors/api-error.js';
+import {
+  createAuthenticatedRateLimitPreHandler,
+  createInMemoryRateLimiter,
+} from '../../lib/in-memory-rate-limit.js';
 import { requireAuthenticated } from '../../lib/require-auth.js';
 import { parseRequest } from '../../lib/validate.js';
 import { createQuotaAdmissionService } from '../entitlements/create-quota-admission.js';
@@ -16,6 +20,14 @@ import { ResumeImportService } from './resume-import-service.js';
 
 /** Base64 JSON upload ceiling (~5 MiB raw + encoding overhead). */
 const RESUME_UPLOAD_BODY_LIMIT_BYTES = 8 * 1024 * 1024;
+const resumeUploadRateLimit = createAuthenticatedRateLimitPreHandler(
+  createInMemoryRateLimiter({ windowMs: 60_000, max: 20 }),
+  'resume-upload',
+);
+const resumeAnalyzeRateLimit = createAuthenticatedRateLimitPreHandler(
+  createInMemoryRateLimiter({ windowMs: 60_000, max: 20 }),
+  'resume-analyze',
+);
 
 export async function registerResumeImportRoutes(app: FastifyInstance): Promise<void> {
   const metering = createUsageMeteringService({
@@ -48,7 +60,7 @@ export async function registerResumeImportRoutes(app: FastifyInstance): Promise<
         description:
           'Accepts PDF, DOCX, or TXT. Extracts text server-side without sending content to an AI provider.',
       },
-      preHandler: requireAuthenticated,
+      preHandler: [requireAuthenticated, resumeUploadRateLimit],
     },
     async (request) => {
       const identity = request.authIdentity;
@@ -112,7 +124,7 @@ export async function registerResumeImportRoutes(app: FastifyInstance): Promise<
         description:
           'Requires explicit authorizeProviderAnalysis=true. Sends extracted text (not the binary file) to the configured AI provider.',
       },
-      preHandler: requireAuthenticated,
+      preHandler: [requireAuthenticated, resumeAnalyzeRateLimit],
     },
     async (request) => {
       const identity = request.authIdentity;

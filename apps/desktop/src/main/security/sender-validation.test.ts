@@ -1,6 +1,12 @@
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
 import { describe, expect, it, vi } from 'vitest';
 
 import { describeSenderTrust, isTrustedIpcSender } from './sender-validation.js';
+
+const rendererRoot = path.join('C:', 'app', 'dist', 'renderer');
+const rendererIndex = pathToFileURL(path.join(rendererRoot, 'index.html')).href;
 
 function createSender(overrides: {
   id?: number;
@@ -27,25 +33,39 @@ describe('sender validation', () => {
         isPackaged: false,
         primaryWebContentsId: 7,
         devServerOrigin: 'http://localhost:5173',
+        rendererRootDir: rendererRoot,
       }),
     ).toBe(true);
   });
 
-  it('accepts packaged file URLs from the primary window', () => {
+  it('accepts packaged file URLs only under the renderer root', () => {
     expect(
-      isTrustedIpcSender(createSender({ id: 3, url: 'file:///C:/app/dist/renderer/index.html' }), {
+      isTrustedIpcSender(createSender({ id: 3, url: rendererIndex }), {
         isPackaged: true,
         primaryWebContentsId: 3,
+        rendererRootDir: rendererRoot,
       }),
     ).toBe(true);
+
+    expect(
+      isTrustedIpcSender(
+        createSender({ id: 3, url: pathToFileURL(path.join('C:', 'Temp', 'evil.html')).href }),
+        {
+          isPackaged: true,
+          primaryWebContentsId: 3,
+          rendererRootDir: rendererRoot,
+        },
+      ),
+    ).toBe(false);
   });
 
   it('accepts unpackaged built-renderer file URLs (electron . / pnpm start)', () => {
     expect(
-      isTrustedIpcSender(createSender({ id: 3, url: 'file:///C:/app/dist/renderer/index.html' }), {
+      isTrustedIpcSender(createSender({ id: 3, url: rendererIndex }), {
         isPackaged: false,
         primaryWebContentsId: 3,
         devServerOrigin: 'http://localhost:5173',
+        rendererRootDir: rendererRoot,
       }),
     ).toBe(true);
   });
@@ -56,6 +76,7 @@ describe('sender validation', () => {
         isPackaged: false,
         primaryWebContentsId: 7,
         devServerOrigin: 'http://localhost:5173',
+        rendererRootDir: rendererRoot,
       }),
     ).toBe(true);
   });
@@ -66,6 +87,7 @@ describe('sender validation', () => {
         isPackaged: false,
         primaryWebContentsId: 7,
         devServerOrigin: 'http://localhost:5173',
+        rendererRootDir: rendererRoot,
       }),
     ).toBe(false);
 
@@ -74,6 +96,7 @@ describe('sender validation', () => {
         isPackaged: false,
         primaryWebContentsId: 7,
         devServerOrigin: 'http://localhost:5173',
+        rendererRootDir: rendererRoot,
       }),
     ).toBe(false);
 
@@ -82,6 +105,7 @@ describe('sender validation', () => {
         isPackaged: false,
         primaryWebContentsId: 7,
         devServerOrigin: 'http://localhost:5173',
+        rendererRootDir: rendererRoot,
       }),
     ).toBe(false);
 
@@ -89,6 +113,7 @@ describe('sender validation', () => {
       isTrustedIpcSender(createSender({ id: 7, url: 'http://localhost:5173/' }), {
         isPackaged: true,
         primaryWebContentsId: 7,
+        rendererRootDir: rendererRoot,
       }),
     ).toBe(false);
   });
@@ -98,6 +123,7 @@ describe('sender validation', () => {
       isTrustedIpcSender(createSender({ id: 1 }), {
         isPackaged: false,
         primaryWebContentsId: null,
+        rendererRootDir: rendererRoot,
       }),
     ).toBe(false);
   });
@@ -110,21 +136,20 @@ describe('sender validation', () => {
         isPackaged: false,
         primaryWebContentsId: 1,
         devServerOrigin: 'http://localhost:5173',
+        rendererRootDir: rendererRoot,
       }),
     ).toBe(false);
   });
 
   it('describes trust decisions without exposing full file paths', () => {
-    const description = describeSenderTrust(
-      createSender({ id: 3, url: 'file:///C:/Users/secret/app/index.html' }),
-      {
-        isPackaged: false,
-        primaryWebContentsId: 3,
-      },
-    );
+    const description = describeSenderTrust(createSender({ id: 3, url: rendererIndex }), {
+      isPackaged: false,
+      primaryWebContentsId: 3,
+      rendererRootDir: rendererRoot,
+    });
     expect(description.trusted).toBe(true);
     expect(description.urlScheme).toBe('file');
     expect(description.urlOrigin).toBe('file:');
-    expect(JSON.stringify(description)).not.toContain('secret');
+    expect(JSON.stringify(description)).not.toContain('renderer');
   });
 });

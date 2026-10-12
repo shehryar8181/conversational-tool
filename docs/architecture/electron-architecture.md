@@ -149,9 +149,11 @@ Implemented later / partially:
 
 - Screen change detection / vision / screen coding-debugging (M26–M29)
 - Desktop updater + release packaging foundation (M48) — production HTTPS feed + Authenticode signing remain fail-closed until M62
+- Cross-platform security hardening (M49) — renderer-root `file:` trust, allowlisted external opens, web/admin CSP; see docs/security/m49-hardening.md
 
 Not implemented (later milestones):
 
 - Device registration UI
 - Tray, autostart
 - Authenticode certificate acquisition / production update publishing (M62)
+- Privacy export/deletion (M50), observability platform (M51), production cutover (M62)

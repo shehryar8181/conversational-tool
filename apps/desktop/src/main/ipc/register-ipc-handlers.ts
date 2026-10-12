@@ -41,7 +41,7 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
   const professionalProfileHandlers = createProfessionalProfileHandlers(context);
   const resumeImportHandlers = createResumeImportHandlers(context);
   const conversationHistoryHandlers = createConversationHistoryHandlers(context);
-  const audioSourceHandlers = createAudioSourceHandlers();
+  const audioSourceHandlers = createAudioSourceHandlers(context);
   const screenCaptureHandlers = createScreenCaptureHandlers(context);
   const screenChangeHandlers = createScreenChangeHandlers(context);
   const screenVisionHandlers = createScreenVisionHandlers(context);
@@ -81,13 +81,11 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
   ipcMain.handle(IpcInvokeChannels.assistanceCopyText, wrap(assistanceHandlers.copyText));
   ipcMain.handle(
     IpcInvokeChannels.audioListSources,
-    wrap(async () => audioSourceHandlers.listApplicationSources()),
+    wrap((event) => audioSourceHandlers.listApplicationSources(event)),
   );
   ipcMain.handle(
     IpcInvokeChannels.audioSetLoopbackAllowed,
-    wrap(async (_event, allowed: boolean) =>
-      audioSourceHandlers.setLoopbackCaptureAllowed(allowed),
-    ),
+    wrap((event, allowed: boolean) => audioSourceHandlers.setLoopbackCaptureAllowed(event, allowed)),
   );
   ipcMain.handle(IpcInvokeChannels.professionalProfileGet, wrap(professionalProfileHandlers.get));
   ipcMain.handle(IpcInvokeChannels.professionalProfileSave, wrap(professionalProfileHandlers.save));

@@ -3,6 +3,10 @@ import type { FastifyInstance } from 'fastify';
 import { isAssistanceServiceError } from '@project/ai';
 
 import { ApiError, isApiError } from '../../errors/api-error.js';
+import {
+  createAuthenticatedRateLimitPreHandler,
+  createInMemoryRateLimiter,
+} from '../../lib/in-memory-rate-limit.js';
 import { requireAuthenticated } from '../../lib/require-auth.js';
 import { parseRequest } from '../../lib/validate.js';
 import { createQuotaAdmissionService } from '../entitlements/create-quota-admission.js';
@@ -14,6 +18,11 @@ import {
   languageBarrierTranslateRequestSchema,
 } from './language-barrier-schemas.js';
 import { LanguageBarrierService } from './language-barrier-service.js';
+
+const languageBarrierRateLimit = createAuthenticatedRateLimitPreHandler(
+  createInMemoryRateLimiter({ windowMs: 60_000, max: 60 }),
+  'language-barrier',
+);
 
 function mapAssistanceError(error: unknown): never {
   if (isApiError(error)) {
@@ -92,7 +101,7 @@ export async function registerLanguageBarrierRoutes(app: FastifyInstance): Promi
         description:
           'Faithful translation of finalized transcript text into a concrete comprehension language. Does not mutate the original transcript or create conversation turns.',
       },
-      preHandler: requireAuthenticated,
+      preHandler: [requireAuthenticated, languageBarrierRateLimit],
     },
     async (request) => {
       const identity = request.authIdentity;
@@ -121,7 +130,7 @@ export async function registerLanguageBarrierRoutes(app: FastifyInstance): Promi
         description:
           'Generates a suggested reply in the target reply language. Distinct from translation. Never auto-sent or spoken.',
       },
-      preHandler: requireAuthenticated,
+      preHandler: [requireAuthenticated, languageBarrierRateLimit],
     },
     async (request) => {
       const identity = request.authIdentity;

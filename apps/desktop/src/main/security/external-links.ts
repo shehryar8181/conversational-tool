@@ -35,11 +35,11 @@ export async function openApprovedExternalUrl(
     }
   }
 
-  if (options.allowedOrigins && options.allowedOrigins.length > 0) {
-    if (!options.allowedOrigins.includes(parsed.origin)) {
-      return false;
-    }
-  } else if (parsed.protocol !== 'https:') {
+  // M49: always require an explicit origin allowlist (no arbitrary https open).
+  if (!options.allowedOrigins || options.allowedOrigins.length === 0) {
+    return false;
+  }
+  if (!options.allowedOrigins.includes(parsed.origin)) {
     return false;
   }
 
@@ -54,7 +54,10 @@ export async function openApprovedExternalUrl(
   }
 }
 
-/** @deprecated Prefer openApprovedExternalUrl with an allowlist. */
-export async function openExternalHttpsUrl(url: string): Promise<boolean> {
-  return openApprovedExternalUrl(url);
+/** @deprecated Prefer openApprovedExternalUrl with an explicit allowlist. */
+export async function openExternalHttpsUrl(
+  url: string,
+  allowedOrigins: readonly string[] = [],
+): Promise<boolean> {
+  return openApprovedExternalUrl(url, { allowedOrigins });
 }

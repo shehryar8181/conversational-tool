@@ -56,6 +56,9 @@ export class SmtpEmailTransport implements EmailTransport {
       host: config.smtp.host,
       port: config.smtp.port,
       secure: config.smtp.secure,
+      // M49: never load local files or remote URLs from message content.
+      disableFileAccess: true,
+      disableUrlAccess: true,
       auth:
         config.smtp.user && config.smtp.password
           ? { user: config.smtp.user, pass: config.smtp.password }
@@ -75,6 +78,8 @@ export class SmtpEmailTransport implements EmailTransport {
         subject,
         text: request.text,
         html: request.html,
+        disableFileAccess: true,
+        disableUrlAccess: true,
       });
 
       return {

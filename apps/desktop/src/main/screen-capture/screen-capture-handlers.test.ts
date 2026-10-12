@@ -11,6 +11,7 @@ function createContext(trusted = true): DesktopIpcContext {
       isPackaged: false,
       primaryWebContentsId: trusted ? 1 : 99,
       devServerOrigin: 'http://localhost:5173',
+      rendererRootDir: 'C:\\app\\dist\\renderer',
     }),
     userDataPath: '/tmp',
     getConfig: () =>

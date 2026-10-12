@@ -3,6 +3,10 @@ import type { FastifyInstance } from 'fastify';
 import { isAssistanceServiceError } from '@project/ai';
 
 import { ApiError, isApiError } from '../../errors/api-error.js';
+import {
+  createAuthenticatedRateLimitPreHandler,
+  createInMemoryRateLimiter,
+} from '../../lib/in-memory-rate-limit.js';
 import { requireAuthenticated } from '../../lib/require-auth.js';
 import { parseRequest } from '../../lib/validate.js';
 import { createQuotaAdmissionService } from '../entitlements/create-quota-admission.js';
@@ -13,6 +17,10 @@ import { ScreenVisionService } from './screen-vision-service.js';
 
 /** Allow a single PNG up to the desktop capture ceiling (base64 JSON body). */
 const SCREEN_VISION_BODY_LIMIT_BYTES = 12 * 1024 * 1024;
+const screenVisionRateLimit = createAuthenticatedRateLimitPreHandler(
+  createInMemoryRateLimiter({ windowMs: 60_000, max: 30 }),
+  'screen-vision',
+);
 
 function mapAssistanceError(error: unknown): never {
   if (isApiError(error)) {
@@ -41,7 +49,7 @@ function mapAssistanceError(error: unknown): never {
       case 'ASSISTANCE_PROVIDER_REJECTED':
         throw new ApiError(
           'BAD_REQUEST',
-          'The configured AI model rejected the image request. Use a vision-capable model (OPENAI_VISION_MODEL).',
+          'The configured AI model rejected the image request. Use a vision-capable model.',
         );
       case 'ASSISTANCE_INVALID_SETTINGS':
         throw new ApiError(
@@ -66,7 +74,7 @@ export async function registerScreenVisionRoutes(app: FastifyInstance): Promise<
         description:
           'Explicit multimodal screen analysis. purpose=understand (M27 default) returns grounded visual explanation; purpose=coding (M28) applies Coding Mode policies; purpose=debugging (M29) applies Debugging Mode policies to visible failure evidence. Requires authentication and a user-initiated client action with consent.',
       },
-      preHandler: requireAuthenticated,
+      preHandler: [requireAuthenticated, screenVisionRateLimit],
     },
     async (request) => {
       const identity = request.authIdentity;

@@ -2,6 +2,7 @@ import { BrowserWindow } from 'electron';
 
 import { applyContentSecurityPolicy } from '../security/content-security-policy.js';
 import { applyNavigationPolicy } from '../security/navigation-policy.js';
+import { resolveRendererRootDir } from '../security/renderer-path-trust.js';
 import { mainLogger } from '../lib/logger.js';
 import { PRODUCT_NAME, WINDOW_DEFAULTS } from './window-config.js';
 import {
@@ -17,6 +18,8 @@ export interface CreateMainWindowOptions {
   readonly rendererFilePath: string;
   readonly userDataPath: string;
   readonly isPackaged: boolean;
+  /** Origins allowed for `window.open` → system browser (e.g. customer web). */
+  readonly allowedExternalOrigins: readonly string[];
 }
 
 export function createMainWindow(options: CreateMainWindowOptions): BrowserWindow {
@@ -59,6 +62,8 @@ export function createMainWindow(options: CreateMainWindowOptions): BrowserWindo
   applyNavigationPolicy(window, {
     isPackaged: options.isPackaged,
     rendererDevUrl: options.rendererDevUrl,
+    rendererRootDir: resolveRendererRootDir(options.rendererFilePath),
+    allowedExternalOrigins: options.allowedExternalOrigins,
   });
 
   window.once('ready-to-show', () => {

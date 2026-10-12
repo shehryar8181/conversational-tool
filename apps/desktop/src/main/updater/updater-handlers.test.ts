@@ -52,6 +52,7 @@ describe('updater handlers (M48)', () => {
         isPackaged: false,
         primaryWebContentsId: 1,
         devServerOrigin: 'http://localhost:5173',
+        rendererRootDir: 'C:\\app\\dist\\renderer',
       }),
     });
 
@@ -71,6 +72,7 @@ describe('updater handlers (M48)', () => {
         isPackaged: false,
         primaryWebContentsId: 1,
         devServerOrigin: 'http://localhost:5173',
+        rendererRootDir: 'C:\\app\\dist\\renderer',
       }),
     });
 
@@ -98,6 +100,7 @@ describe('updater handlers (M48)', () => {
         isPackaged: false,
         primaryWebContentsId: 1,
         devServerOrigin: 'http://localhost:5173',
+        rendererRootDir: 'C:\\app\\dist\\renderer',
       }),
     });
 

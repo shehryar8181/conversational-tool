@@ -25,8 +25,10 @@ Documented from day one. Advanced security systems arrive in later milestones.
 - renderer access uses a minimal named preload bridge only (`window.desktopAPI`)
 - no generic IPC send/invoke API and no raw `ipcRenderer` exposure
 - privileged IPC channels are allowlisted and payload-validated
-- IPC sender validation requires the primary window WebContents and expected renderer origin (`http://localhost:5173` in development, `file:` when packaged)
+- IPC sender validation requires the primary window WebContents and expected renderer origin (`http://localhost:5173` in development, renderer-root `file:` URLs when loading from disk)
+- `file:` navigation and IPC trust are limited to the built renderer directory (not arbitrary local HTML)
 - navigation is restricted to the configured renderer entry; unexpected window creation is denied
+- `window.open` external opens are allowlisted (customer web origin); arbitrary HTTPS is rejected
 - Electron permissions default to deny (microphone, camera, screen capture, notifications, geolocation, unknown)
 - external links (if any) are opened only through main-process HTTPS validation
 - packaged builds load the local renderer and must not depend on a development server
@@ -103,14 +105,17 @@ Documented from day one. Advanced security systems arrive in later milestones.
 7. Secrets remain server-only.
 8. Browser and Electron clients never access PostgreSQL or Redis directly.
 9. Development-only routes must be absent or disabled in production.
-10. OpenAPI UI must be disabled in production by default.
-11. Body limits apply before future upload-specific design.
-12. Unexpected exceptions are handled centrally.
-13. No API handler may dynamically execute code based on request input.
-14. Future authentication must be implemented through dedicated auth infrastructure, not improvised per route.
-15. Future authorization must be enforced server-side.
-16. Admin APIs must receive stricter authorization boundaries when implemented.
-17. Sensitive data must not be included in request IDs, logs, or URLs.
+10. OpenAPI UI must be disabled in production by default; OpenAPI JSON must not remain publicly exposed when the UI is disabled.
+11. Cookie-authenticated API mutations must reject untrusted Origins (CSRF defense-in-depth); Better Auth retains its own CSRF/origin checks on auth routes.
+12. Costly authenticated AI/upload routes apply per-user request rate limits in addition to M38 quotas.
+13. Body limits apply before future upload-specific design.
+14. Unexpected exceptions are handled centrally.
+15. No API handler may dynamically execute code based on request input.
+16. Future authentication must be implemented through dedicated auth infrastructure, not improvised per route.
+17. Future authorization must be enforced server-side.
+18. Admin APIs must receive stricter authorization boundaries when implemented.
+19. Sensitive data must not be included in request IDs, logs, or URLs.
+20. See [m49-hardening.md](./m49-hardening.md) for the M49 threat review and remediations.
 
 ## Authentication (M6)
 

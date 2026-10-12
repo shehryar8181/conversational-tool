@@ -98,14 +98,6 @@ export async function registerOpenApi(app: FastifyInstance, config: ApiConfig): 
       },
       staticCSP: true,
     });
-  } else {
-    // Keep OpenAPI JSON available when the UI is disabled (e.g. production).
-    app.get(
-      '/documentation/json',
-      {
-        schema: { hide: true },
-      },
-      async () => app.swagger(),
-    );
   }
+  // When docs are disabled (default in production), do not expose OpenAPI JSON.
 }

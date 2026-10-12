@@ -1,13 +1,16 @@
 import type { WebContents } from 'electron';
 
 import { DEV_RENDERER_ORIGIN } from '../windows/window-config.js';
+import { isTrustedRendererFileUrl } from './renderer-path-trust.js';
 
 export interface SenderTrustContext {
   readonly isPackaged: boolean;
   readonly primaryWebContentsId: number | null;
   readonly devServerOrigin?: string;
+  /** Absolute directory containing the built renderer `index.html`. Required for `file:` trust. */
+  readonly rendererRootDir: string | null;
   /**
-   * @deprecated Prefer trusting primary-window `file:` URLs directly.
+   * @deprecated Prefer trusting primary-window renderer-root `file:` URLs.
    * Retained so older callers that set the flag remain compatible.
    */
   readonly allowFileRenderer?: boolean;
@@ -15,8 +18,7 @@ export interface SenderTrustContext {
 
 /**
  * Privileged IPC is accepted only from the primary BrowserWindow renderer.
- * - `file:` URLs: allowed for the primary window (packaged `loadFile` and unpackaged
- *   `electron .` / `pnpm start` both serve the built renderer this way).
+ * - `file:` URLs: only under the configured renderer root (packaged `loadFile` / unpackaged build).
  * - Unpackaged HTTP: configured Vite origin, with localhost ↔ 127.0.0.1 equivalence.
  */
 export function isTrustedIpcSender(sender: WebContents, context: SenderTrustContext): boolean {
@@ -43,9 +45,11 @@ export function isTrustedIpcSender(sender: WebContents, context: SenderTrustCont
     return false;
   }
 
-  // Primary window + file: is always our local renderer (packaged or unpackaged loadFile).
   if (url.startsWith('file:')) {
-    return true;
+    if (!context.rendererRootDir) {
+      return false;
+    }
+    return isTrustedRendererFileUrl(url, context.rendererRootDir);
   }
 
   if (context.isPackaged) {
