@@ -9,12 +9,15 @@ import { adminAuditLogs, type AdminAuditLogRow } from '../schema/admin-audit-log
 
 type DbExecutor = AppDatabase | TransactionClient;
 
-/** Implemented M9 audit actions only. */
+/** Implemented admin audit actions (M9 + M42). */
 export type AdminAuditAction =
   | 'admin.bootstrap.completed'
   | 'admin.access.denied'
   | 'admin.authorization.failure'
-  | 'admin.role.granted';
+  | 'admin.role.granted'
+  | 'admin.user.status.changed'
+  | 'admin.user.sessions.revoked'
+  | 'admin.user.device.revoked';
 
 export type AdminAuditTargetType = 'admin_user' | 'system' | 'user';
 

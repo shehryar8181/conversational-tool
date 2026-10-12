@@ -25,6 +25,11 @@ export {
   type RevokeAuthSessionByIdResult,
   type SafeAuthSessionProjection,
 } from './sessions/manage-auth-sessions.js';
+export {
+  listSafeAuthSessionsForUser,
+  revokeAllAuthSessionsForUser,
+  revokeAuthSessionForUserById,
+} from './sessions/admin-manage-auth-sessions.js';
 
 export type { AuthEmailMessage, AuthEmailMessageType } from './email/auth-email-message.js';
 export type { AuthEmailSender } from './email/auth-email-sender.js';

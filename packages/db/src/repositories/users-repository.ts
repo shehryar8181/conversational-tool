@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, isNull, or, type SQL } from 'drizzle-orm';
 
 import type { AppDatabase } from '../client/connection.js';
 import type { TransactionClient } from '../client/transaction.js';
@@ -9,6 +9,21 @@ import { utcNow } from '../lib/timestamps.js';
 import { users, type UserRow } from '../schema/users.js';
 
 type DbExecutor = AppDatabase | TransactionClient;
+
+export type AdminUserListSort = 'createdAt_desc' | 'createdAt_asc' | 'email_asc';
+
+export interface ListUsersForAdminInput {
+  readonly query?: string;
+  readonly status?: 'ACTIVE' | 'DISABLED';
+  readonly sort?: AdminUserListSort;
+  readonly limit: number;
+  readonly offset: number;
+}
+
+export interface ListUsersForAdminResult {
+  readonly users: readonly UserRow[];
+  readonly total: number;
+}
 
 export interface CreateUserInput {
   email: string;
@@ -161,4 +176,99 @@ export class UsersRepository {
     }
     return row;
   }
+
+  /**
+   * Admin directory: non-deleted accounts only. Never returns secrets.
+   */
+  async listForAdmin(input: ListUsersForAdminInput): Promise<ListUsersForAdminResult> {
+    const conditions: SQL[] = [isNull(users.deletedAt)];
+    if (input.status) {
+      conditions.push(eq(users.status, input.status));
+    }
+    const trimmedQuery = input.query?.trim();
+    if (trimmedQuery) {
+      const pattern = `%${escapeIlikePattern(trimmedQuery.slice(0, 160))}%`;
+      conditions.push(
+        or(ilike(users.email, pattern), ilike(users.displayName, pattern)) as SQL,
+      );
+    }
+    const whereClause = and(...conditions);
+    const orderBy =
+      input.sort === 'createdAt_asc'
+        ? asc(users.createdAt)
+        : input.sort === 'email_asc'
+          ? asc(users.email)
+          : desc(users.createdAt);
+
+    try {
+      const [totalRow] = await this.db
+        .select({ value: count() })
+        .from(users)
+        .where(whereClause);
+      const rows = await this.db
+        .select()
+        .from(users)
+        .where(whereClause)
+        .orderBy(orderBy)
+        .limit(input.limit)
+        .offset(input.offset);
+      return {
+        users: rows,
+        total: Number(totalRow?.value ?? 0),
+      };
+    } catch (error) {
+      throw mapDatabaseError(error);
+    }
+  }
+
+  /**
+   * Optimistic status update. Rejects when expectedStatus does not match.
+   */
+  async updateStatus(
+    id: string,
+    status: 'ACTIVE' | 'DISABLED',
+    expectedStatus: 'ACTIVE' | 'DISABLED',
+  ): Promise<UserRow> {
+    const existing = await this.findActiveById(id);
+    if (!existing) {
+      throw new DatabaseError('NOT_FOUND', 'User not found.');
+    }
+    if (existing.status !== expectedStatus) {
+      const error = new Error('User status revision conflict.');
+      error.name = 'UserStatusConflictError';
+      throw error;
+    }
+    if (existing.status === status) {
+      return existing;
+    }
+
+    try {
+      const [row] = await this.db
+        .update(users)
+        .set({
+          status,
+          updatedAt: utcNow(),
+        })
+        .where(
+          and(eq(users.id, id), isNull(users.deletedAt), eq(users.status, expectedStatus)),
+        )
+        .returning();
+
+      if (!row) {
+        const error = new Error('User status revision conflict.');
+        error.name = 'UserStatusConflictError';
+        throw error;
+      }
+      return row;
+    } catch (error) {
+      if (error instanceof Error && error.name === 'UserStatusConflictError') {
+        throw error;
+      }
+      throw mapDatabaseError(error);
+    }
+  }
+}
+
+function escapeIlikePattern(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_');
 }

@@ -37,6 +37,9 @@ export {
   type CreateUserInput,
   type UpdateUserInput,
   type UpdateUserProfileInput,
+  type AdminUserListSort,
+  type ListUsersForAdminInput,
+  type ListUsersForAdminResult,
 } from './repositories/users-repository.js';
 export {
   WorkspaceMembersRepository,

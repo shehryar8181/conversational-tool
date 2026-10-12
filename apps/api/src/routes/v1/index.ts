@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 
 import { registerAccountRoutes } from '../../modules/account/index.js';
 import { registerAdminRoutes } from '../../modules/admin/index.js';
+import { registerAdminUserManagementRoutes } from '../../modules/admin-users/index.js';
 import { registerConversationHistoryRoutes } from '../../modules/conversation-history/index.js';
 import { registerDeviceRoutes } from '../../modules/devices/index.js';
 import { registerProfessionalProfileRoutes } from '../../modules/professional-profile/index.js';
@@ -73,6 +74,7 @@ export async function registerV1Routes(app: FastifyInstance): Promise<void> {
       await registerSessionRoutes(v1);
       await registerDeviceRoutes(v1);
       await registerAdminRoutes(v1);
+      await registerAdminUserManagementRoutes(v1);
       await registerAdminUsageRoutes(v1);
       await registerPromptManagementRoutes(v1);
       await registerModelRoutingRoutes(v1);

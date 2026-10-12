@@ -59,6 +59,16 @@ export function AdminNav({ email, role }: { email?: string | null; role?: string
           Overview
         </Link>
         <Link
+          href={routes.users}
+          aria-current={pathname?.startsWith(routes.users) ? 'page' : undefined}
+          className={cn(
+            'rounded-md px-3 py-2 text-sm text-foreground no-underline hover:bg-accent',
+            pathname?.startsWith(routes.users) && 'bg-accent font-semibold',
+          )}
+        >
+          Users
+        </Link>
+        <Link
           href={routes.prompts}
           aria-current={pathname?.startsWith(routes.prompts) ? 'page' : undefined}
           className={cn(
