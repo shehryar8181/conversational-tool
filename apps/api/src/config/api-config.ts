@@ -1,4 +1,5 @@
 import {
+  assertProductionRuntimeGuards,
   loadApiHttpConfig,
   loadAssistanceConfig,
   loadAuthConfig,
@@ -55,6 +56,19 @@ export function loadApiConfig(): ApiConfig {
     environment: runtime.environment,
     corsOrigins: http.corsOrigins,
   });
+  const database = loadDatabaseConfig();
+  const redis = loadRedisConfig();
+  const queue = loadQueueConfig();
+
+  if (runtime.environment === 'production') {
+    assertProductionRuntimeGuards({
+      databaseUrl: database.databaseUrl,
+      redisUrl: redis.redisUrl,
+      authBaseUrl: auth.baseUrl,
+      corsOrigins: http.corsOrigins,
+      queuePrefix: queue.prefix,
+    });
+  }
 
   return {
     environment: runtime.environment,
@@ -65,9 +79,9 @@ export function loadApiConfig(): ApiConfig {
     bodyLimitBytes: http.bodyLimitBytes,
     logLevel: http.logLevel,
     docsEnabled: http.docsEnabled,
-    database: loadDatabaseConfig(),
-    redis: loadRedisConfig(),
-    queue: loadQueueConfig(),
+    database,
+    redis,
+    queue,
     auth,
     email: loadEmailConfig({ environment: runtime.environment }),
     realtime: loadRealtimeConfig(),

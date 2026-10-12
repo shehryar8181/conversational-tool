@@ -19,7 +19,12 @@ apps/desktop/out
 .env
 .env.*
 !.env.example
+!.env.production.example
 !**/.env.example
+!**/.env.production.example
+
+# Local production backup artifacts (M55)
+infrastructure/ops/backups/
 
 # Logs
 *.log

@@ -68,6 +68,8 @@ Applications run on the host. PostgreSQL/Redis run in Docker. The API uses Postg
 
 Details: [infrastructure/docker/README.md](../../infrastructure/docker/README.md).
 
+Production deployment topology (separate from local infra): [production-infrastructure.md](../architecture/production-infrastructure.md).
+
 ## Start apps individually
 
 | Command                              | Default                                         |

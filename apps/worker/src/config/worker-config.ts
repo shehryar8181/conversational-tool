@@ -1,4 +1,6 @@
 import {
+  assertProductionRuntimeGuards,
+  loadDatabaseConfig,
   loadQueueConfig,
   loadRedisConfig,
   loadRuntimeConfig,
@@ -15,10 +17,22 @@ export interface WorkerConfig {
 
 export function loadWorkerConfig(): WorkerConfig {
   const runtime = loadRuntimeConfig('worker');
+  const redis = loadRedisConfig();
+  const queue = loadQueueConfig();
+
+  if (runtime.environment === 'production') {
+    const database = loadDatabaseConfig();
+    assertProductionRuntimeGuards({
+      databaseUrl: database.databaseUrl,
+      redisUrl: redis.redisUrl,
+      queuePrefix: queue.prefix,
+    });
+  }
+
   return {
     environment: runtime.environment,
     serviceName: 'worker',
-    redis: loadRedisConfig(),
-    queue: loadQueueConfig(),
+    redis,
+    queue,
   };
 }

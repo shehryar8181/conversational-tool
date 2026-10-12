@@ -1,0 +1,23 @@
+# Optional reverse-proxy template for TLS termination (M55 readiness / M62 activation).
+# This file is a template only. Do not claim production TLS is active until real
+# certificates and DNS are configured in M62.
+#
+# Placeholders:
+#   {$WEB_HOST}   — public web hostname (operator-provided; not provisioned here)
+#   {$ADMIN_HOST} — public admin hostname
+#   {$API_HOST}   — public API hostname
+#
+# Example (after M62 certificate material is available):
+#   caddy run --config /etc/caddy/Caddyfile
+
+{$WEB_HOST} {
+	reverse_proxy web:3000
+}
+
+{$ADMIN_HOST} {
+	reverse_proxy admin:3002
+}
+
+{$API_HOST} {
+	reverse_proxy api:3001
+}

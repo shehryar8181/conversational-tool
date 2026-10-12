@@ -1,0 +1,195 @@
+# Production-oriented Compose topology (M55).
+# Distinct from root docker-compose.yml (development Postgres/Redis only).
+#
+# Does NOT perform public cutover, DNS, final TLS, Stripe, or Authenticode (M62).
+# Operator must supply secrets via an untracked env file (see .env.production.example).
+#
+# Usage:
+#   cp .env.production.example .env.production   # fill secrets; never commit
+#   docker compose -f docker-compose.production.yml --env-file .env.production config
+#   docker compose -f docker-compose.production.yml --env-file .env.production build
+#   docker compose -f docker-compose.production.yml --env-file .env.production run --rm migrate
+#   docker compose -f docker-compose.production.yml --env-file .env.production up -d
+
+name: conversational-tool-production
+
+services:
+  postgres:
+    image: postgres:16.10-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - prod-postgres-data:/var/lib/postgresql/data
+    networks:
+      - prod-internal
+    # Not published to the host by default — use managed Postgres or an SSH tunnel.
+    expose:
+      - '5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+  redis:
+    image: redis:7.4.2-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+    command:
+      - redis-server
+      - --appendonly
+      - 'yes'
+      - --save
+      - '60'
+      - '1'
+      - --requirepass
+      - ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+    volumes:
+      - prod-redis-data:/data
+    networks:
+      - prod-internal
+    expose:
+      - '6379'
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli -a "$$REDIS_PASSWORD" ping | grep -q PONG']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  migrate:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.migrate
+    profiles: ['migrate']
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      PRODUCTION_ALLOW_LOOPBACK: ${PRODUCTION_ALLOW_LOOPBACK:-false}
+    networks:
+      - prod-internal
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.api
+    restart: unless-stopped
+    # Operators should set PROD_ENV_FILE=.env.production (untracked). Example placeholders fail startup guards.
+    env_file:
+      - ${PROD_ENV_FILE:-.env.production.example}
+    environment:
+      NODE_ENV: production
+      API_HOST: 0.0.0.0
+      API_PORT: 3001
+    networks:
+      - prod-internal
+      - prod-edge
+    ports:
+      - '${API_PUBLISH_PORT:-3001}:3001'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+  worker:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.worker
+    restart: unless-stopped
+    env_file:
+      - ${PROD_ENV_FILE:-.env.production.example}
+    environment:
+      NODE_ENV: production
+    networks:
+      - prod-internal
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.web
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?NEXT_PUBLIC_API_URL is required}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+    networks:
+      - prod-edge
+    ports:
+      - '${WEB_PUBLISH_PORT:-3000}:3000'
+    depends_on:
+      - api
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  admin:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.admin
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?NEXT_PUBLIC_API_URL is required}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3002
+      HOSTNAME: 0.0.0.0
+    networks:
+      - prod-edge
+    ports:
+      - '${ADMIN_PUBLISH_PORT:-3002}:3002'
+    depends_on:
+      - api
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+networks:
+  # Private app network. Postgres/Redis are not published to the host.
+  # Not marked internal so workers retain egress for email/AI providers.
+  prod-internal:
+    name: conversational-tool-prod-internal
+    driver: bridge
+  prod-edge:
+    name: conversational-tool-prod-edge
+    driver: bridge
+
+volumes:
+  prod-postgres-data:
+    name: conversational-tool-prod-postgres
+  prod-redis-data:
+    name: conversational-tool-prod-redis

@@ -64,4 +64,19 @@ describe('loadApiHttpConfig', () => {
       }
     }
   });
+
+  it('defaults API_HOST to 0.0.0.0 in production for containers', () => {
+    const previous = process.env.API_HOST;
+    delete process.env.API_HOST;
+    try {
+      expect(loadApiHttpConfig({ environment: 'production' }).host).toBe('0.0.0.0');
+      expect(loadApiHttpConfig({ environment: 'development' }).host).toBe('127.0.0.1');
+    } finally {
+      if (previous === undefined) {
+        delete process.env.API_HOST;
+      } else {
+        process.env.API_HOST = previous;
+      }
+    }
+  });
 });

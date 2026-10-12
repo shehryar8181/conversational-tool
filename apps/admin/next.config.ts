@@ -39,6 +39,8 @@ function buildContentSecurityPolicy(): string {
 
 const nextConfig: NextConfig = {
   transpilePackages: ['@project/ui', '@project/types', '@project/validation'],
+  // Standalone output for production container images (M55).
+  output: 'standalone',
   outputFileTracingRoot: path.join(appDirectory, '../..'),
   env: {
     NEXT_PUBLIC_API_URL: apiOrigin,

@@ -27,7 +27,8 @@
     "@project/config": "workspace:*",
     "@project/db": "workspace:*",
     "@project/types": "workspace:*",
-    "better-auth": "1.7.7"
+    "better-auth": "1.7.7",
+    "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

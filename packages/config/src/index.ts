@@ -41,3 +41,4 @@ export {
   loadObservabilityConfig,
   type ObservabilityConfig,
 } from './observability-config.js';
+export { assertProductionRuntimeGuards } from './production-guards.js';

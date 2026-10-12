@@ -96,8 +96,11 @@ export function loadApiHttpConfig(options?: {
   const docsDefault = environment !== 'production';
   const docsEnabled = parseBoolean(getOptionalEnv('API_DOCS_ENABLED'), docsDefault);
 
+  // Containers must listen on all interfaces; loopback-only binds break Docker networking.
+  const defaultHost = environment === 'production' ? '0.0.0.0' : '127.0.0.1';
+
   return {
-    host: getOptionalEnv('API_HOST') ?? '127.0.0.1',
+    host: getOptionalEnv('API_HOST') ?? defaultHost,
     port,
     corsOrigins: parseCorsOrigins(getOptionalEnv('API_CORS_ORIGINS')),
     bodyLimitBytes,

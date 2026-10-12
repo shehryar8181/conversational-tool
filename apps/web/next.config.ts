@@ -39,6 +39,8 @@ function buildContentSecurityPolicy(): string {
 
 const nextConfig: NextConfig = {
   transpilePackages: ['@project/ui', '@project/types', '@project/validation'],
+  // Standalone output for production container images (M55).
+  output: 'standalone',
   outputFileTracingRoot: path.join(appDirectory, '../..'),
   // Ensure the browser bundle always receives an absolute API origin.
   // Production deployments must override NEXT_PUBLIC_API_URL.
