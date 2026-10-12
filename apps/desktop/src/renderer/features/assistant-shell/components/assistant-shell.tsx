@@ -13,6 +13,7 @@ import { useDesktopLanguageBarrier } from '../../language-barrier/state/use-desk
 import { useDesktopScreenVision } from '../../screen-vision/state/use-desktop-screen-vision.js';
 import { useDesktopAudioSource } from '../../settings/state/use-desktop-audio-source.js';
 import { useDesktopTranscription } from '../../transcription/state/use-desktop-transcription.js';
+import { useDesktopUpdater } from '../../updater/state/use-desktop-updater.js';
 import { useAssistantShell } from '../state/use-assistant-shell.js';
 import { AssistantContent } from './assistant-content.js';
 import { AssistantHeader } from './assistant-header.js';
@@ -29,6 +30,7 @@ export function AssistantShell() {
   const { state, minimize, close, toggleAlwaysOnTop } = useAssistantShell();
   const { snapshot, signIn, signOut, openExternalPath, retryInitialization } = useDesktopAuth();
   const { snapshot: realtimeSnapshot } = useDesktopRealtime();
+  const updater = useDesktopUpdater(api);
   const authenticated =
     Boolean(api) && (snapshot.phase === 'authenticated' || snapshot.phase === 'signing-out');
   const audioSource = useDesktopAudioSource({ api, authenticated });
@@ -236,6 +238,18 @@ export function AssistantShell() {
         screenVisionShowDisclosure={screenVision.showDisclosure}
         screenVisionCodingInstruction={screenVision.codingInstruction}
         screenVisionDebuggingInstruction={screenVision.debuggingInstruction}
+        updaterSnapshot={updater.snapshot}
+        updaterBusy={updater.busy}
+        updaterActionMessage={updater.actionMessage}
+        onUpdaterCheck={() => {
+          void updater.check();
+        }}
+        onUpdaterDownload={() => {
+          void updater.download();
+        }}
+        onUpdaterInstall={() => {
+          void updater.install();
+        }}
         activeView={activeView}
         profileDraft={professionalProfile.draft}
         profileDirty={professionalProfile.dirty}

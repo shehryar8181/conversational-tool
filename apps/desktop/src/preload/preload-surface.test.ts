@@ -32,7 +32,12 @@ describe('preload surface', () => {
     expect(apiSource).toContain('screenVisionUnderstand');
     expect(apiSource).toContain('languageBarrierTranslate');
     expect(apiSource).toContain('languageBarrierSuggestReply');
+    expect(apiSource).toContain('updaterGetSnapshot');
+    expect(apiSource).toContain('updaterCheck');
+    expect(apiSource).toContain('updaterDownload');
+    expect(apiSource).toContain('updaterInstall');
     expect(eventsSource).toContain('DESKTOP_EVENT_SCREEN_CHANGE_STATE');
+    expect(eventsSource).toContain('DESKTOP_EVENT_UPDATER_STATE_CHANGED');
     expect(apiSource).not.toContain('ipcRenderer.invoke(channel');
   });
 });

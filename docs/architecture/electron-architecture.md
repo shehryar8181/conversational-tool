@@ -145,8 +145,13 @@ Implemented later (see feature docs):
 - Transcription / realtime / assistance (M13–M24)
 - Screen capture snapshots (M25) — see [screen-capture.md](./screen-capture.md)
 
+Implemented later / partially:
+
+- Screen change detection / vision / screen coding-debugging (M26–M29)
+- Desktop updater + release packaging foundation (M48) — production HTTPS feed + Authenticode signing remain fail-closed until M62
+
 Not implemented (later milestones):
 
 - Device registration UI
-- Screen change detection / vision / screen coding-debugging (M26–M29)
-- Tray, autostart, auto-update, code signing
+- Tray, autostart
+- Authenticode certificate acquisition / production update publishing (M62)

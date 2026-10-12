@@ -12,6 +12,8 @@ import { createScreenCaptureHandlers } from '../screen-capture/screen-capture-ha
 import { createScreenChangeHandlers } from '../screen-change/screen-change-handlers.js';
 import { createLanguageBarrierHandlers } from '../language-barrier/language-barrier-handlers.js';
 import { createScreenVisionHandlers } from '../screen-vision/screen-vision-handlers.js';
+import { createUpdaterHandlers } from '../updater/updater-handlers.js';
+import { getDesktopUpdaterService } from '../updater/updater-runtime.js';
 import { mainLogger } from '../lib/logger.js';
 import { IpcInvokeChannels } from './ipc-channels.js';
 import { IpcValidationError } from './ipc-validation.js';
@@ -44,6 +46,10 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
   const screenChangeHandlers = createScreenChangeHandlers(context);
   const screenVisionHandlers = createScreenVisionHandlers(context);
   const languageBarrierHandlers = createLanguageBarrierHandlers(context);
+  const updaterHandlers = createUpdaterHandlers({
+    getUpdater: getDesktopUpdaterService,
+    getSenderTrustContext: context.getSenderTrustContext,
+  });
   screenChangeDispose = () => {
     screenChangeHandlers.dispose();
   };
@@ -131,6 +137,10 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
     IpcInvokeChannels.languageBarrierSuggestReply,
     wrap(languageBarrierHandlers.suggestReply),
   );
+  ipcMain.handle(IpcInvokeChannels.updaterGetSnapshot, wrap(updaterHandlers.getSnapshot));
+  ipcMain.handle(IpcInvokeChannels.updaterCheck, wrap(updaterHandlers.check));
+  ipcMain.handle(IpcInvokeChannels.updaterDownload, wrap(updaterHandlers.download));
+  ipcMain.handle(IpcInvokeChannels.updaterInstall, wrap(updaterHandlers.install));
 
   registered = true;
   mainLogger.info('Registered desktop IPC handlers', {
@@ -141,6 +151,7 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
     screenVisionUnderstand: IpcInvokeChannels.screenVisionUnderstand,
     languageBarrierTranslate: IpcInvokeChannels.languageBarrierTranslate,
     languageBarrierSuggestReply: IpcInvokeChannels.languageBarrierSuggestReply,
+    updaterGetSnapshot: IpcInvokeChannels.updaterGetSnapshot,
   });
 }
 

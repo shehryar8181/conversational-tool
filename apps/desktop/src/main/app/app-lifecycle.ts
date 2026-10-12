@@ -13,6 +13,10 @@ import { disposeRealtimeManager } from '../realtime/realtime-manager.js';
 import { DESKTOP_EVENT_WINDOW_STATE_CHANGED } from '../../shared/types/desktop-events.js';
 import { mainLogger } from '../lib/logger.js';
 import { applyDefaultDenyPermissionPolicy } from '../security/permission-policy.js';
+import {
+  disposeDesktopUpdater,
+  initializeDesktopUpdater,
+} from '../updater/updater-runtime.js';
 import { createMainWindow } from '../windows/create-main-window.js';
 import { installApplicationMenu } from './app-menu.js';
 
@@ -70,6 +74,8 @@ export async function startDesktopApplication(): Promise<void> {
     },
     userDataPath: app.getPath('userData'),
   });
+
+  initializeDesktopUpdater({ getPrimaryWindow });
 
   installApplicationMenu({
     isPackaged: app.isPackaged,
@@ -142,6 +148,7 @@ export function registerProcessLifecycleHandlers(): void {
   app.on('before-quit', () => {
     disposeScreenChangeMonitoring();
     disposeRealtimeManager();
+    disposeDesktopUpdater();
     mainLogger.info('Desktop application shutting down');
   });
 }

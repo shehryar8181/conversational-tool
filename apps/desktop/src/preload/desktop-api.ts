@@ -17,6 +17,7 @@ import type {
   DesktopLanguageBarrierApi,
   DesktopScreenVisionApi,
   DesktopTranscriptionApi,
+  DesktopUpdaterApi,
 } from '../shared/types/desktop-api.js';
 import type {
   ConversationHistoryListRequest,
@@ -55,6 +56,7 @@ import {
   DESKTOP_EVENT_REALTIME_STATE_CHANGED,
   DESKTOP_EVENT_SCREEN_CHANGE_STATE,
   DESKTOP_EVENT_TRANSCRIPTION_MESSAGE,
+  DESKTOP_EVENT_UPDATER_STATE_CHANGED,
   DESKTOP_EVENT_WINDOW_STATE_CHANGED,
 } from '../shared/types/desktop-events.js';
 
@@ -236,6 +238,17 @@ function createLanguageBarrierApi(): DesktopLanguageBarrierApi {
   };
 }
 
+function createUpdaterApi(): DesktopUpdaterApi {
+  return {
+    getSnapshot: () => ipcRenderer.invoke(IpcInvokeChannels.updaterGetSnapshot),
+    check: () => ipcRenderer.invoke(IpcInvokeChannels.updaterCheck),
+    download: () => ipcRenderer.invoke(IpcInvokeChannels.updaterDownload),
+    install: () => ipcRenderer.invoke(IpcInvokeChannels.updaterInstall),
+    onStateChanged: (callback) =>
+      subscribeToDesktopEvent(DESKTOP_EVENT_UPDATER_STATE_CHANGED, callback),
+  };
+}
+
 export function createDesktopApi(): DesktopAPI {
   return {
     getApplicationInfo: () =>
@@ -264,5 +277,6 @@ export function createDesktopApi(): DesktopAPI {
     screenChange: createScreenChangeApi(),
     screenVision: createScreenVisionApi(),
     languageBarrier: createLanguageBarrierApi(),
+    updater: createUpdaterApi(),
   };
 }

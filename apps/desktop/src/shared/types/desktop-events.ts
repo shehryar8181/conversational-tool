@@ -2,6 +2,7 @@ import type { RealtimeClientSnapshot, ServerToClientMessage } from '@project/rea
 
 import type { DesktopAuthSnapshot } from './auth-types.js';
 import type { DesktopScreenChangeSnapshot } from './screen-change-types.js';
+import type { DesktopUpdaterSnapshot } from './updater-types.js';
 import type { WindowStateSnapshot } from './window-types.js';
 
 export const DESKTOP_EVENT_WINDOW_STATE_CHANGED = 'desktop:window:state-changed' as const;
@@ -10,6 +11,7 @@ export const DESKTOP_EVENT_REALTIME_STATE_CHANGED = 'desktop:realtime:state-chan
 export const DESKTOP_EVENT_TRANSCRIPTION_MESSAGE = 'desktop:transcription:message' as const;
 export const DESKTOP_EVENT_ASSISTANCE_MESSAGE = 'desktop:assistance:message' as const;
 export const DESKTOP_EVENT_SCREEN_CHANGE_STATE = 'desktop:screen-change:state' as const;
+export const DESKTOP_EVENT_UPDATER_STATE_CHANGED = 'desktop:updater:state-changed' as const;
 
 export type DesktopEventName =
   | typeof DESKTOP_EVENT_WINDOW_STATE_CHANGED
@@ -17,7 +19,8 @@ export type DesktopEventName =
   | typeof DESKTOP_EVENT_REALTIME_STATE_CHANGED
   | typeof DESKTOP_EVENT_TRANSCRIPTION_MESSAGE
   | typeof DESKTOP_EVENT_ASSISTANCE_MESSAGE
-  | typeof DESKTOP_EVENT_SCREEN_CHANGE_STATE;
+  | typeof DESKTOP_EVENT_SCREEN_CHANGE_STATE
+  | typeof DESKTOP_EVENT_UPDATER_STATE_CHANGED;
 
 export type DesktopTranscriptionProtocolMessage = Extract<
   ServerToClientMessage,
@@ -44,4 +47,5 @@ export type DesktopEventPayloadMap = {
   [DESKTOP_EVENT_TRANSCRIPTION_MESSAGE]: DesktopTranscriptionProtocolMessage;
   [DESKTOP_EVENT_ASSISTANCE_MESSAGE]: DesktopAssistanceProtocolMessage;
   [DESKTOP_EVENT_SCREEN_CHANGE_STATE]: DesktopScreenChangeSnapshot;
+  [DESKTOP_EVENT_UPDATER_STATE_CHANGED]: DesktopUpdaterSnapshot;
 };

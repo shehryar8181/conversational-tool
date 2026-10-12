@@ -19,9 +19,24 @@ files:
   - '!components.json'
 extraMetadata:
   main: dist/main/index.js
+# Placeholder only for local artifact/metadata generation. Runtime feed URL is
+# DESKTOP_UPDATE_FEED_URL (HTTPS). Do not publish to example.invalid. Cutover → M62.
+publish:
+  provider: generic
+  url: https://example.invalid/desktop-updates/
 win:
+  # Default `pnpm package` uses --dir (unpacked). Installer artifacts use package:installer.
   target:
     - target: dir
       arch:
         - x64
+  # NSIS per-user install supports electron-updater quitAndInstall on Windows.
+  # Signing (Authenticode) is intentionally not configured here — deferred to M62.
+  artifactName: ${productName}-${version}-${arch}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
 asar: true

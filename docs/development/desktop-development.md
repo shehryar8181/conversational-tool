@@ -124,6 +124,28 @@ pnpm desktop:package
 
 `package:inspect` fails if forbidden secret-like filenames are present, if the executable/app resources are missing, or if the packaged renderer still references the Vite development server.
 
+### Installer + update metadata (M48)
+
+```powershell
+pnpm desktop:package:installer
+pnpm desktop:package:validate-update-metadata
+```
+
+`package:installer` builds a Windows NSIS x64 installer and electron-updater `latest.yml` under `apps/desktop/release/`. It does **not** publish to a live feed and does **not** Authenticode-sign (certificate acquisition → M62).
+
+`package:validate-update-metadata` checks that `latest.yml` version matches `package.json`, the referenced artifact exists, and sha512 metadata is present. It does **not** verify code signatures or a live HTTPS feed.
+
+### Desktop updater configuration
+
+| Variable | Purpose |
+| --- | --- |
+| `DESKTOP_UPDATES_ENABLED` | Opt-in; default `false` (fail-closed) |
+| `DESKTOP_UPDATE_FEED_URL` | HTTPS generic provider base URL (required when enabled in packaged builds) |
+| `DESKTOP_CODE_SIGNING_CONFIGURED` | Operator assertion that signed release artifacts are available; required before install |
+| `DESKTOP_UPDATE_ALLOW_MOCK` | Dev-only mock engine; ignored for packaged builds |
+
+Development mode does not contact a production feed. Settings → **Application updates** exposes check/download/install when configured. Installing restarts the app and is blocked while transcription is active.
+
 ## Testing notes
 
 Automated coverage includes:

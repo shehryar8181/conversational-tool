@@ -9,7 +9,9 @@ import type { DesktopAPI } from '../../../../shared/types/desktop-api.js';
 import type { ProfessionalProfileDraft } from '../../../../shared/types/professional-profile-types.js';
 import type { ProfileSaveState } from '../../profile/state/use-desktop-professional-profile.js';
 import { SettingsPanel } from '../../settings/components/settings-panel.js';
+import { UpdaterPanel } from '../../updater/components/updater-panel.js';
 import type { DesktopAssistanceSnapshot } from '../../../../shared/types/assistance-types.js';
+import type { DesktopUpdaterSnapshot } from '../../../../shared/types/updater-types.js';
 import type { DesktopAudioSourceSnapshot } from '../../../../shared/types/audio-source-types.js';
 import type { DesktopAuthSnapshot } from '../../../../shared/types/auth-types.js';
 import type { DesktopScreenCaptureSnapshot } from '../../../../shared/types/screen-capture-types.js';
@@ -46,6 +48,12 @@ export interface AssistantContentProps {
   readonly screenVisionShowDisclosure: boolean;
   readonly screenVisionCodingInstruction: string;
   readonly screenVisionDebuggingInstruction: string;
+  readonly updaterSnapshot: DesktopUpdaterSnapshot;
+  readonly updaterBusy: boolean;
+  readonly updaterActionMessage: string | null;
+  readonly onUpdaterCheck: () => void;
+  readonly onUpdaterDownload: () => void;
+  readonly onUpdaterInstall: () => void;
   readonly activeView: 'assistant' | 'settings' | 'profile' | 'history';
   readonly profileDraft: ProfessionalProfileDraft;
   readonly profileDirty: boolean;
@@ -147,6 +155,12 @@ export function AssistantContent({
   screenVisionShowDisclosure,
   screenVisionCodingInstruction,
   screenVisionDebuggingInstruction,
+  updaterSnapshot,
+  updaterBusy,
+  updaterActionMessage,
+  onUpdaterCheck,
+  onUpdaterDownload,
+  onUpdaterInstall,
   activeView,
   profileDraft,
   profileDirty,
@@ -381,7 +395,7 @@ export function AssistantContent({
                   onBack={onOpenAssistant}
                 />
               ) : (
-                <div className="min-h-0 flex-1 overflow-auto">
+                <div className="min-h-0 flex-1 space-y-4 overflow-auto">
                   <SettingsPanel
                     assistance={assistanceSnapshot}
                     audio={audioSourceSnapshot}
@@ -408,6 +422,14 @@ export function AssistantContent({
                     onLanguageBarrierSourceChange={onLanguageBarrierSourceChange}
                     onLanguageBarrierComprehensionChange={onLanguageBarrierComprehensionChange}
                     onLanguageBarrierReplyChange={onLanguageBarrierReplyChange}
+                  />
+                  <UpdaterPanel
+                    snapshot={updaterSnapshot}
+                    busy={updaterBusy}
+                    actionMessage={updaterActionMessage}
+                    onCheck={onUpdaterCheck}
+                    onDownload={onUpdaterDownload}
+                    onInstall={onUpdaterInstall}
                   />
                 </div>
               )}

@@ -50,6 +50,10 @@ describe('IPC channel registry', () => {
       'desktop:screen-vision:understand',
       'desktop:language-barrier:translate',
       'desktop:language-barrier:suggest-reply',
+      'desktop:updater:get-snapshot',
+      'desktop:updater:check',
+      'desktop:updater:download',
+      'desktop:updater:install',
     ]);
   });
 

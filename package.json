@@ -40,6 +40,8 @@
     "admin:test": "pnpm --filter @project/admin test",
     "desktop:test": "pnpm --filter @project/desktop test",
     "desktop:package": "pnpm --filter @project/desktop package",
+    "desktop:package:installer": "pnpm --filter @project/desktop package:installer",
+    "desktop:package:validate-update-metadata": "pnpm --filter @project/desktop package:validate-update-metadata",
     "desktop:package:inspect": "pnpm --filter @project/desktop package:inspect"
   },
   "pnpm": {

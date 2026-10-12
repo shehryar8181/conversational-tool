@@ -9,6 +9,7 @@ import {
   setTrustedTranscriptionWebContents,
 } from '../security/permission-policy.js';
 import { isTrustedIpcSender } from '../security/sender-validation.js';
+import { setCriticalDesktopWorkActive } from '../updater/critical-work.js';
 import {
   ensureTranscriptionBridge,
   sendTranscriptionAudioChunk,
@@ -69,7 +70,11 @@ export function createTranscriptionHandlers(context: DesktopIpcContext) {
         throw new IpcValidationError('Invalid transcription start request');
       }
       ensureTranscriptionBridge(context.getPrimaryWindow);
-      return startTranscriptionStream(parsed.data);
+      const result = startTranscriptionStream(parsed.data);
+      if (result.ok) {
+        setCriticalDesktopWorkActive(true);
+      }
+      return result;
     },
     sendAudioChunk: (event: IpcMainInvokeEvent, raw: unknown) => {
       assertTrusted(event, context);
@@ -86,6 +91,7 @@ export function createTranscriptionHandlers(context: DesktopIpcContext) {
         throw new IpcValidationError('Invalid transcription stop request');
       }
       setMicrophoneCaptureAllowed(false);
+      setCriticalDesktopWorkActive(false);
       return stopTranscriptionStream(parsed.data);
     },
   };

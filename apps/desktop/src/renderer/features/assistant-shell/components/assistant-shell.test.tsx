@@ -18,6 +18,7 @@ function createMockApi(overrides?: {
   screenChange?: Partial<DesktopAPI['screenChange']>;
   screenVision?: Partial<DesktopAPI['screenVision']>;
   languageBarrier?: Partial<DesktopAPI['languageBarrier']>;
+  updater?: Partial<DesktopAPI['updater']>;
 }): DesktopAPI {
   const windowState = {
     isVisible: true,
@@ -208,6 +209,68 @@ function createMockApi(overrides?: {
         code: 'failed' as const,
       })),
       ...overrides?.languageBarrier,
+    },
+    updater: {
+      getSnapshot: vi.fn(async () => ({
+        phase: 'disabled' as const,
+        currentVersion: '0.0.0',
+        availableVersion: null,
+        releaseNotes: null,
+        progress: null,
+        errorCode: 'UPDATES_DISABLED' as const,
+        errorMessage: 'Automatic updates are disabled in this build configuration.',
+        canInstall: false,
+        updatesConfigured: false,
+        channel: 'stable' as const,
+      })),
+      check: vi.fn(async () => ({
+        ok: false,
+        snapshot: {
+          phase: 'disabled' as const,
+          currentVersion: '0.0.0',
+          availableVersion: null,
+          releaseNotes: null,
+          progress: null,
+          errorCode: 'UPDATES_DISABLED' as const,
+          errorMessage: 'Automatic updates are disabled in this build configuration.',
+          canInstall: false,
+          updatesConfigured: false,
+          channel: 'stable' as const,
+        },
+        message: 'Updates are not available.',
+      })),
+      download: vi.fn(async () => ({
+        ok: false,
+        snapshot: {
+          phase: 'disabled' as const,
+          currentVersion: '0.0.0',
+          availableVersion: null,
+          releaseNotes: null,
+          progress: null,
+          errorCode: 'UPDATES_DISABLED' as const,
+          errorMessage: 'Automatic updates are disabled in this build configuration.',
+          canInstall: false,
+          updatesConfigured: false,
+          channel: 'stable' as const,
+        },
+      })),
+      install: vi.fn(async () => ({
+        ok: false,
+        snapshot: {
+          phase: 'disabled' as const,
+          currentVersion: '0.0.0',
+          availableVersion: null,
+          releaseNotes: null,
+          progress: null,
+          errorCode: 'UPDATES_DISABLED' as const,
+          errorMessage: 'Automatic updates are disabled in this build configuration.',
+          canInstall: false,
+          updatesConfigured: false,
+          channel: 'stable' as const,
+        },
+      })),
+      onStateChanged: vi.fn(() => () => undefined),
+      ...overrides?.updater,
     },
   };
 }

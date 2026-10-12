@@ -48,6 +48,10 @@ export const IpcInvokeChannels = {
   screenVisionUnderstand: 'desktop:screen-vision:understand',
   languageBarrierTranslate: 'desktop:language-barrier:translate',
   languageBarrierSuggestReply: 'desktop:language-barrier:suggest-reply',
+  updaterGetSnapshot: 'desktop:updater:get-snapshot',
+  updaterCheck: 'desktop:updater:check',
+  updaterDownload: 'desktop:updater:download',
+  updaterInstall: 'desktop:updater:install',
 } as const;
 
 export type IpcInvokeChannel = (typeof IpcInvokeChannels)[keyof typeof IpcInvokeChannels];

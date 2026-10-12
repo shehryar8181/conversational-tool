@@ -65,6 +65,11 @@ import type {
   LanguageBarrierTranslateRequest,
   LanguageBarrierTranslateResult,
 } from './language-barrier-types.js';
+import type {
+  DesktopUpdaterActionResult,
+  DesktopUpdaterCheckResult,
+  DesktopUpdaterSnapshot,
+} from './updater-types.js';
 
 export type DesktopRuntimeEnvironment = 'development' | 'packaged';
 
@@ -181,6 +186,14 @@ export interface DesktopLanguageBarrierApi {
   ): Promise<LanguageBarrierSuggestReplyResult>;
 }
 
+export interface DesktopUpdaterApi {
+  getSnapshot(): Promise<DesktopUpdaterSnapshot>;
+  check(): Promise<DesktopUpdaterCheckResult>;
+  download(): Promise<DesktopUpdaterActionResult>;
+  install(): Promise<DesktopUpdaterActionResult>;
+  onStateChanged(callback: (snapshot: DesktopUpdaterSnapshot) => void): () => void;
+}
+
 export interface DesktopAPI {
   getApplicationInfo(): Promise<ApplicationInfo>;
   windowControls: DesktopWindowControls;
@@ -196,6 +209,7 @@ export interface DesktopAPI {
   screenChange: DesktopScreenChangeApi;
   screenVision: DesktopScreenVisionApi;
   languageBarrier: DesktopLanguageBarrierApi;
+  updater: DesktopUpdaterApi;
 }
 
 declare global {
