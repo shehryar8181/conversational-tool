@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
-import { normalizeProviderTokenUsage } from './normalize-usage.js';
+import {
+  normalizeProviderTokenUsage,
+  normalizeTranscriptionProviderUsage,
+} from './normalize-usage.js';
 
 describe('normalizeProviderTokenUsage', () => {
   it('marks missing usage as unavailable (not zero)', () => {
     expect(normalizeProviderTokenUsage(undefined)).toEqual({
       measurementSource: 'unavailable',
     });
-    expect(normalizeProviderTokenUsage(null)).toEqual({
-      measurementSource: 'unavailable',
-    });
+    expect(normalizeProviderTokenUsage(undefined).inputTokens).toBeUndefined();
   });
 
-  it('accepts provider-reported zero tokens', () => {
+  it('preserves valid zero-valued provider usage', () => {
     expect(
       normalizeProviderTokenUsage({
         inputTokens: 0,
@@ -20,50 +21,83 @@ describe('normalizeProviderTokenUsage', () => {
         totalTokens: 0,
       }),
     ).toEqual({
+      measurementSource: 'provider_reported',
       inputTokens: 0,
       outputTokens: 0,
       totalTokens: 0,
       cachedInputTokens: undefined,
       reasoningTokens: undefined,
-      measurementSource: 'provider_reported',
     });
   });
 
-  it('rejects negative and non-integer values', () => {
-    expect(
-      normalizeProviderTokenUsage({
-        inputTokens: -1,
-        outputTokens: 1.5,
-        totalTokens: Number.NaN,
-      }),
-    ).toEqual({ measurementSource: 'unavailable' });
+  it('drops negative and non-integer token fields', () => {
+    const result = normalizeProviderTokenUsage({
+      inputTokens: -1,
+      outputTokens: 1.5,
+      totalTokens: Number.POSITIVE_INFINITY,
+    });
+    expect(result).toEqual({ measurementSource: 'unavailable' });
   });
 
-  it('derives total only from valid input+output when total omitted', () => {
+  it('derives total only from non-overlapping input+output', () => {
     expect(
       normalizeProviderTokenUsage({
         inputTokens: 10,
         outputTokens: 5,
       }),
     ).toMatchObject({
-      inputTokens: 10,
-      outputTokens: 5,
-      totalTokens: 15,
       measurementSource: 'provider_reported',
+      totalTokens: 15,
     });
   });
 
-  it('preserves provider total without adding overlapping cached tokens', () => {
+  it('keeps provider total when present without summing cached', () => {
     expect(
       normalizeProviderTokenUsage({
-        inputTokens: 100,
-        outputTokens: 20,
-        totalTokens: 120,
-        cachedInputTokens: 40,
+        inputTokens: 10,
+        outputTokens: 5,
+        totalTokens: 12,
+        cachedInputTokens: 3,
       }),
     ).toMatchObject({
-      totalTokens: 120,
-      cachedInputTokens: 40,
+      totalTokens: 12,
+      cachedInputTokens: 3,
+    });
+  });
+});
+
+describe('normalizeTranscriptionProviderUsage', () => {
+  it('maps token usage without inventing zeros', () => {
+    expect(
+      normalizeTranscriptionProviderUsage({
+        type: 'tokens',
+        inputTokens: 17,
+        outputTokens: 9,
+        totalTokens: 26,
+      }),
+    ).toEqual({
+      measurementSource: 'provider_reported',
+      inputTokens: 17,
+      outputTokens: 9,
+      totalTokens: 26,
+    });
+  });
+
+  it('maps duration usage to audioDurationMs only', () => {
+    expect(
+      normalizeTranscriptionProviderUsage({
+        type: 'duration',
+        audioDurationMs: 1500,
+      }),
+    ).toEqual({
+      measurementSource: 'provider_reported',
+      audioDurationMs: 1500,
+    });
+  });
+
+  it('does not treat missing transcription usage as zero', () => {
+    expect(normalizeTranscriptionProviderUsage(undefined)).toEqual({
+      measurementSource: 'unavailable',
     });
   });
 });

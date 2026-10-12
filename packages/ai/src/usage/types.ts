@@ -14,6 +14,7 @@ export const AI_USAGE_FEATURES = [
   'translation',
   'suggested_reply',
   'resume_extraction',
+  'realtime_transcription',
   'unknown',
 ] as const;
 
@@ -25,6 +26,7 @@ export const AI_USAGE_OPERATIONS = [
   'vision',
   'translation',
   'structured_extraction',
+  'transcription',
 ] as const;
 
 export type AiUsageOperation = (typeof AI_USAGE_OPERATIONS)[number];
@@ -39,7 +41,7 @@ export const AI_USAGE_OUTCOMES = [
 export type AiUsageOutcome = (typeof AI_USAGE_OUTCOMES)[number];
 
 /**
- * How token quantities were obtained.
+ * How token/duration quantities were obtained.
  * Never treat unavailable as zero.
  */
 export const AI_USAGE_MEASUREMENT_SOURCES = [
@@ -50,12 +52,17 @@ export const AI_USAGE_MEASUREMENT_SOURCES = [
 
 export type AiUsageMeasurementSource = (typeof AI_USAGE_MEASUREMENT_SOURCES)[number];
 
+/** Provider ids for usage attribution (text + realtime transcription). */
+export type AiUsageProviderId = TextProviderId | 'openai-realtime';
+
 export interface ValidatedTokenUsage {
   readonly inputTokens?: number;
   readonly outputTokens?: number;
   readonly totalTokens?: number;
   readonly cachedInputTokens?: number;
   readonly reasoningTokens?: number;
+  /** Provider-reported audio duration (ms). Never inferred from PCM length. */
+  readonly audioDurationMs?: number;
   readonly measurementSource: AiUsageMeasurementSource;
 }
 
@@ -81,7 +88,7 @@ export interface AiUsageEventDraft {
   readonly sessionId?: string | null;
   readonly feature: AiUsageFeature;
   readonly operation: AiUsageOperation;
-  readonly provider: TextProviderId;
+  readonly provider: AiUsageProviderId;
   readonly model: string;
   readonly providerRequestId?: string | null;
   readonly outcome: AiUsageOutcome;
@@ -132,6 +139,9 @@ export function inferFeatureFromOperationId(
   if (operationId.includes(':screen-debug') || operationId.includes(':debug')) {
     return 'screen_debugging';
   }
+  if (operationId.includes(':transcribe') || operationId.includes(':transcription')) {
+    return 'realtime_transcription';
+  }
   return fallback;
 }
 
@@ -148,6 +158,8 @@ export function inferOperationFromFeature(feature: AiUsageFeature): AiUsageOpera
       return 'translation';
     case 'resume_extraction':
       return 'structured_extraction';
+    case 'realtime_transcription':
+      return 'transcription';
     case 'answer_generation':
     case 'unknown':
     default:

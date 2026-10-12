@@ -7,13 +7,14 @@ import {
   requireAdminPermission,
   requireAdminPrincipal,
 } from '../admin/require-admin.js';
+import { createUsageMeteringService } from './create-usage-metering.js';
 import { resolveUsageRange, usageTimeRangeQuerySchema } from './usage-schemas.js';
-import { UsageMeteringService } from './usage-metering-service.js';
 
 export async function registerUsageRoutes(app: FastifyInstance): Promise<void> {
-  const service = new UsageMeteringService({
+  const service = createUsageMeteringService({
     db: app.appContext.database.db,
     logger: app.appContext.logger,
+    queueService: app.appContext.queueService,
   });
 
   app.get(
@@ -87,9 +88,10 @@ export async function registerUsageRoutes(app: FastifyInstance): Promise<void> {
 }
 
 export async function registerAdminUsageRoutes(app: FastifyInstance): Promise<void> {
-  const service = new UsageMeteringService({
+  const service = createUsageMeteringService({
     db: app.appContext.database.db,
     logger: app.appContext.logger,
+    queueService: app.appContext.queueService,
   });
 
   app.get(

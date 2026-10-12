@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { ApiError } from '../../errors/api-error.js';
 import { requireAuthenticated } from '../../lib/require-auth.js';
 import { parseRequest } from '../../lib/validate.js';
-import { UsageMeteringService } from '../usage/usage-metering-service.js';
+import { createUsageMeteringService } from '../usage/create-usage-metering.js';
 import {
   analyzeResumeImportSchema,
   confirmResumeImportSchema,
@@ -16,9 +16,10 @@ import { ResumeImportService } from './resume-import-service.js';
 const RESUME_UPLOAD_BODY_LIMIT_BYTES = 8 * 1024 * 1024;
 
 export async function registerResumeImportRoutes(app: FastifyInstance): Promise<void> {
-  const metering = new UsageMeteringService({
+  const metering = createUsageMeteringService({
     db: app.appContext.database.db,
     logger: app.appContext.logger,
+    queueService: app.appContext.queueService,
   });
   const service = new ResumeImportService({
     db: app.appContext.database.db,

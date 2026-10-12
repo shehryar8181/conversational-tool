@@ -38,6 +38,8 @@ export const aiUsageEvents = pgTable(
     totalTokens: integer('total_tokens'),
     cachedInputTokens: integer('cached_input_tokens'),
     reasoningTokens: integer('reasoning_tokens'),
+    /** Provider-reported audio duration for realtime transcription (ms). Not inferred from PCM. */
+    audioDurationMs: integer('audio_duration_ms'),
     startedAt: timestamp('started_at', { withTimezone: true, mode: 'date' }).notNull(),
     completedAt: timestamp('completed_at', { withTimezone: true, mode: 'date' }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),

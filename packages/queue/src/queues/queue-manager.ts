@@ -17,6 +17,7 @@ import {
 } from '../jobs/registry.js';
 import { SYSTEM_PING_JOB } from '../jobs/system-ping.js';
 import { SYSTEM_ALWAYS_FAIL_JOB, SYSTEM_RETRY_ONCE_JOB } from '../jobs/test-jobs.js';
+import { USAGE_PERSIST_JOB, type UsagePersistPayload } from '../jobs/usage-persist.js';
 
 export interface EnqueueResult {
   jobId: string;
@@ -154,6 +155,15 @@ export class QueueManager {
 
   async enqueueSystemPing(message: string): Promise<EnqueueResult> {
     return this.addJob(SYSTEM_PING_JOB, { message });
+  }
+
+  /**
+   * Enqueue durable AI usage persistence. jobId = attemptId for queue-level dedup.
+   */
+  async enqueueUsagePersist(payload: UsagePersistPayload): Promise<EnqueueResult> {
+    return this.addJob(USAGE_PERSIST_JOB, payload, {
+      jobId: `usage:${payload.attemptId}`,
+    });
   }
 
   async waitForJobResult<T = unknown>(jobId: string, timeoutMs = 15_000): Promise<T> {

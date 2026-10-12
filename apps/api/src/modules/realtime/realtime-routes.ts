@@ -10,7 +10,7 @@ import {
 } from '@project/ai';
 import { REALTIME_PATH } from '@project/realtime';
 
-import { UsageMeteringService } from '../usage/usage-metering-service.js';
+import { createUsageMeteringService } from '../usage/create-usage-metering.js';
 import { AssistanceContextRegistry } from './assistance-context.js';
 import { RealtimeConnectionRegistry } from './connection-registry.js';
 import { acceptRealtimeConnection, shutdownRealtimeConnections } from './realtime-handler.js';
@@ -23,7 +23,7 @@ function defaultAssistanceFactory(
   model: string,
   requestTimeoutMs: number,
   maxOutputTokens: number,
-  metering: UsageMeteringService,
+  metering: ReturnType<typeof createUsageMeteringService>,
 ): () => ConversationAssistanceService | null {
   return () => {
     if (!enabled || !apiKey) {
@@ -52,9 +52,20 @@ function defaultAssistanceFactory(
 }
 
 export async function registerRealtimeRoutes(app: FastifyInstance): Promise<void> {
-  const { config, logger, database, auth, transcriptionProviderFactory, assistanceServiceFactory } =
-    app.appContext;
-  const usageMetering = new UsageMeteringService({ db: database.db, logger });
+  const {
+    config,
+    logger,
+    database,
+    auth,
+    queueService,
+    transcriptionProviderFactory,
+    assistanceServiceFactory,
+  } = app.appContext;
+  const usageMetering = createUsageMeteringService({
+    db: database.db,
+    logger,
+    queueService,
+  });
   const registry = new RealtimeConnectionRegistry(config.realtime);
   const streams = new TranscriptionStreamRegistry(config.transcription);
   const assistance = new AssistanceContextRegistry(config.assistance);
@@ -86,6 +97,7 @@ export async function registerRealtimeRoutes(app: FastifyInstance): Promise<void
         streams,
         assistanceContexts: assistance,
         transcriptionProviderFactory,
+        usageMetering,
         assistanceServiceFactory:
           assistanceServiceFactory ??
           defaultAssistanceFactory(

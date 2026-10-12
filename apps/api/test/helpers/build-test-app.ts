@@ -127,8 +127,12 @@ export function stubRedis(status: 'ok' | 'error' = 'ok'): ApiRedisService {
 export function stubQueue(): ApiQueueService {
   return {
     connect: async () => undefined,
+    isConnected: () => false,
     close: async () => undefined,
     enqueueSystemPing: async () => {
+      throw new Error('not used');
+    },
+    enqueueUsagePersist: async () => {
       throw new Error('not used');
     },
     waitForSystemPingResult: async () => {

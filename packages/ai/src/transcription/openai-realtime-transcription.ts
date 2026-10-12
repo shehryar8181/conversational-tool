@@ -18,6 +18,7 @@ import type {
   LiveTranscriptionProviderEvent,
   LiveTranscriptionSession,
   LiveTranscriptionSessionOptions,
+  TranscriptionProviderUsage,
 } from './types.js';
 
 export interface OpenAiRealtimeTranscriptionConfig {
@@ -467,6 +468,7 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
           revision,
           text: transcript.slice(0, 4_096),
           language,
+          usage: parseTranscriptionUsage(event.usage),
         });
       }
     });
@@ -485,6 +487,42 @@ export class OpenAiRealtimeTranscriptionProvider implements LiveTranscriptionPro
 
     return sessionPromise;
   }
+}
+
+/**
+ * Map OpenAI transcription.completed `usage` into a bounded internal shape.
+ * Returns undefined when usage is absent or malformed (caller treats as unavailable).
+ */
+export function parseTranscriptionUsage(raw: unknown): TranscriptionProviderUsage | undefined {
+  if (!raw || typeof raw !== 'object') {
+    return undefined;
+  }
+  const usage = raw as Record<string, unknown>;
+  if (usage.type === 'duration') {
+    const seconds = usage.seconds;
+    if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds < 0) {
+      return undefined;
+    }
+    const audioDurationMs = Math.round(seconds * 1000);
+    if (!Number.isFinite(audioDurationMs) || audioDurationMs < 0) {
+      return undefined;
+    }
+    return { type: 'duration', audioDurationMs };
+  }
+  if (usage.type === 'tokens' || usage.input_tokens !== undefined || usage.total_tokens !== undefined) {
+    const asOptionalInt = (value: unknown): number | undefined =>
+      typeof value === 'number' && Number.isFinite(value) && Number.isInteger(value) && value >= 0
+        ? value
+        : undefined;
+    const inputTokens = asOptionalInt(usage.input_tokens);
+    const outputTokens = asOptionalInt(usage.output_tokens);
+    const totalTokens = asOptionalInt(usage.total_tokens);
+    if (inputTokens === undefined && outputTokens === undefined && totalTokens === undefined) {
+      return undefined;
+    }
+    return { type: 'tokens', inputTokens, outputTokens, totalTokens };
+  }
+  return undefined;
 }
 
 export type ProviderFailureCategory =

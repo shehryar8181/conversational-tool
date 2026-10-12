@@ -184,6 +184,12 @@ describe('OpenAiRealtimeTranscriptionProvider', () => {
           type: 'conversation.item.input_audio_transcription.completed',
           item_id: 'item_1',
           transcript: 'hello there',
+          usage: {
+            type: 'tokens',
+            total_tokens: 26,
+            input_tokens: 17,
+            output_tokens: 9,
+          },
         }),
         'utf8',
       ),
@@ -191,6 +197,14 @@ describe('OpenAiRealtimeTranscriptionProvider', () => {
 
     expect(events.filter((event) => event.kind === 'partial')).toHaveLength(1);
     expect(events.filter((event) => event.kind === 'final')).toHaveLength(1);
+    expect(events.find((event) => event.kind === 'final')).toMatchObject({
+      usage: {
+        type: 'tokens',
+        inputTokens: 17,
+        outputTokens: 9,
+        totalTokens: 26,
+      },
+    });
     expect(session.getDiagnostics?.()).toMatchObject({
       appendCount: 1,
       appendBytes: 4800,

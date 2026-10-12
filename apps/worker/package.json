@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@project/config": "workspace:*",
+    "@project/db": "workspace:*",
     "@project/queue": "workspace:*",
     "@project/redis": "workspace:*",
     "@project/telemetry": "workspace:*"

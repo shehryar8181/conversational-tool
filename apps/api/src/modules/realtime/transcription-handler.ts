@@ -1,7 +1,10 @@
+import { createHash } from 'node:crypto';
+
 import type { WebSocket } from 'ws';
 
 import {
   createOpenAiRealtimeTranscriptionProvider,
+  normalizeTranscriptionProviderUsage,
   type LiveTranscriptionProvider,
   type LiveTranscriptionSession,
 } from '@project/ai';
@@ -24,6 +27,7 @@ import {
 } from '@project/realtime';
 import type { Logger } from '@project/telemetry';
 
+import type { UsageMeteringService } from '../usage/usage-metering-service.js';
 import type { RegisteredRealtimeConnection } from './connection-registry.js';
 import {
   TranscriptionStreamRegistry,
@@ -35,6 +39,7 @@ export interface TranscriptionHandlerDeps {
   readonly logger: Logger;
   readonly streams: TranscriptionStreamRegistry;
   readonly providerFactory?: () => LiveTranscriptionProvider | null;
+  readonly usageMetering?: UsageMeteringService;
   readonly onFinalTranscript?: (
     socket: WebSocket,
     connection: RegisteredRealtimeConnection,
@@ -46,6 +51,39 @@ export interface TranscriptionHandlerDeps {
     },
   ) => void;
   readonly onStreamStopped?: (streamId: string) => void;
+}
+
+/** Deterministic UUID for one transcription.completed segment (idempotent metering). */
+export function transcriptionUsageAttemptId(streamId: string, segmentId: string): string {
+  const hex = createHash('sha256').update(`tx:${streamId}:${segmentId}`).digest('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+function recordTranscriptionSegmentUsage(options: {
+  readonly metering: UsageMeteringService;
+  readonly userId: string;
+  readonly streamId: string;
+  readonly segmentId: string;
+  readonly model: string;
+  readonly usage: Parameters<typeof normalizeTranscriptionProviderUsage>[0];
+  readonly outcome: 'succeeded' | 'incomplete';
+}): void {
+  const completedAt = new Date();
+  const startedAt = new Date(completedAt.getTime() - 1);
+  void options.metering.record({
+    attemptId: transcriptionUsageAttemptId(options.streamId, options.segmentId),
+    correlationId: options.streamId.slice(0, 128),
+    userId: options.userId,
+    feature: 'realtime_transcription',
+    operation: 'transcription',
+    provider: 'openai-realtime',
+    model: options.model,
+    providerRequestId: options.segmentId.slice(0, 191),
+    outcome: options.outcome,
+    usage: normalizeTranscriptionProviderUsage(options.usage),
+    startedAt,
+    completedAt,
+  });
 }
 
 function sendJson(
@@ -250,6 +288,17 @@ export async function handleTranscriptionStart(
               msToFirstAppend: diagnostics.msToFirstAppend ?? null,
               msToFirstPartial: diagnostics.msToFirstPartial ?? null,
               msToFirstFinal: diagnostics.msToFirstFinal ?? null,
+            });
+          }
+          if (deps.usageMetering) {
+            recordTranscriptionSegmentUsage({
+              metering: deps.usageMetering,
+              userId: connection.userId,
+              streamId: entry.streamId,
+              segmentId: event.segmentId,
+              model: config.model,
+              usage: event.usage,
+              outcome: 'succeeded',
             });
           }
           sendJson(

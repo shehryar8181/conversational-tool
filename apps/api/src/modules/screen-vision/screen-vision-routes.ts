@@ -5,7 +5,7 @@ import { isAssistanceServiceError } from '@project/ai';
 import { ApiError } from '../../errors/api-error.js';
 import { requireAuthenticated } from '../../lib/require-auth.js';
 import { parseRequest } from '../../lib/validate.js';
-import { UsageMeteringService } from '../usage/usage-metering-service.js';
+import { createUsageMeteringService } from '../usage/create-usage-metering.js';
 import { screenVisionUnderstandRequestSchema } from './screen-vision-schemas.js';
 import { ScreenVisionService } from './screen-vision-service.js';
 
@@ -67,9 +67,10 @@ export async function registerScreenVisionRoutes(app: FastifyInstance): Promise<
 
       const body = parseRequest(screenVisionUnderstandRequestSchema, request.body);
       const config = request.server.appContext.config.assistance;
-      const metering = new UsageMeteringService({
+      const metering = createUsageMeteringService({
         db: request.server.appContext.database.db,
         logger: request.server.appContext.logger,
+        queueService: request.server.appContext.queueService,
       });
 
       try {

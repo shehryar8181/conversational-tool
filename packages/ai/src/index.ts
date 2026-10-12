@@ -66,6 +66,7 @@ export {
   type AiUsageMeasurementSource,
   type AiUsageOperation,
   type AiUsageOutcome,
+  type AiUsageProviderId,
   type AiUsageRecorder,
   type ValidatedTokenUsage,
 } from './usage/types.js';
@@ -75,8 +76,10 @@ export {
   runWithAiUsageAttributionAsync,
 } from './usage/attribution-context.js';
 export {
+  MAX_PLAUSIBLE_AUDIO_DURATION_MS,
   MAX_PLAUSIBLE_TOKEN_COUNT,
   normalizeProviderTokenUsage,
+  normalizeTranscriptionProviderUsage,
 } from './usage/normalize-usage.js';
 export {
   createMeteredTextModelProvider,
@@ -91,12 +94,14 @@ export type {
   LiveTranscriptionSession,
   LiveTranscriptionSessionDiagnostics,
   LiveTranscriptionSessionOptions,
+  TranscriptionProviderUsage,
 } from './transcription/types.js';
 
 export {
   OpenAiRealtimeTranscriptionProvider,
   classifyProviderError,
   createOpenAiRealtimeTranscriptionProvider,
+  parseTranscriptionUsage,
   type OpenAiRealtimeTranscriptionConfig,
   type ProviderFailureCategory,
 } from './transcription/openai-realtime-transcription.js';

@@ -4,6 +4,7 @@ import {
   type EnqueueResult,
   type QueueManager,
   type SystemPingResult,
+  type UsagePersistPayload,
 } from '@project/queue';
 
 /**
@@ -23,6 +24,10 @@ export class ApiQueueService {
     this.connected = true;
   }
 
+  isConnected(): boolean {
+    return this.connected;
+  }
+
   async enqueueSystemPing(message: string): Promise<EnqueueResult> {
     this.assertConnected();
     try {
@@ -32,6 +37,21 @@ export class ApiQueueService {
         throw error;
       }
       throw new QueueError('INFRASTRUCTURE', 'Failed to enqueue background job.', {
+        retryable: true,
+        cause: error,
+      });
+    }
+  }
+
+  async enqueueUsagePersist(payload: UsagePersistPayload): Promise<EnqueueResult> {
+    this.assertConnected();
+    try {
+      return await this.manager.enqueueUsagePersist(payload);
+    } catch (error) {
+      if (error instanceof QueueError) {
+        throw error;
+      }
+      throw new QueueError('INFRASTRUCTURE', 'Failed to enqueue usage persist job.', {
         retryable: true,
         cause: error,
       });

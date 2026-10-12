@@ -10,13 +10,19 @@ import { createConsoleLogger, emitQueueTelemetry, type Logger } from '@project/t
 import { loadQueueRuntimeConfig, type QueueRuntimeConfig } from '../config/queue-runtime-config.js';
 import { isQueueError, QueueError } from '../errors/queue-error.js';
 import { SYSTEM_QUEUE_NAME, createJobDefinitions } from '../jobs/registry.js';
-import { createProcessorRegistry, resolveProcessor } from '../processors/registry.js';
+import {
+  createProcessorRegistry,
+  resolveProcessor,
+  type JobProcessor,
+} from '../processors/registry.js';
 import { assertWorkerTransition, type WorkerReadinessState } from './readiness.js';
 
 export interface WorkerRuntimeOptions {
   runtime?: QueueRuntimeConfig;
   logger?: Logger;
   enableTestJobs?: boolean;
+  /** Inject domain processors (e.g. usage.persist with DB). */
+  additionalProcessors?: ReadonlyMap<string, JobProcessor> | Record<string, JobProcessor>;
 }
 
 /**
@@ -44,6 +50,7 @@ export class WorkerRuntime {
     this.verifyHandle = createRedisHandle('GENERAL', this.runtime.redis);
     this.processors = createProcessorRegistry({
       enableTestJobs: this.runtime.enableTestJobs || options.enableTestJobs === true,
+      additionalProcessors: options.additionalProcessors,
     });
 
     const definitions = createJobDefinitions(this.runtime.queue);

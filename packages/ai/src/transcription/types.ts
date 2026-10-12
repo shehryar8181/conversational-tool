@@ -8,12 +8,31 @@ export type LiveTranscriptionPartialEvent = {
   readonly language?: string;
 };
 
+/**
+ * Authoritative usage from a transcription.completed event.
+ * Never derived from PCM byte length or transcript character counts.
+ */
+export type TranscriptionProviderUsage =
+  | {
+      readonly type: 'tokens';
+      readonly inputTokens?: number;
+      readonly outputTokens?: number;
+      readonly totalTokens?: number;
+    }
+  | {
+      readonly type: 'duration';
+      /** Milliseconds derived from provider-reported seconds (rounded). */
+      readonly audioDurationMs: number;
+    };
+
 export type LiveTranscriptionFinalEvent = {
   readonly kind: 'final';
   readonly segmentId: string;
   readonly revision: number;
   readonly text: string;
   readonly language?: string;
+  /** Provider usage for this completed segment when present. */
+  readonly usage?: TranscriptionProviderUsage;
 };
 
 export type LiveTranscriptionProviderEvent =

@@ -23,11 +23,22 @@ export {
   emptyTestPayloadSchema,
 } from './jobs/test-jobs.js';
 export {
+  USAGE_PERSIST_JOB,
+  usagePersistPayloadSchema,
+  usagePersistResultSchema,
+  type UsagePersistPayload,
+  type UsagePersistResult,
+} from './jobs/usage-persist.js';
+export {
   createProcessorRegistry,
   resolveProcessor,
   type JobProcessor,
 } from './processors/registry.js';
 export { processSystemPing } from './processors/system-ping-processor.js';
+export {
+  processUsagePersist,
+  type UsagePersistDeps,
+} from './processors/usage-persist-processor.js';
 export {
   createQueueManager,
   QueueManager,

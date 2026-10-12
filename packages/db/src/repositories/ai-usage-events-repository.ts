@@ -27,6 +27,7 @@ export interface InsertAiUsageEventInput {
   readonly totalTokens?: number | null;
   readonly cachedInputTokens?: number | null;
   readonly reasoningTokens?: number | null;
+  readonly audioDurationMs?: number | null;
   readonly startedAt: Date;
   readonly completedAt: Date;
 }
@@ -87,6 +88,7 @@ export class AiUsageEventsRepository {
           totalTokens: input.totalTokens ?? null,
           cachedInputTokens: input.cachedInputTokens ?? null,
           reasoningTokens: input.reasoningTokens ?? null,
+          audioDurationMs: input.audioDurationMs ?? null,
           startedAt: input.startedAt,
           completedAt: input.completedAt,
           createdAt: now,

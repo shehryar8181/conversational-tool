@@ -17,6 +17,7 @@ import {
 import type { Logger } from '@project/telemetry';
 
 import { ProfessionalProfileService } from '../professional-profile/professional-profile-service.js';
+import type { UsageMeteringService } from '../usage/usage-metering-service.js';
 import type { AssistanceContextRegistry } from './assistance-context.js';
 import {
   cleanupConnectionAssistance,
@@ -53,6 +54,7 @@ export interface RealtimeHandlerDeps {
   readonly assistanceContexts: AssistanceContextRegistry;
   readonly transcriptionProviderFactory?: () => LiveTranscriptionProvider | null;
   readonly assistanceServiceFactory: () => ConversationAssistanceService | null;
+  readonly usageMetering?: UsageMeteringService;
 }
 
 function safeClose(socket: WebSocket, code: number, reason: string): void {
@@ -149,6 +151,7 @@ export async function acceptRealtimeConnection(
     logger,
     streams,
     providerFactory: deps.transcriptionProviderFactory,
+    usageMetering: deps.usageMetering,
     onFinalTranscript: (socket, connection, final) => {
       onAssistanceTranscriptFinal(socket, connection, final, assistanceDeps);
     },
