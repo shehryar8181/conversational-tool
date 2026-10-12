@@ -393,6 +393,16 @@ export function UserDetailPage({ userId }: { readonly userId: string }) {
                 ? 'unavailable'
                 : usage.summary.outputTokensSum}
             </p>
+            {permissions.includes('analytics:read') ? (
+              <p className="sm:col-span-2">
+                <Link
+                  href={`${routes.analytics}?userId=${encodeURIComponent(userId)}`}
+                  className="text-sm text-foreground underline"
+                >
+                  Open in AI analytics
+                </Link>
+              </p>
+            ) : null}
           </CardContent>
         </Card>
       ) : null}

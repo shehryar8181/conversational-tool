@@ -2,6 +2,10 @@ import type { AiUsageEventDraft } from '@project/ai';
 import {
   AiUsageEventsRepository,
   type AiUsageAggregateResult,
+  type AiUsageGroupByDimension,
+  type AiUsageGroupedAggregateRow,
+  type AiUsageTimeBucket,
+  type AiUsageTimeSeriesRow,
   type AppDatabase,
 } from '@project/db';
 import type { UsagePersistPayload } from '@project/queue';
@@ -148,6 +152,8 @@ export class UsageMeteringService {
     readonly to: Date;
     readonly feature?: string;
     readonly provider?: string;
+    readonly model?: string;
+    readonly outcome?: string;
   }): Promise<AiUsageAggregateResult> {
     assertValidRange(options.from, options.to);
     try {
@@ -156,7 +162,98 @@ export class UsageMeteringService {
         to: options.to,
         feature: options.feature,
         provider: options.provider,
+        model: options.model,
+        outcome: options.outcome,
       });
+    } catch (error) {
+      throw mapDatabaseErrorToApi(error);
+    }
+  }
+
+  /**
+   * M43 — system analytics summary with half-open [from, to) and optional latency.
+   * Latency is mean(completedAt - startedAt) for attempts with valid timestamps only.
+   */
+  async getAnalyticsSummary(options: {
+    readonly from: Date;
+    readonly to: Date;
+    readonly feature?: string;
+    readonly provider?: string;
+    readonly model?: string;
+    readonly outcome?: string;
+    readonly userId?: string;
+  }): Promise<AiUsageAggregateResult & { readonly avgLatencyMs: number | null }> {
+    assertValidRange(options.from, options.to);
+    try {
+      return await this.repo.aggregateWithLatency({
+        from: options.from,
+        to: options.to,
+        feature: options.feature,
+        provider: options.provider,
+        model: options.model,
+        outcome: options.outcome,
+        userId: options.userId,
+      });
+    } catch (error) {
+      throw mapDatabaseErrorToApi(error);
+    }
+  }
+
+  async getAnalyticsBreakdown(options: {
+    readonly from: Date;
+    readonly to: Date;
+    readonly groupBy: AiUsageGroupByDimension;
+    readonly feature?: string;
+    readonly provider?: string;
+    readonly model?: string;
+    readonly outcome?: string;
+    readonly userId?: string;
+    readonly limit?: number;
+  }): Promise<readonly AiUsageGroupedAggregateRow[]> {
+    assertValidRange(options.from, options.to);
+    try {
+      return await this.repo.aggregateGrouped(
+        {
+          from: options.from,
+          to: options.to,
+          feature: options.feature,
+          provider: options.provider,
+          model: options.model,
+          outcome: options.outcome,
+          userId: options.userId,
+        },
+        options.groupBy,
+        options.limit ?? 50,
+      );
+    } catch (error) {
+      throw mapDatabaseErrorToApi(error);
+    }
+  }
+
+  async getAnalyticsTimeSeries(options: {
+    readonly from: Date;
+    readonly to: Date;
+    readonly bucket: AiUsageTimeBucket;
+    readonly feature?: string;
+    readonly provider?: string;
+    readonly model?: string;
+    readonly outcome?: string;
+    readonly userId?: string;
+  }): Promise<readonly AiUsageTimeSeriesRow[]> {
+    assertValidRange(options.from, options.to);
+    try {
+      return await this.repo.aggregateTimeSeries(
+        {
+          from: options.from,
+          to: options.to,
+          feature: options.feature,
+          provider: options.provider,
+          model: options.model,
+          outcome: options.outcome,
+          userId: options.userId,
+        },
+        options.bucket,
+      );
     } catch (error) {
       throw mapDatabaseErrorToApi(error);
     }

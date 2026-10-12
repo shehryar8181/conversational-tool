@@ -65,6 +65,10 @@ export {
   AiUsageEventsRepository,
   type AiUsageAggregateFilters,
   type AiUsageAggregateResult,
+  type AiUsageGroupByDimension,
+  type AiUsageGroupedAggregateRow,
+  type AiUsageTimeBucket,
+  type AiUsageTimeSeriesRow,
   type InsertAiUsageEventInput,
 } from './repositories/ai-usage-events-repository.js';
 export {
