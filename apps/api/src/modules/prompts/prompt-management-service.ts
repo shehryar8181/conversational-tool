@@ -18,15 +18,18 @@ import type { Logger } from '@project/telemetry';
 
 import { ApiError } from '../../errors/api-error.js';
 import { mapDatabaseErrorToApi } from '../../lib/map-database-error.js';
+import { AdminAuditService } from '../admin/admin-audit-service.js';
 
 export class PromptManagementService {
   private readonly repo: PromptVersionsRepository;
+  private readonly audit: AdminAuditService;
 
   constructor(
     private readonly db: AppDatabase,
     private readonly logger: Logger,
   ) {
     this.repo = new PromptVersionsRepository(db);
+    this.audit = new AdminAuditService(db);
   }
 
   async hydrateRuntime(): Promise<void> {
@@ -123,6 +126,18 @@ export class PromptManagementService {
         content: options.content,
         actorUserId: options.actorUserId,
       });
+      await this.audit.record({
+        action: 'admin.prompt.draft.saved',
+        targetType: 'prompt',
+        actorUserId: options.actorUserId,
+        targetId: draft.id,
+        metadata: {
+          outcome: 'succeeded',
+          promptKey: options.promptKey,
+          versionNumber: draft.versionNumber,
+          contentLength: options.content.length,
+        },
+      });
       return serializeVersion(draft);
     } catch (error) {
       throw mapDatabaseErrorToApi(error);
@@ -173,6 +188,17 @@ export class PromptManagementService {
         db: this.db,
       });
       await this.hydrateRuntime();
+      await this.audit.record({
+        action: 'admin.prompt.version.published',
+        targetType: 'prompt',
+        actorUserId: options.actorUserId,
+        targetId: published.id,
+        metadata: {
+          outcome: 'succeeded',
+          promptKey: published.promptKey,
+          versionNumber: published.versionNumber,
+        },
+      });
       return serializeVersion(published);
     } catch (error) {
       if (error instanceof ApiError) {
@@ -193,19 +219,43 @@ export class PromptManagementService {
         db: this.db,
       });
       await this.hydrateRuntime();
+      await this.audit.record({
+        action: 'admin.prompt.version.rolled_back',
+        targetType: 'prompt',
+        actorUserId: options.actorUserId,
+        targetId: version.id,
+        metadata: {
+          outcome: 'succeeded',
+          promptKey: version.promptKey,
+          versionNumber: version.versionNumber,
+        },
+      });
       return serializeVersion(version);
     } catch (error) {
       throw mapDatabaseErrorToApi(error);
     }
   }
 
-  async restoreDefault(options: { readonly promptKey: string }) {
+  async restoreDefault(options: {
+    readonly promptKey: string;
+    readonly actorUserId: string;
+  }) {
     if (!isPromptKey(options.promptKey)) {
       throw new ApiError('NOT_FOUND', 'Unknown prompt key.');
     }
     try {
       await this.repo.clearActiveOverride({ promptKey: options.promptKey, db: this.db });
       promptRuntime.removeOverride(options.promptKey);
+      await this.audit.record({
+        action: 'admin.prompt.default.restored',
+        targetType: 'prompt',
+        actorUserId: options.actorUserId,
+        targetId: null,
+        metadata: {
+          outcome: 'succeeded',
+          promptKey: options.promptKey,
+        },
+      });
       return this.getDefinition(options.promptKey);
     } catch (error) {
       throw mapDatabaseErrorToApi(error);

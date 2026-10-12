@@ -119,8 +119,12 @@ export {
 } from './repositories/admin-users-repository.js';
 export {
   AdminAuditRepository,
+  ADMIN_AUDIT_ACTIONS,
+  ADMIN_AUDIT_TARGET_TYPES,
+  ADMIN_SECURITY_EVENT_ACTIONS,
   sanitizeAdminAuditMetadata,
   type AdminAuditAction,
+  type AdminAuditSearchFilters,
   type AdminAuditTargetType,
   type CreateAdminAuditLogInput,
 } from './repositories/admin-audit-repository.js';

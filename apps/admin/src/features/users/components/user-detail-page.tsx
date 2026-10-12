@@ -56,6 +56,7 @@ export function UserDetailPage({ userId }: { readonly userId: string }) {
   const canManage = permissions.includes('users:manage');
   const canReadDevices = permissions.includes('devices:read');
   const canRevokeDevices = permissions.includes('devices:revoke');
+  const canSupport = permissions.includes('support:read');
 
   const reload = useCallback(
     async (signal?: AbortSignal) => {
@@ -191,6 +192,14 @@ export function UserDetailPage({ userId }: { readonly userId: string }) {
         <Link href={routes.users} className="text-sm text-foreground underline">
           Back to users
         </Link>
+        {canSupport ? (
+          <Link
+            href={routes.supportUser(userId)}
+            className="text-sm text-foreground underline"
+          >
+            Support diagnostics
+          </Link>
+        ) : null}
       </div>
 
       <header className="flex flex-col gap-1">

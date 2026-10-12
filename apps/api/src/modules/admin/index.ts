@@ -2,6 +2,7 @@
 export const ADMIN_MODULE = 'admin' as const;
 
 export { registerAdminRoutes } from './admin-routes.js';
+export { registerAdminAuditRoutes } from './admin-audit-routes.js';
 export {
   ADMIN_PERMISSIONS,
   permissionsForRole,

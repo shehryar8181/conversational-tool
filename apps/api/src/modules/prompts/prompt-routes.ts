@@ -166,8 +166,15 @@ export async function registerPromptManagementRoutes(app: FastifyInstance): Prom
       preHandler: [requireAdminPrincipal, requireAdminPermission('prompts:manage')],
     },
     async (request) => {
+      const principal = request.adminPrincipal;
+      if (!principal) {
+        throw new ApiError('FORBIDDEN');
+      }
       const params = parseRequest(promptKeyParamSchema, request.params);
-      const definition = await service.restoreDefault({ promptKey: params.promptKey });
+      const definition = await service.restoreDefault({
+        promptKey: params.promptKey,
+        actorUserId: principal.userId,
+      });
       return { data: definition };
     },
   );

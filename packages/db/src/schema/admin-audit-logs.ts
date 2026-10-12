@@ -25,6 +25,7 @@ export const adminAuditLogs = pgTable(
     index('admin_audit_logs_created_at_idx').on(table.createdAt),
     index('admin_audit_logs_actor_user_id_idx').on(table.actorUserId),
     index('admin_audit_logs_target_idx').on(table.targetType, table.targetId),
+    index('admin_audit_logs_action_created_idx').on(table.action, table.createdAt),
   ],
 );
 

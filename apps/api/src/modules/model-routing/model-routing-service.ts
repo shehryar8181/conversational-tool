@@ -19,6 +19,7 @@ import type { Logger } from '@project/telemetry';
 
 import { ApiError } from '../../errors/api-error.js';
 import { mapDatabaseErrorToApi } from '../../lib/map-database-error.js';
+import { AdminAuditService } from '../admin/admin-audit-service.js';
 
 export interface ModelRoutingServiceDeps {
   readonly db: AppDatabase;
@@ -36,6 +37,7 @@ export class ModelRoutingService {
   readonly catalog: ModelCatalog;
   readonly router: ModelRouter;
   private readonly repo: ModelRoutingOverridesRepository;
+  private readonly audit: AdminAuditService;
   private readonly logger: Logger;
 
   constructor(deps: ModelRoutingServiceDeps) {
@@ -46,6 +48,7 @@ export class ModelRoutingService {
     });
     this.router = new ModelRouter({ catalog: this.catalog });
     this.repo = new ModelRoutingOverridesRepository(deps.db);
+    this.audit = new AdminAuditService(deps.db);
     this.logger = deps.logger;
   }
 
@@ -174,6 +177,20 @@ export class ModelRoutingService {
         actorUserId: input.actorUserId,
       });
       await this.hydrate();
+      await this.audit.record({
+        action: 'admin.model_routing.override.published',
+        targetType: 'routing_policy',
+        actorUserId: input.actorUserId,
+        targetId: null,
+        metadata: {
+          outcome: 'succeeded',
+          operation: input.operation,
+          revision: row.revision,
+          primaryModelId: validated.primaryModelId,
+          fallbackCount: validated.fallbackModelIds.length,
+          allowFallback: validated.allowFallback,
+        },
+      });
       this.logger.info('model-routing-override-published', {
         operation: input.operation,
         revision: row.revision,
@@ -194,6 +211,16 @@ export class ModelRoutingService {
     try {
       await this.repo.deleteOverride(operation);
       await this.hydrate();
+      await this.audit.record({
+        action: 'admin.model_routing.override.restored',
+        targetType: 'routing_policy',
+        actorUserId: actorUserId,
+        targetId: null,
+        metadata: {
+          outcome: 'succeeded',
+          operation,
+        },
+      });
       this.logger.info('model-routing-override-restored', {
         operation,
         actorUserId: actorUserId.slice(0, 8),
