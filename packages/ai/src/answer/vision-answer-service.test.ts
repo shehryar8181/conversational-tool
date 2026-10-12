@@ -100,6 +100,50 @@ describe('vision answer generation', () => {
     expect(Array.isArray(provider.lastRequest?.input)).toBe(true);
   });
 
+  it('builds a single multimodal debugging request with M24 policy (no second OCR call)', async () => {
+    const provider = new FakeTextModelProvider();
+    provider.responseText = JSON.stringify({
+      answerText:
+        'Likely null dereference at the highlighted line. Guard the optional value before use. ```ts\nif (!value) return;\n``` Verify with the failing test.',
+      responseLanguage: null,
+      requiresPersonalization: false,
+    });
+    const engine = createAnswerEngine({ textProvider: provider, maxOutputTokens: 800 });
+    const result = await engine.generate({
+      requestId: '11111111-1111-4111-8111-111111111111',
+      questionId: '22222222-2222-4222-8222-222222222222',
+      questionText: 'Why is this code throwing an error?',
+      triggerType: 'request',
+      conversationMode: 'debugging',
+      responseStyle: 'balanced',
+      outputLanguage: 'same',
+      segments: [],
+      screenTask: 'debugging',
+      screenImage: {
+        captureId: '33333333-3333-4333-8333-333333333333',
+        mimeType: 'image/png',
+        bytes: png,
+        width: 1024,
+        height: 768,
+      },
+    });
+    expect(result.status).toBe('completed');
+    expect(provider.lastRequest).toBeTruthy();
+    const input = provider.lastRequest?.input;
+    expect(Array.isArray(input)).toBe(true);
+    if (Array.isArray(input)) {
+      expect(input).toHaveLength(2);
+      expect(input[0]?.type).toBe('input_text');
+      if (input[0]?.type === 'input_text') {
+        expect(input[0].text).toMatch(/Screen Debugging Assistance/i);
+        expect(input[0].text).toMatch(/Debugging interview policy \(M24\)/i);
+        expect(input[0].text).not.toMatch(/Vision Understanding \(M27\) —/i);
+        expect(input[0].text).not.toMatch(/Screen Coding Assistance \(M28\) —/i);
+      }
+      expect(input[1]).toMatchObject({ type: 'input_image', mimeType: 'image/png' });
+    }
+  });
+
   it('builds a single multimodal coding request with M23 policy (no second OCR call)', async () => {
     const provider = new FakeTextModelProvider();
     provider.responseText = JSON.stringify({

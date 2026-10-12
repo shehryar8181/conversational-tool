@@ -10,6 +10,7 @@ import type {
 } from '../../../../shared/types/screen-vision-types.js';
 import {
   DEFAULT_SCREEN_CODING_UI_INSTRUCTION,
+  DEFAULT_SCREEN_DEBUGGING_UI_INSTRUCTION,
   INITIAL_SCREEN_VISION_SNAPSHOT,
 } from '../../../../shared/types/screen-vision-types.js';
 import { randomUUID } from '../../../lib/random-uuid.js';
@@ -51,6 +52,7 @@ export function useDesktopScreenVision({
   }));
   const [showDisclosure, setShowDisclosure] = useState(false);
   const [codingInstruction, setCodingInstruction] = useState('');
+  const [debuggingInstruction, setDebuggingInstruction] = useState('');
   const disposedRef = useRef(false);
   const requestGenerationRef = useRef(0);
   const snapshotRef = useRef(snapshot);
@@ -70,6 +72,7 @@ export function useDesktopScreenVision({
       pendingActionRef.current = null;
       setShowDisclosure(false);
       setCodingInstruction('');
+      setDebuggingInstruction('');
       setSnapshot({
         ...INITIAL_SCREEN_VISION_SNAPSHOT,
         disclosureAcknowledged: loadVisionDisclosureAcknowledged(),
@@ -77,7 +80,7 @@ export function useDesktopScreenVision({
     }
   }, [authenticated]);
 
-  // Clear vision/coding association when capture is cleared or replaced.
+  // Clear vision/coding/debugging association when capture is cleared or replaced.
   useEffect(() => {
     const captureId = screenCaptureSnapshot.capture?.captureId ?? null;
     if (!captureId) {
@@ -150,11 +153,21 @@ export function useDesktopScreenVision({
       const instruction =
         purpose === 'coding'
           ? codingInstruction.trim() || DEFAULT_SCREEN_CODING_UI_INSTRUCTION
-          : undefined;
+          : purpose === 'debugging'
+            ? debuggingInstruction.trim() || DEFAULT_SCREEN_DEBUGGING_UI_INSTRUCTION
+            : undefined;
       const sourceQuestionText =
         purpose === 'coding'
           ? instruction ?? DEFAULT_SCREEN_CODING_UI_INSTRUCTION
-          : 'Understand this screenshot';
+          : purpose === 'debugging'
+            ? instruction ?? DEFAULT_SCREEN_DEBUGGING_UI_INSTRUCTION
+            : 'Understand this screenshot';
+      const failureMessage =
+        purpose === 'coding'
+          ? 'Unable to generate screen coding assistance. Try again.'
+          : purpose === 'debugging'
+            ? 'Unable to generate screen debugging assistance. Try again.'
+            : 'Unable to analyze the screenshot. Try again.';
 
       setSnapshot((prev) => ({
         ...prev,
@@ -177,9 +190,13 @@ export function useDesktopScreenVision({
           pngBytes,
           instruction,
           purpose,
-          // M28 forces coding policy server-side; do not mutate persisted desktop mode.
+          // M28/M29 force mode policy server-side; do not mutate persisted desktop mode.
           conversationMode:
-            purpose === 'coding' ? 'coding' : assistanceSnapshot.conversationMode,
+            purpose === 'coding'
+              ? 'coding'
+              : purpose === 'debugging'
+                ? 'debugging'
+                : assistanceSnapshot.conversationMode,
           responseStyle: assistanceSnapshot.responseStyle,
           outputLanguage: assistanceSnapshot.outputLanguage,
         });
@@ -193,10 +210,7 @@ export function useDesktopScreenVision({
           pendingRequestId: null,
           pendingAction: null,
           errorCode: 'failed',
-          errorMessage:
-            purpose === 'coding'
-              ? 'Unable to generate screen coding assistance. Try again.'
-              : 'Unable to analyze the screenshot. Try again.',
+          errorMessage: failureMessage,
         }));
         return;
       }
@@ -229,7 +243,9 @@ export function useDesktopScreenVision({
             result.message ??
             (purpose === 'coding'
               ? 'Unable to generate screen coding assistance.'
-              : 'Unable to analyze the screenshot.'),
+              : purpose === 'debugging'
+                ? 'Unable to generate screen debugging assistance.'
+                : 'Unable to analyze the screenshot.'),
         }));
         return;
       }
@@ -260,6 +276,7 @@ export function useDesktopScreenVision({
       screenCaptureSnapshot.capture,
       getCapturePngBytes,
       codingInstruction,
+      debuggingInstruction,
       assistanceSnapshot.conversationMode,
       assistanceSnapshot.responseStyle,
       assistanceSnapshot.outputLanguage,
@@ -308,6 +325,10 @@ export function useDesktopScreenVision({
     await beginAction('coding');
   }, [beginAction]);
 
+  const requestScreenDebugging = useCallback(async () => {
+    await beginAction('debugging');
+  }, [beginAction]);
+
   const acknowledgeAndContinue = useCallback(async () => {
     const purpose = pendingActionRef.current ?? snapshotRef.current.pendingAction ?? 'understand';
     acknowledgeDisclosure();
@@ -317,20 +338,21 @@ export function useDesktopScreenVision({
 
   const busy =
     snapshot.phase === 'analyzing' || snapshot.phase === 'preparing';
+  const canAct = Boolean(authenticated && screenCaptureSnapshot.capture && !busy);
 
   return {
     snapshot,
     showDisclosure,
     codingInstruction,
     setCodingInstruction,
-    canUnderstand: Boolean(
-      authenticated && screenCaptureSnapshot.capture && !busy,
-    ),
-    canScreenCode: Boolean(
-      authenticated && screenCaptureSnapshot.capture && !busy,
-    ),
+    debuggingInstruction,
+    setDebuggingInstruction,
+    canUnderstand: canAct,
+    canScreenCode: canAct,
+    canScreenDebug: canAct,
     requestUnderstand,
     requestScreenCoding,
+    requestScreenDebugging,
     acknowledgeAndContinue,
     /** @deprecated Prefer acknowledgeAndContinue — kept for existing call sites. */
     acknowledgeAndUnderstand: acknowledgeAndContinue,

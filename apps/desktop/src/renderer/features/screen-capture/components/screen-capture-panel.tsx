@@ -24,8 +24,10 @@ export interface ScreenCapturePanelProps {
   readonly screenVisionSnapshot?: DesktopScreenVisionSnapshot;
   readonly screenVisionCanUnderstand?: boolean;
   readonly screenVisionCanScreenCode?: boolean;
+  readonly screenVisionCanScreenDebug?: boolean;
   readonly screenVisionShowDisclosure?: boolean;
   readonly screenVisionCodingInstruction?: string;
+  readonly screenVisionDebuggingInstruction?: string;
   readonly disabled?: boolean;
   readonly onOpenPicker: () => void;
   readonly onCancelPicker: () => void;
@@ -37,7 +39,9 @@ export interface ScreenCapturePanelProps {
   readonly onStopScreenChangeMonitoring?: () => void;
   readonly onUnderstandScreen?: () => void;
   readonly onScreenCoding?: () => void;
+  readonly onScreenDebugging?: () => void;
   readonly onScreenCodingInstructionChange?: (value: string) => void;
+  readonly onScreenDebuggingInstructionChange?: (value: string) => void;
   readonly onAcknowledgeVisionDisclosure?: () => void;
   readonly onCancelVisionDisclosure?: () => void;
 }
@@ -49,8 +53,10 @@ export function ScreenCapturePanel({
   screenVisionSnapshot,
   screenVisionCanUnderstand = false,
   screenVisionCanScreenCode = false,
+  screenVisionCanScreenDebug = false,
   screenVisionShowDisclosure = false,
   screenVisionCodingInstruction = '',
+  screenVisionDebuggingInstruction = '',
   disabled = false,
   onOpenPicker,
   onCancelPicker,
@@ -62,7 +68,9 @@ export function ScreenCapturePanel({
   onStopScreenChangeMonitoring,
   onUnderstandScreen,
   onScreenCoding,
+  onScreenDebugging,
   onScreenCodingInstructionChange,
+  onScreenDebuggingInstructionChange,
   onAcknowledgeVisionDisclosure,
   onCancelVisionDisclosure,
 }: ScreenCapturePanelProps) {
@@ -169,12 +177,16 @@ export function ScreenCapturePanel({
                 snapshot={screenVisionSnapshot}
                 canUnderstand={screenVisionCanUnderstand}
                 canScreenCode={screenVisionCanScreenCode}
+                canScreenDebug={screenVisionCanScreenDebug}
                 showDisclosure={screenVisionShowDisclosure}
                 codingInstruction={screenVisionCodingInstruction}
+                debuggingInstruction={screenVisionDebuggingInstruction}
                 disabled={disabled || capturing}
                 onUnderstand={onUnderstandScreen}
                 onScreenCoding={onScreenCoding}
+                onScreenDebugging={onScreenDebugging}
                 onCodingInstructionChange={onScreenCodingInstructionChange}
+                onDebuggingInstructionChange={onScreenDebuggingInstructionChange}
                 onAcknowledgeAndContinue={onAcknowledgeVisionDisclosure}
                 onCancelDisclosure={onCancelVisionDisclosure}
               />

@@ -25,6 +25,10 @@ import {
   isScreenCodingRequest,
 } from './screen-coding-policy.js';
 import {
+  buildScreenDebuggingGuidance,
+  isScreenDebuggingRequest,
+} from './screen-debugging-policy.js';
+import {
   buildVisionUnderstandingGuidance,
   isVisionUnderstandingRequest,
 } from './vision-understanding-policy.js';
@@ -66,6 +70,9 @@ export function buildAnswerInstructions(): string {
 }
 
 export function buildAnswerInput(request: AnswerGenerationRequest): string {
+  if (isScreenDebuggingRequest(request) && request.screenImage) {
+    return buildScreenDebuggingAnswerInput(request);
+  }
   if (isScreenCodingRequest(request) && request.screenImage) {
     return buildScreenCodingAnswerInput(request);
   }
@@ -323,6 +330,54 @@ function buildScreenCodingAnswerInput(request: AnswerGenerationRequest): string 
     '',
     'Produce one coherent coding answer in answerText.',
     'Do not start a specialized screen-debugging workflow (M29).',
+  );
+  return lines.join('\n');
+}
+
+/**
+ * Screen Debugging Assistance input: M24 debugging policy + screen interpretation of the attached image.
+ * Applies debugging policy for this request only; does not mutate persisted conversation mode.
+ */
+function buildScreenDebuggingAnswerInput(request: AnswerGenerationRequest): string {
+  const image = request.screenImage!;
+  const depth =
+    /\b(race|deadlock|concurrency|memory leak|distributed|intermittent|stack trace)\b/i.test(
+      request.questionText,
+    )
+      ? 'complex'
+      : 'explanatory';
+
+  const lines = [
+    buildModeHumanizationGuidance('debugging', depth),
+    buildStyleHumanizationGuidance(request.responseStyle, depth),
+    buildLanguageHumanizationGuidance(request.outputLanguage, request.languageHint),
+    `Trigger type: ${request.triggerType}`,
+    `Question id: ${request.questionId}`,
+    `Capture id: ${image.captureId}`,
+    `Screen task: debugging`,
+    `Answer depth tier: ${depth}`,
+    '',
+    buildScreenDebuggingGuidance({
+      instruction: request.questionText,
+      imageWidth: image.width,
+      imageHeight: image.height,
+      mimeType: image.mimeType,
+      profileContext: request.profileContext,
+    }),
+  ];
+
+  if (request.profileContext && request.profileContext.lines.length > 0) {
+    lines.push(
+      '',
+      formatProfileContextForPrompt(request.profileContext),
+      'Profile facts must not invent screenshot evidence or claim the user caused, fixed, or verified the visible defect.',
+    );
+  }
+
+  lines.push(
+    '',
+    'Produce one coherent diagnostic answer in answerText.',
+    'Do not invent unreadable evidence. Do not execute code or claim access to the user environment.',
   );
   return lines.join('\n');
 }

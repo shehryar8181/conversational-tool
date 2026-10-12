@@ -20,12 +20,16 @@ export interface ScreenVisionControlsProps {
   readonly snapshot: DesktopScreenVisionSnapshot;
   readonly canUnderstand: boolean;
   readonly canScreenCode?: boolean;
+  readonly canScreenDebug?: boolean;
   readonly showDisclosure: boolean;
   readonly codingInstruction?: string;
+  readonly debuggingInstruction?: string;
   readonly disabled?: boolean;
   readonly onUnderstand: () => void;
   readonly onScreenCoding?: () => void;
+  readonly onScreenDebugging?: () => void;
   readonly onCodingInstructionChange?: (value: string) => void;
+  readonly onDebuggingInstructionChange?: (value: string) => void;
   readonly onAcknowledgeAndContinue: () => void;
   /** @deprecated Prefer onAcknowledgeAndContinue */
   readonly onAcknowledgeAndUnderstand?: () => void;
@@ -39,27 +43,82 @@ function statusLabel(snapshot: DesktopScreenVisionSnapshot): string {
     case 'preparing':
       return 'Preparing image';
     case 'analyzing':
-      return snapshot.pendingAction === 'coding' ? 'Solving coding problem' : 'Analyzing screen';
+      if (snapshot.pendingAction === 'coding') {
+        return 'Solving coding problem';
+      }
+      if (snapshot.pendingAction === 'debugging') {
+        return 'Diagnosing screen';
+      }
+      return 'Analyzing screen';
     case 'ready':
       return 'Answer available';
     case 'error':
-      return snapshot.pendingAction === 'coding' ? 'Coding assistance failed' : 'Analysis failed';
+      if (snapshot.pendingAction === 'coding') {
+        return 'Coding assistance failed';
+      }
+      if (snapshot.pendingAction === 'debugging') {
+        return 'Debugging assistance failed';
+      }
+      return 'Analysis failed';
     case 'idle':
     default:
       return 'Ready';
   }
 }
 
+function analyzingLabel(pendingAction: DesktopScreenVisionSnapshot['pendingAction']): string {
+  if (pendingAction === 'coding') {
+    return 'Solving coding problem…';
+  }
+  if (pendingAction === 'debugging') {
+    return 'Diagnosing screen…';
+  }
+  return 'Analyzing screen…';
+}
+
+function disclosureCopy(purpose: DesktopScreenVisionSnapshot['pendingAction']): {
+  title: string;
+  description: string;
+  confirm: string;
+} {
+  if (purpose === 'coding') {
+    return {
+      title: 'Send screenshot for coding assistance?',
+      description:
+        'The selected screenshot will be transmitted to the configured AI provider so it can help solve or implement the visible coding task. Screen content may include sensitive information such as passwords, messages, financial data, or proprietary code.',
+      confirm: 'Agree and solve',
+    };
+  }
+  if (purpose === 'debugging') {
+    return {
+      title: 'Send screenshot for debugging assistance?',
+      description:
+        'The selected screenshot will be transmitted to the configured AI provider so it can diagnose the visible failure. Screen content may include sensitive information such as passwords, messages, financial data, or proprietary code.',
+      confirm: 'Agree and diagnose',
+    };
+  }
+  return {
+    title: 'Send screenshot for AI analysis?',
+    description:
+      'The selected screenshot will be transmitted to the configured AI provider so it can explain what is visible. Screen content may include sensitive information such as passwords, messages, financial data, or proprietary code.',
+    confirm: 'Agree and analyze',
+  };
+}
+
 export function ScreenVisionControls({
   snapshot,
   canUnderstand,
   canScreenCode = canUnderstand,
+  canScreenDebug = canUnderstand,
   showDisclosure,
   codingInstruction = '',
+  debuggingInstruction = '',
   disabled = false,
   onUnderstand,
   onScreenCoding,
+  onScreenDebugging,
   onCodingInstructionChange,
+  onDebuggingInstructionChange,
   onAcknowledgeAndContinue,
   onAcknowledgeAndUnderstand,
   onCancelDisclosure,
@@ -67,12 +126,13 @@ export function ScreenVisionControls({
   const analyzing = snapshot.phase === 'analyzing' || snapshot.phase === 'preparing';
   const acknowledge = onAcknowledgeAndContinue ?? onAcknowledgeAndUnderstand;
   const disclosurePurpose = snapshot.pendingAction ?? 'understand';
+  const disclosure = disclosureCopy(disclosurePurpose);
 
   return (
     <div
       className="flex flex-col gap-1.5"
       data-testid="screen-vision-controls"
-      aria-label="Screen vision and coding assistance"
+      aria-label="Screen vision, coding, and debugging assistance"
     >
       <div className="flex flex-wrap items-center gap-2">
         <Button
@@ -103,17 +163,28 @@ export function ScreenVisionControls({
             Solve coding problem
           </Button>
         ) : null}
+        {onScreenDebugging ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={disabled || !canScreenDebug || analyzing}
+            onClick={() => {
+              void onScreenDebugging();
+            }}
+            aria-label="Diagnose failure from captured screen"
+            data-testid="screen-vision-debugging"
+          >
+            Diagnose screen
+          </Button>
+        ) : null}
         <Badge
           variant={snapshot.phase === 'ready' ? 'default' : 'secondary'}
           role="status"
           aria-live="polite"
           data-testid="screen-vision-status"
         >
-          {analyzing
-            ? snapshot.pendingAction === 'coding'
-              ? 'Solving coding problem…'
-              : 'Analyzing screen…'
-            : statusLabel(snapshot)}
+          {analyzing ? analyzingLabel(snapshot.pendingAction) : statusLabel(snapshot)}
         </Badge>
       </div>
 
@@ -138,10 +209,34 @@ export function ScreenVisionControls({
         </div>
       ) : null}
 
+      {onScreenDebugging && onDebuggingInstructionChange ? (
+        <div className="flex flex-col gap-1">
+          <Label
+            htmlFor="screen-debugging-instruction"
+            className="text-[11px] text-muted-foreground"
+          >
+            Optional debugging instruction
+          </Label>
+          <Input
+            id="screen-debugging-instruction"
+            value={debuggingInstruction}
+            onChange={(event) => {
+              onDebuggingInstructionChange(event.target.value);
+            }}
+            placeholder="e.g. Why is this stack trace failing?"
+            disabled={disabled || analyzing}
+            className="h-8 text-xs"
+            maxLength={1_500}
+            aria-label="Optional debugging instruction for the captured screenshot"
+            data-testid="screen-vision-debugging-instruction"
+          />
+        </div>
+      ) : null}
+
       <p className="text-[11px] text-muted-foreground" data-testid="screen-vision-help">
         Sends the current captured screenshot to the configured AI provider. Not automatic —
-        capture and consent are required. Coding assistance reuses Coding Mode policies for this
-        request only and does not change your saved conversation mode.
+        capture and consent are required. Coding and debugging assistance reuse interview-mode
+        policies for this request only and do not change your saved conversation mode.
       </p>
 
       {snapshot.errorMessage ? (
@@ -160,16 +255,8 @@ export function ScreenVisionControls({
       >
         <DialogContent className="max-w-md" data-testid="screen-vision-disclosure">
           <DialogHeader>
-            <DialogTitle>
-              {disclosurePurpose === 'coding'
-                ? 'Send screenshot for coding assistance?'
-                : 'Send screenshot for AI analysis?'}
-            </DialogTitle>
-            <DialogDescription>
-              {disclosurePurpose === 'coding'
-                ? 'The selected screenshot will be transmitted to the configured AI provider so it can help solve or implement the visible coding task. Screen content may include sensitive information such as passwords, messages, financial data, or proprietary code.'
-                : 'The selected screenshot will be transmitted to the configured AI provider so it can explain what is visible. Screen content may include sensitive information such as passwords, messages, financial data, or proprietary code.'}
-            </DialogDescription>
+            <DialogTitle>{disclosure.title}</DialogTitle>
+            <DialogDescription>{disclosure.description}</DialogDescription>
           </DialogHeader>
           <Alert>
             <AlertTitle>Consent required</AlertTitle>
@@ -194,7 +281,7 @@ export function ScreenVisionControls({
               }}
               data-testid="screen-vision-disclosure-confirm"
             >
-              {disclosurePurpose === 'coding' ? 'Agree and solve' : 'Agree and analyze'}
+              {disclosure.confirm}
             </Button>
           </DialogFooter>
         </DialogContent>

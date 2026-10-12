@@ -29,13 +29,19 @@ function visionRequest(overrides?: { questionText?: string }) {
 }
 
 describe('vision understanding policy', () => {
-  it('identifies vision requests by capture image unless screenTask is coding', () => {
+  it('identifies vision requests by capture image unless screenTask is coding or debugging', () => {
     expect(isVisionUnderstandingRequest(visionRequest())).toBe(true);
     expect(isVisionUnderstandingRequest({ screenImage: null })).toBe(false);
     expect(
       isVisionUnderstandingRequest({
         screenImage: visionRequest().screenImage,
         screenTask: 'coding',
+      }),
+    ).toBe(false);
+    expect(
+      isVisionUnderstandingRequest({
+        screenImage: visionRequest().screenImage,
+        screenTask: 'debugging',
       }),
     ).toBe(false);
   });

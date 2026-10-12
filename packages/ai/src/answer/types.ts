@@ -11,8 +11,8 @@ import type { SelectedProfileContext } from './profile-context.js';
 export type AnswerGenerationStatus = 'completed' | 'failed' | 'cancelled';
 
 /**
- * Explicit M25 capture image attached for Vision Understanding (M27)
- * or Screen Coding Assistance (M28).
+ * Explicit M25 capture image attached for Vision Understanding (M27),
+ * Screen Coding Assistance (M28), or Screen Debugging Assistance (M29).
  * Transient request payload only — never persist or log `bytes`.
  */
 export interface AnswerScreenImage {
@@ -27,12 +27,12 @@ export interface AnswerScreenImage {
  * Why a screenshot is attached to an answer request.
  * Defaults to `understand` (M27) when `screenImage` is present and `screenTask` is omitted.
  */
-export type AnswerScreenTask = 'understand' | 'coding';
+export type AnswerScreenTask = 'understand' | 'coding' | 'debugging';
 
 /**
  * Provider-neutral answer-generation request (M17).
  * Built from a validated M15 detection result plus bounded transcript context.
- * Optional `screenImage` enables explicit multimodal screen requests (M27/M28).
+ * Optional `screenImage` enables explicit multimodal screen requests (M27–M29).
  */
 export interface AnswerGenerationRequest {
   readonly requestId: string;
@@ -52,12 +52,12 @@ export interface AnswerGenerationRequest {
    */
   readonly profileContext?: SelectedProfileContext | null;
   /**
-   * Optional screenshot. Present only for explicit user-initiated M27/M28 requests.
+   * Optional screenshot. Present only for explicit user-initiated M27–M29 requests.
    * Must not be included in ordinary text-answer generation.
    */
   readonly screenImage?: AnswerScreenImage | null;
   /**
-   * Multimodal screen purpose. Omit or `understand` for M27; `coding` for M28.
+   * Multimodal screen purpose. Omit or `understand` for M27; `coding` for M28; `debugging` for M29.
    * Does not change the user's persisted conversation-mode preference.
    */
   readonly screenTask?: AnswerScreenTask | null;

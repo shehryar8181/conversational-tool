@@ -103,7 +103,7 @@ export function buildScreenCodingGuidance(options: {
 /** True when the answer request is an explicit screen-coding operation (M28). */
 export function isScreenCodingRequest(request: {
   readonly screenImage?: { readonly captureId: string } | null;
-  readonly screenTask?: 'understand' | 'coding' | null;
+  readonly screenTask?: 'understand' | 'coding' | 'debugging' | null;
 }): boolean {
   return Boolean(request.screenImage?.captureId) && request.screenTask === 'coding';
 }

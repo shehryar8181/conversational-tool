@@ -153,6 +153,13 @@ export {
 } from './answer/screen-coding-policy.js';
 
 export {
+  DEFAULT_SCREEN_DEBUGGING_INSTRUCTION,
+  SCREEN_DEBUGGING_INTERPRETATION_POLICY,
+  buildScreenDebuggingGuidance,
+  isScreenDebuggingRequest,
+} from './answer/screen-debugging-policy.js';
+
+export {
   mapResponsesInput,
   validateTextGenerationInput,
   isTextInputImageMimeType,

@@ -24,8 +24,10 @@ export interface ConversationPanelProps {
   readonly screenVisionSnapshot: DesktopScreenVisionSnapshot;
   readonly screenVisionCanUnderstand: boolean;
   readonly screenVisionCanScreenCode: boolean;
+  readonly screenVisionCanScreenDebug: boolean;
   readonly screenVisionShowDisclosure: boolean;
   readonly screenVisionCodingInstruction: string;
+  readonly screenVisionDebuggingInstruction: string;
   readonly busy: boolean;
   readonly onStart: () => void;
   readonly onStop: () => void;
@@ -42,7 +44,9 @@ export interface ConversationPanelProps {
   readonly onStopScreenChangeMonitoring: () => void;
   readonly onUnderstandScreen: () => void;
   readonly onScreenCoding: () => void;
+  readonly onScreenDebugging: () => void;
   readonly onScreenCodingInstructionChange: (value: string) => void;
+  readonly onScreenDebuggingInstructionChange: (value: string) => void;
   readonly onAcknowledgeVisionDisclosure: () => void;
   readonly onCancelVisionDisclosure: () => void;
 }
@@ -64,8 +68,10 @@ export function ConversationPanel({
   screenVisionSnapshot,
   screenVisionCanUnderstand,
   screenVisionCanScreenCode,
+  screenVisionCanScreenDebug,
   screenVisionShowDisclosure,
   screenVisionCodingInstruction,
+  screenVisionDebuggingInstruction,
   busy,
   onStart,
   onStop,
@@ -82,7 +88,9 @@ export function ConversationPanel({
   onStopScreenChangeMonitoring,
   onUnderstandScreen,
   onScreenCoding,
+  onScreenDebugging,
   onScreenCodingInstructionChange,
+  onScreenDebuggingInstructionChange,
   onAcknowledgeVisionDisclosure,
   onCancelVisionDisclosure,
 }: ConversationPanelProps) {
@@ -275,8 +283,10 @@ export function ConversationPanel({
           screenVisionSnapshot={screenVisionSnapshot}
           screenVisionCanUnderstand={screenVisionCanUnderstand}
           screenVisionCanScreenCode={screenVisionCanScreenCode}
+          screenVisionCanScreenDebug={screenVisionCanScreenDebug}
           screenVisionShowDisclosure={screenVisionShowDisclosure}
           screenVisionCodingInstruction={screenVisionCodingInstruction}
+          screenVisionDebuggingInstruction={screenVisionDebuggingInstruction}
           onOpenPicker={onOpenScreenCapture}
           onCancelPicker={onCancelScreenCapturePicker}
           onSelectSource={onSelectScreenCaptureSource}
@@ -287,7 +297,9 @@ export function ConversationPanel({
           onStopScreenChangeMonitoring={onStopScreenChangeMonitoring}
           onUnderstandScreen={onUnderstandScreen}
           onScreenCoding={onScreenCoding}
+          onScreenDebugging={onScreenDebugging}
           onScreenCodingInstructionChange={onScreenCodingInstructionChange}
+          onScreenDebuggingInstructionChange={onScreenDebuggingInstructionChange}
           onAcknowledgeVisionDisclosure={onAcknowledgeVisionDisclosure}
           onCancelVisionDisclosure={onCancelVisionDisclosure}
         />

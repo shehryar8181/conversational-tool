@@ -74,7 +74,10 @@ export function hasScreenImage(request: {
 /** True when the answer request is an explicit vision-understanding operation (M27). */
 export function isVisionUnderstandingRequest(request: {
   readonly screenImage?: { readonly captureId: string } | null;
-  readonly screenTask?: 'understand' | 'coding' | null;
+  readonly screenTask?: 'understand' | 'coding' | 'debugging' | null;
 }): boolean {
-  return hasScreenImage(request) && request.screenTask !== 'coding';
+  return (
+    hasScreenImage(request) &&
+    (request.screenTask == null || request.screenTask === 'understand')
+  );
 }

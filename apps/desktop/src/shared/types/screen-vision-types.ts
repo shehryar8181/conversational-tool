@@ -22,7 +22,7 @@ export type ScreenVisionUiPhase =
   | 'ready'
   | 'error';
 
-export type ScreenVisionPurpose = 'understand' | 'coding';
+export type ScreenVisionPurpose = 'understand' | 'coding' | 'debugging';
 
 export type ScreenVisionPendingAction = ScreenVisionPurpose;
 
@@ -34,7 +34,7 @@ export interface ScreenVisionUnderstandRequest {
   readonly height: number;
   readonly pngBytes: Uint8Array;
   readonly instruction?: string;
-  /** `understand` (M27) or `coding` (M28). Defaults to understand. */
+  /** `understand` (M27), `coding` (M28), or `debugging` (M29). Defaults to understand. */
   readonly purpose?: ScreenVisionPurpose;
   readonly conversationMode?: string;
   readonly responseStyle?: string;
@@ -76,3 +76,6 @@ export const INITIAL_SCREEN_VISION_SNAPSHOT: DesktopScreenVisionSnapshot = {
 
 export const DEFAULT_SCREEN_CODING_UI_INSTRUCTION =
   'Solve the coding problem shown in this screenshot. Explain the approach, provide complete code matching any visible function signature and language requirements, and include time and space complexity.';
+
+export const DEFAULT_SCREEN_DEBUGGING_UI_INSTRUCTION =
+  'Diagnose the failure shown in this screenshot. Identify the likely root cause from visible evidence, propose the smallest targeted fix, and suggest focused verification. Note anything that is unclear or unreadable.';

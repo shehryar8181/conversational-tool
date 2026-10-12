@@ -17,7 +17,7 @@ export interface ScreenVisionApiUnderstandInput {
   readonly height: number;
   readonly pngBytes: Uint8Array;
   readonly instruction?: string;
-  readonly purpose?: 'understand' | 'coding';
+  readonly purpose?: 'understand' | 'coding' | 'debugging';
   readonly conversationMode?: string;
   readonly responseStyle?: string;
   readonly outputLanguage?: string;

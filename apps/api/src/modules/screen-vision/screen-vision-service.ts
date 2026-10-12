@@ -5,6 +5,7 @@ import {
   createAssistanceError,
   createTextModelProvider,
   DEFAULT_SCREEN_CODING_INSTRUCTION,
+  DEFAULT_SCREEN_DEBUGGING_INSTRUCTION,
   DEFAULT_VISION_UNDERSTANDING_INSTRUCTION,
   isAiProviderError,
   isAssistanceServiceError,
@@ -93,15 +94,22 @@ export class ScreenVisionService {
 
     const pngBytes = decodePngBase64(body.imageBase64);
     const purpose = body.purpose ?? 'understand';
-    const screenTask: AnswerScreenTask = purpose === 'coding' ? 'coding' : 'understand';
+    const screenTask: AnswerScreenTask =
+      purpose === 'coding' ? 'coding' : purpose === 'debugging' ? 'debugging' : 'understand';
     const instruction =
       body.instruction?.trim() ||
       (screenTask === 'coding'
         ? DEFAULT_SCREEN_CODING_INSTRUCTION
-        : DEFAULT_VISION_UNDERSTANDING_INSTRUCTION);
-    // M28 applies coding policy for this request only — does not persist the user's mode.
+        : screenTask === 'debugging'
+          ? DEFAULT_SCREEN_DEBUGGING_INSTRUCTION
+          : DEFAULT_VISION_UNDERSTANDING_INSTRUCTION);
+    // M28/M29 apply coding/debugging policy for this request only — do not persist the user's mode.
     const conversationMode =
-      screenTask === 'coding' ? 'coding' : (body.conversationMode ?? 'general');
+      screenTask === 'coding'
+        ? 'coding'
+        : screenTask === 'debugging'
+          ? 'debugging'
+          : (body.conversationMode ?? 'general');
     const questionId = randomUUID();
 
     let result: AnswerGenerationResult;

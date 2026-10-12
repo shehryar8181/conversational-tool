@@ -10,69 +10,80 @@ describe('ScreenVisionControls', () => {
     cleanup();
   });
 
-  it('disables understand and coding actions when no capture is ready', async () => {
+  it('disables understand, coding, and debugging actions when no capture is ready', async () => {
     const user = userEvent.setup();
     const onUnderstand = vi.fn();
     const onScreenCoding = vi.fn();
+    const onScreenDebugging = vi.fn();
     render(
       <ScreenVisionControls
         snapshot={INITIAL_SCREEN_VISION_SNAPSHOT}
         canUnderstand={false}
         canScreenCode={false}
+        canScreenDebug={false}
         showDisclosure={false}
         onUnderstand={onUnderstand}
         onScreenCoding={onScreenCoding}
+        onScreenDebugging={onScreenDebugging}
         onCodingInstructionChange={vi.fn()}
+        onDebuggingInstructionChange={vi.fn()}
         onAcknowledgeAndContinue={vi.fn()}
         onCancelDisclosure={vi.fn()}
       />,
     );
     expect(screen.getByTestId('screen-vision-understand')).toBeDisabled();
     expect(screen.getByTestId('screen-vision-coding')).toBeDisabled();
-    await user.click(screen.getByTestId('screen-vision-understand'));
-    await user.click(screen.getByTestId('screen-vision-coding'));
-    expect(onUnderstand).not.toHaveBeenCalled();
-    expect(onScreenCoding).not.toHaveBeenCalled();
+    expect(screen.getByTestId('screen-vision-debugging')).toBeDisabled();
+    await user.click(screen.getByTestId('screen-vision-debugging'));
+    expect(onScreenDebugging).not.toHaveBeenCalled();
   });
 
-  it('shows disclosure and confirms without treating cancel as consent', async () => {
+  it('shows debugging disclosure and confirms without treating cancel as consent', async () => {
     const user = userEvent.setup();
     const onAcknowledge = vi.fn();
-    const onCancel = vi.fn();
     render(
       <ScreenVisionControls
         snapshot={{
           ...INITIAL_SCREEN_VISION_SNAPSHOT,
           phase: 'awaiting_consent',
-          pendingAction: 'coding',
+          pendingAction: 'debugging',
         }}
         canUnderstand
         canScreenCode
+        canScreenDebug
         showDisclosure
         onUnderstand={vi.fn()}
         onScreenCoding={vi.fn()}
+        onScreenDebugging={vi.fn()}
         onCodingInstructionChange={vi.fn()}
+        onDebuggingInstructionChange={vi.fn()}
         onAcknowledgeAndContinue={onAcknowledge}
-        onCancelDisclosure={onCancel}
+        onCancelDisclosure={vi.fn()}
       />,
     );
     const disclosure = screen.getByTestId('screen-vision-disclosure');
-    expect(disclosure).toBeInTheDocument();
-    expect(within(disclosure).getByText(/Send screenshot for coding assistance/i)).toBeInTheDocument();
+    expect(within(disclosure).getByText(/Send screenshot for debugging assistance/i)).toBeInTheDocument();
     await user.click(screen.getByTestId('screen-vision-disclosure-confirm'));
     expect(onAcknowledge).toHaveBeenCalledTimes(1);
   });
 
-  it('shows analyzing and coding progress states', () => {
+  it('shows analyzing, coding, and debugging progress states', () => {
     const { rerender } = render(
       <ScreenVisionControls
-        snapshot={{ ...INITIAL_SCREEN_VISION_SNAPSHOT, phase: 'analyzing', pendingAction: 'understand' }}
+        snapshot={{
+          ...INITIAL_SCREEN_VISION_SNAPSHOT,
+          phase: 'analyzing',
+          pendingAction: 'understand',
+        }}
         canUnderstand={false}
         canScreenCode={false}
+        canScreenDebug={false}
         showDisclosure={false}
         onUnderstand={vi.fn()}
         onScreenCoding={vi.fn()}
+        onScreenDebugging={vi.fn()}
         onCodingInstructionChange={vi.fn()}
+        onDebuggingInstructionChange={vi.fn()}
         onAcknowledgeAndContinue={vi.fn()}
         onCancelDisclosure={vi.fn()}
       />,
@@ -81,40 +92,53 @@ describe('ScreenVisionControls', () => {
 
     rerender(
       <ScreenVisionControls
-        snapshot={{ ...INITIAL_SCREEN_VISION_SNAPSHOT, phase: 'analyzing', pendingAction: 'coding' }}
+        snapshot={{
+          ...INITIAL_SCREEN_VISION_SNAPSHOT,
+          phase: 'analyzing',
+          pendingAction: 'debugging',
+        }}
         canUnderstand={false}
         canScreenCode={false}
+        canScreenDebug={false}
         showDisclosure={false}
         onUnderstand={vi.fn()}
         onScreenCoding={vi.fn()}
+        onScreenDebugging={vi.fn()}
         onCodingInstructionChange={vi.fn()}
+        onDebuggingInstructionChange={vi.fn()}
         onAcknowledgeAndContinue={vi.fn()}
         onCancelDisclosure={vi.fn()}
       />,
     );
-    expect(screen.getByTestId('screen-vision-status')).toHaveTextContent(/Solving coding problem/i);
+    expect(screen.getByTestId('screen-vision-status')).toHaveTextContent(/Diagnosing screen/i);
   });
 
-  it('accepts an optional coding instruction without submitting on type', async () => {
+  it('accepts an optional debugging instruction without submitting on type', async () => {
     const user = userEvent.setup();
     const onInstruction = vi.fn();
-    const onScreenCoding = vi.fn();
+    const onScreenDebugging = vi.fn();
     render(
       <ScreenVisionControls
         snapshot={INITIAL_SCREEN_VISION_SNAPSHOT}
         canUnderstand
         canScreenCode
+        canScreenDebug
         showDisclosure={false}
-        codingInstruction=""
+        debuggingInstruction=""
         onUnderstand={vi.fn()}
-        onScreenCoding={onScreenCoding}
-        onCodingInstructionChange={onInstruction}
+        onScreenCoding={vi.fn()}
+        onScreenDebugging={onScreenDebugging}
+        onCodingInstructionChange={vi.fn()}
+        onDebuggingInstructionChange={onInstruction}
         onAcknowledgeAndContinue={vi.fn()}
         onCancelDisclosure={vi.fn()}
       />,
     );
-    await user.type(screen.getByTestId('screen-vision-coding-instruction'), 'Solve in Python');
+    await user.type(
+      screen.getByTestId('screen-vision-debugging-instruction'),
+      'Explain this stack trace',
+    );
     expect(onInstruction).toHaveBeenCalled();
-    expect(onScreenCoding).not.toHaveBeenCalled();
+    expect(onScreenDebugging).not.toHaveBeenCalled();
   });
 });

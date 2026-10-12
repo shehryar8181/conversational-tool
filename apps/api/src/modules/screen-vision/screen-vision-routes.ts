@@ -52,9 +52,9 @@ export async function registerScreenVisionRoutes(app: FastifyInstance): Promise<
       bodyLimit: SCREEN_VISION_BODY_LIMIT_BYTES,
       schema: {
         tags: ['screen-vision'],
-        summary: 'Analyze a captured screenshot (vision or screen coding)',
+        summary: 'Analyze a captured screenshot (vision, coding, or debugging)',
         description:
-          'Explicit multimodal screen analysis. purpose=understand (M27 default) returns grounded visual explanation; purpose=coding (M28) applies Coding Mode policies to the visible programming task. Requires authentication and a user-initiated client action with consent. Does not implement screen debugging (M29).',
+          'Explicit multimodal screen analysis. purpose=understand (M27 default) returns grounded visual explanation; purpose=coding (M28) applies Coding Mode policies; purpose=debugging (M29) applies Debugging Mode policies to visible failure evidence. Requires authentication and a user-initiated client action with consent.',
       },
       preHandler: requireAuthenticated,
     },

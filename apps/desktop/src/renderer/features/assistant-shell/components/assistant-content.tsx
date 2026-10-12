@@ -33,8 +33,10 @@ export interface AssistantContentProps {
   readonly screenVisionSnapshot: DesktopScreenVisionSnapshot;
   readonly screenVisionCanUnderstand: boolean;
   readonly screenVisionCanScreenCode: boolean;
+  readonly screenVisionCanScreenDebug: boolean;
   readonly screenVisionShowDisclosure: boolean;
   readonly screenVisionCodingInstruction: string;
+  readonly screenVisionDebuggingInstruction: string;
   readonly activeView: 'assistant' | 'settings' | 'profile';
   readonly profileDraft: ProfessionalProfileDraft;
   readonly profileDirty: boolean;
@@ -84,7 +86,9 @@ export interface AssistantContentProps {
   readonly onStopScreenChangeMonitoring: () => void;
   readonly onUnderstandScreen: () => void;
   readonly onScreenCoding: () => void;
+  readonly onScreenDebugging: () => void;
   readonly onScreenCodingInstructionChange: (value: string) => void;
+  readonly onScreenDebuggingInstructionChange: (value: string) => void;
   readonly onAcknowledgeVisionDisclosure: () => void;
   readonly onCancelVisionDisclosure: () => void;
 }
@@ -106,8 +110,10 @@ export function AssistantContent({
   screenVisionSnapshot,
   screenVisionCanUnderstand,
   screenVisionCanScreenCode,
+  screenVisionCanScreenDebug,
   screenVisionShowDisclosure,
   screenVisionCodingInstruction,
+  screenVisionDebuggingInstruction,
   activeView,
   profileDraft,
   profileDirty,
@@ -154,7 +160,9 @@ export function AssistantContent({
   onStopScreenChangeMonitoring,
   onUnderstandScreen,
   onScreenCoding,
+  onScreenDebugging,
   onScreenCodingInstructionChange,
+  onScreenDebuggingInstructionChange,
   onAcknowledgeVisionDisclosure,
   onCancelVisionDisclosure,
 }: AssistantContentProps) {
@@ -241,8 +249,10 @@ export function AssistantContent({
                   screenVisionSnapshot={screenVisionSnapshot}
                   screenVisionCanUnderstand={screenVisionCanUnderstand}
                   screenVisionCanScreenCode={screenVisionCanScreenCode}
+                  screenVisionCanScreenDebug={screenVisionCanScreenDebug}
                   screenVisionShowDisclosure={screenVisionShowDisclosure}
                   screenVisionCodingInstruction={screenVisionCodingInstruction}
+                  screenVisionDebuggingInstruction={screenVisionDebuggingInstruction}
                   busy={
                     assistanceSnapshot.phase === 'evaluating' ||
                     assistanceSnapshot.phase === 'generating' ||
@@ -267,7 +277,9 @@ export function AssistantContent({
                   onStopScreenChangeMonitoring={onStopScreenChangeMonitoring}
                   onUnderstandScreen={onUnderstandScreen}
                   onScreenCoding={onScreenCoding}
+                  onScreenDebugging={onScreenDebugging}
                   onScreenCodingInstructionChange={onScreenCodingInstructionChange}
+                  onScreenDebuggingInstructionChange={onScreenDebuggingInstructionChange}
                   onAcknowledgeVisionDisclosure={onAcknowledgeVisionDisclosure}
                   onCancelVisionDisclosure={onCancelVisionDisclosure}
                 />

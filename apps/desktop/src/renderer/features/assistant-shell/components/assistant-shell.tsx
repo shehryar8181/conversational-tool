@@ -119,8 +119,10 @@ export function AssistantShell() {
         screenVisionSnapshot={screenVision.snapshot}
         screenVisionCanUnderstand={screenVision.canUnderstand}
         screenVisionCanScreenCode={screenVision.canScreenCode}
+        screenVisionCanScreenDebug={screenVision.canScreenDebug}
         screenVisionShowDisclosure={screenVision.showDisclosure}
         screenVisionCodingInstruction={screenVision.codingInstruction}
+        screenVisionDebuggingInstruction={screenVision.debuggingInstruction}
         activeView={activeView}
         profileDraft={professionalProfile.draft}
         profileDirty={professionalProfile.dirty}
@@ -219,7 +221,11 @@ export function AssistantShell() {
         onScreenCoding={() => {
           void screenVision.requestScreenCoding();
         }}
+        onScreenDebugging={() => {
+          void screenVision.requestScreenDebugging();
+        }}
         onScreenCodingInstructionChange={screenVision.setCodingInstruction}
+        onScreenDebuggingInstructionChange={screenVision.setDebuggingInstruction}
         onAcknowledgeVisionDisclosure={() => {
           void screenVision.acknowledgeAndContinue();
         }}

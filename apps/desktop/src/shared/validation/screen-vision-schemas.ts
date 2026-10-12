@@ -29,7 +29,7 @@ export const screenVisionUnderstandIpcRequestSchema = z
       return bytes;
     }),
     instruction: z.string().trim().min(1).max(1_500).optional(),
-    purpose: z.enum(['understand', 'coding']).optional(),
+    purpose: z.enum(['understand', 'coding', 'debugging']).optional(),
     conversationMode: z.string().trim().min(1).max(64).optional(),
     responseStyle: z.string().trim().min(1).max(32).optional(),
     outputLanguage: z.string().trim().min(1).max(64).optional(),

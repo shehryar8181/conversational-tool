@@ -18,7 +18,7 @@ M28 does **not** provide:
 - Automatic coding on capture, screen-change, or transcript questions
 - Persistent conversation-mode changes when screen coding runs
 - OCR libraries or third-party text-extraction APIs
-- Screen debugging workflows (M29)
+- Screen debugging workflows (M29; see `screen-debugging-assistance.md`)
 - Code execution, compilers, IDE integration, or screenshot history
 
 ## Architecture
