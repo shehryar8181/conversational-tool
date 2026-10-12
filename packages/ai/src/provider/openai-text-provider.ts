@@ -8,9 +8,12 @@ import type {
   TextGenerationResponse,
   TextGenerationStatus,
   TextGenerationStreamHandlers,
+  TextInputImageMimeType,
+  TextInputPart,
   TextModelProvider,
   TextOutputFormat,
 } from './types.js';
+import { TEXT_INPUT_IMAGE_MIME_TYPES } from './types.js';
 
 export interface OpenAiTextProviderConfig {
   readonly apiKey: string;
@@ -210,7 +213,7 @@ function buildResponsesCreateParams(
   return {
     model,
     instructions: request.instructions,
-    input: request.input,
+    input: mapResponsesInput(request.input),
     max_output_tokens: request.maxOutputTokens,
     store: false,
     ...(outputFormat.type === 'json_schema'
@@ -226,6 +229,38 @@ function buildResponsesCreateParams(
         }
       : {}),
   };
+}
+
+/**
+ * Map provider-neutral input to OpenAI Responses API `input`.
+ * Image bytes are encoded here only — never logged.
+ */
+export function mapResponsesInput(
+  input: TextGenerationRequest['input'],
+): string | readonly Record<string, unknown>[] {
+  if (typeof input === 'string') {
+    return input;
+  }
+
+  const content: Record<string, unknown>[] = [];
+  for (const part of input) {
+    if (part.type === 'input_text') {
+      content.push({ type: 'input_text', text: part.text });
+      continue;
+    }
+    const base64 = Buffer.from(part.data).toString('base64');
+    content.push({
+      type: 'input_image',
+      image_url: `data:${part.mimeType};base64,${base64}`,
+    });
+  }
+
+  return [
+    {
+      role: 'user',
+      content,
+    },
+  ];
 }
 
 function finalizeResponse(
@@ -281,15 +316,13 @@ export function extractJsonStringField(partialJson: string, field: string): stri
 }
 
 export function validateTextGenerationRequest(request: TextGenerationRequest): void {
-  if (typeof request.instructions !== 'string' || typeof request.input !== 'string') {
+  if (typeof request.instructions !== 'string') {
     throw createAiProviderError('invalid_request');
   }
   if (request.instructions.length > TEXT_GENERATION_BOUNDS.maxInstructionsChars) {
     throw createAiProviderError('invalid_request');
   }
-  if (request.input.length > TEXT_GENERATION_BOUNDS.maxInputChars) {
-    throw createAiProviderError('invalid_request');
-  }
+  validateTextGenerationInput(request.input);
   if (
     !Number.isFinite(request.maxOutputTokens) ||
     request.maxOutputTokens < TEXT_GENERATION_BOUNDS.minOutputTokens ||
@@ -314,6 +347,62 @@ export function validateTextGenerationRequest(request: TextGenerationRequest): v
     throw createAiProviderError('invalid_request');
   }
   validateOutputFormat(request.outputFormat);
+}
+
+const ALLOWED_IMAGE_MIME = new Set<string>(TEXT_INPUT_IMAGE_MIME_TYPES);
+
+export function validateTextGenerationInput(input: TextGenerationRequest['input']): void {
+  if (typeof input === 'string') {
+    if (input.length > TEXT_GENERATION_BOUNDS.maxInputChars) {
+      throw createAiProviderError('invalid_request');
+    }
+    return;
+  }
+
+  if (!Array.isArray(input) || input.length === 0) {
+    throw createAiProviderError('invalid_request');
+  }
+
+  let imageCount = 0;
+  let textChars = 0;
+  for (const part of input as readonly TextInputPart[]) {
+    if (!part || typeof part !== 'object') {
+      throw createAiProviderError('invalid_request');
+    }
+    if (part.type === 'input_text') {
+      if (typeof part.text !== 'string') {
+        throw createAiProviderError('invalid_request');
+      }
+      textChars += part.text.length;
+      continue;
+    }
+    if (part.type === 'input_image') {
+      imageCount += 1;
+      if (imageCount > TEXT_GENERATION_BOUNDS.maxInputImages) {
+        throw createAiProviderError('invalid_request');
+      }
+      if (!ALLOWED_IMAGE_MIME.has(part.mimeType)) {
+        throw createAiProviderError('invalid_request');
+      }
+      if (
+        !(part.data instanceof Uint8Array) ||
+        part.data.byteLength < 1 ||
+        part.data.byteLength > TEXT_GENERATION_BOUNDS.maxImageBytes
+      ) {
+        throw createAiProviderError('invalid_request');
+      }
+      continue;
+    }
+    throw createAiProviderError('invalid_request');
+  }
+
+  if (textChars > TEXT_GENERATION_BOUNDS.maxInputChars) {
+    throw createAiProviderError('invalid_request');
+  }
+}
+
+export function isTextInputImageMimeType(value: string): value is TextInputImageMimeType {
+  return ALLOWED_IMAGE_MIME.has(value);
 }
 
 function validateOutputFormat(format: TextOutputFormat | undefined): void {

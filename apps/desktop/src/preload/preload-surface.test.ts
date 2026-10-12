@@ -29,6 +29,7 @@ describe('preload surface', () => {
     expect(apiSource).toContain('screenCaptureCapture');
     expect(apiSource).toContain('screenChangeStart');
     expect(apiSource).toContain('screenChangeStop');
+    expect(apiSource).toContain('screenVisionUnderstand');
     expect(eventsSource).toContain('DESKTOP_EVENT_SCREEN_CHANGE_STATE');
     expect(apiSource).not.toContain('ipcRenderer.invoke(channel');
   });

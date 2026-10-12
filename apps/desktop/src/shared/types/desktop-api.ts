@@ -36,6 +36,10 @@ import type {
   ScreenChangeStartResult,
   ScreenChangeStopResult,
 } from './screen-change-types.js';
+import type {
+  ScreenVisionUnderstandRequest,
+  ScreenVisionUnderstandResult,
+} from './screen-vision-types.js';
 
 export type DesktopRuntimeEnvironment = 'development' | 'packaged';
 
@@ -114,6 +118,10 @@ export interface DesktopScreenChangeApi {
   onStateChanged(callback: (snapshot: DesktopScreenChangeSnapshot) => void): () => void;
 }
 
+export interface DesktopScreenVisionApi {
+  understand(request: ScreenVisionUnderstandRequest): Promise<ScreenVisionUnderstandResult>;
+}
+
 export interface DesktopAPI {
   getApplicationInfo(): Promise<ApplicationInfo>;
   windowControls: DesktopWindowControls;
@@ -125,6 +133,7 @@ export interface DesktopAPI {
   professionalProfile: DesktopProfessionalProfileApi;
   screenCapture: DesktopScreenCaptureApi;
   screenChange: DesktopScreenChangeApi;
+  screenVision: DesktopScreenVisionApi;
 }
 
 declare global {

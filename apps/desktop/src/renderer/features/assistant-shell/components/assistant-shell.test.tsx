@@ -15,6 +15,7 @@ function createMockApi(overrides?: {
   professionalProfile?: Partial<DesktopAPI['professionalProfile']>;
   screenCapture?: Partial<DesktopAPI['screenCapture']>;
   screenChange?: Partial<DesktopAPI['screenChange']>;
+  screenVision?: Partial<DesktopAPI['screenVision']>;
 }): DesktopAPI {
   const windowState = {
     isVisible: true,
@@ -167,6 +168,14 @@ function createMockApi(overrides?: {
       })),
       onStateChanged: vi.fn(() => () => undefined),
       ...overrides?.screenChange,
+    },
+    screenVision: {
+      understand: vi.fn(async () => ({
+        ok: false,
+        message: 'not implemented in mock',
+        code: 'failed' as const,
+      })),
+      ...overrides?.screenVision,
     },
   };
 }

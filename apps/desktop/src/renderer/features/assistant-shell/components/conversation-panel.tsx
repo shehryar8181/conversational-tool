@@ -6,6 +6,7 @@ import { Badge, Button, Card, CardContent } from '@project/ui';
 import type { DesktopAssistanceSnapshot } from '../../../../shared/types/assistance-types.js';
 import type { DesktopScreenCaptureSnapshot } from '../../../../shared/types/screen-capture-types.js';
 import type { DesktopScreenChangeSnapshot } from '../../../../shared/types/screen-change-types.js';
+import type { DesktopScreenVisionSnapshot } from '../../../../shared/types/screen-vision-types.js';
 import type { DesktopTranscriptionSnapshot } from '../../../../shared/types/transcription-types.js';
 import { ScreenCapturePanel } from '../../screen-capture/components/screen-capture-panel.js';
 import { buildActiveTranscriptionDisplay } from './active-transcription-display.js';
@@ -20,6 +21,9 @@ export interface ConversationPanelProps {
   readonly screenCaptureSnapshot: DesktopScreenCaptureSnapshot;
   readonly screenChangeSnapshot: DesktopScreenChangeSnapshot;
   readonly screenChangeCanStart: boolean;
+  readonly screenVisionSnapshot: DesktopScreenVisionSnapshot;
+  readonly screenVisionCanUnderstand: boolean;
+  readonly screenVisionShowDisclosure: boolean;
   readonly busy: boolean;
   readonly onStart: () => void;
   readonly onStop: () => void;
@@ -34,6 +38,9 @@ export interface ConversationPanelProps {
   readonly onClearScreenCapture: () => void;
   readonly onStartScreenChangeMonitoring: () => void;
   readonly onStopScreenChangeMonitoring: () => void;
+  readonly onUnderstandScreen: () => void;
+  readonly onAcknowledgeVisionDisclosure: () => void;
+  readonly onCancelVisionDisclosure: () => void;
 }
 
 /**
@@ -50,6 +57,9 @@ export function ConversationPanel({
   screenCaptureSnapshot,
   screenChangeSnapshot,
   screenChangeCanStart,
+  screenVisionSnapshot,
+  screenVisionCanUnderstand,
+  screenVisionShowDisclosure,
   busy,
   onStart,
   onStop,
@@ -64,6 +74,9 @@ export function ConversationPanel({
   onClearScreenCapture,
   onStartScreenChangeMonitoring,
   onStopScreenChangeMonitoring,
+  onUnderstandScreen,
+  onAcknowledgeVisionDisclosure,
+  onCancelVisionDisclosure,
 }: ConversationPanelProps) {
   const transportReady = realtimeSnapshot.phase === 'connected';
   const listening =
@@ -251,6 +264,9 @@ export function ConversationPanel({
           snapshot={screenCaptureSnapshot}
           screenChangeSnapshot={screenChangeSnapshot}
           screenChangeCanStart={screenChangeCanStart}
+          screenVisionSnapshot={screenVisionSnapshot}
+          screenVisionCanUnderstand={screenVisionCanUnderstand}
+          screenVisionShowDisclosure={screenVisionShowDisclosure}
           onOpenPicker={onOpenScreenCapture}
           onCancelPicker={onCancelScreenCapturePicker}
           onSelectSource={onSelectScreenCaptureSource}
@@ -259,6 +275,9 @@ export function ConversationPanel({
           onClear={onClearScreenCapture}
           onStartScreenChangeMonitoring={onStartScreenChangeMonitoring}
           onStopScreenChangeMonitoring={onStopScreenChangeMonitoring}
+          onUnderstandScreen={onUnderstandScreen}
+          onAcknowledgeVisionDisclosure={onAcknowledgeVisionDisclosure}
+          onCancelVisionDisclosure={onCancelVisionDisclosure}
         />
 
         <div className="flex flex-wrap gap-2">

@@ -12,6 +12,7 @@ import type {
   DesktopRealtimeApi,
   DesktopScreenCaptureApi,
   DesktopScreenChangeApi,
+  DesktopScreenVisionApi,
   DesktopTranscriptionApi,
 } from '../shared/types/desktop-api.js';
 import type { UpsertProfessionalProfileInput } from '../shared/types/professional-profile-types.js';
@@ -28,6 +29,7 @@ import type {
 } from '../shared/types/transcription-types.js';
 import type { ScreenCaptureCaptureRequest } from '../shared/types/screen-capture-types.js';
 import type { ScreenChangeStartRequest } from '../shared/types/screen-change-types.js';
+import type { ScreenVisionUnderstandRequest } from '../shared/types/screen-vision-types.js';
 import { IpcInvokeChannels } from '../shared/ipc/ipc-channels.js';
 import { subscribeToDesktopEvent } from './event-subscriptions.js';
 import {
@@ -164,6 +166,13 @@ function createScreenChangeApi(): DesktopScreenChangeApi {
   };
 }
 
+function createScreenVisionApi(): DesktopScreenVisionApi {
+  return {
+    understand: (request: ScreenVisionUnderstandRequest) =>
+      ipcRenderer.invoke(IpcInvokeChannels.screenVisionUnderstand, request),
+  };
+}
+
 export function createDesktopApi(): DesktopAPI {
   return {
     getApplicationInfo: () =>
@@ -188,5 +197,6 @@ export function createDesktopApi(): DesktopAPI {
     professionalProfile: createProfessionalProfileApi(),
     screenCapture: createScreenCaptureApi(),
     screenChange: createScreenChangeApi(),
+    screenVision: createScreenVisionApi(),
   };
 }

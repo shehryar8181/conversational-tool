@@ -496,6 +496,51 @@ export function useDesktopAssistance({
     });
   }, [publish]);
 
+  /** Apply an explicit M27 vision-understanding result to the answer panel. */
+  const applyVisionSuggestion = useCallback(
+    (input: {
+      readonly suggestionId: string;
+      readonly requestId: string;
+      readonly suggestedReply: string;
+      readonly responseLanguage?: string;
+      readonly requiresPersonalization: boolean;
+      readonly sourceQuestionText: string;
+    }) => {
+      generationRef.current += 1;
+      const completed: DesktopAssistanceSuggestion = {
+        suggestionId: input.suggestionId,
+        requestId: input.requestId,
+        suggestedReply: input.suggestedReply,
+        responseLanguage: input.responseLanguage,
+        triggerType: 'request',
+        requiresPersonalization: input.requiresPersonalization,
+        automatic: false,
+        sourceSegmentIds: [],
+        questionId: input.suggestionId,
+        sourceQuestionText: input.sourceQuestionText,
+        streaming: false,
+      };
+      setSnapshot((current) => {
+        const history = [
+          ...current.answerHistory.filter((item) => item.suggestionId !== completed.suggestionId),
+          completed,
+        ].slice(-MAX_ASSISTANCE_ANSWER_HISTORY);
+        const next = {
+          ...current,
+          phase: 'completed' as const,
+          suggestion: completed,
+          answerHistory: history,
+          pendingRequestId: null,
+          errorCode: null,
+          errorMessage: null,
+        };
+        snapshotRef.current = next;
+        return next;
+      });
+    },
+    [],
+  );
+
   const statusLabel = useMemo(() => {
     switch (snapshot.phase) {
       case 'evaluating':
@@ -529,6 +574,7 @@ export function useDesktopAssistance({
     suggestResponse,
     copySuggestion,
     dismissSuggestion,
+    applyVisionSuggestion,
     reset,
   };
 }

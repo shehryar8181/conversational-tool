@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INITIAL_ASSISTANCE_SNAPSHOT } from '../../../../shared/types/assistance-types.js';
 import { INITIAL_SCREEN_CAPTURE_SNAPSHOT } from '../../../../shared/types/screen-capture-types.js';
 import { INITIAL_SCREEN_CHANGE_SNAPSHOT } from '../../../../shared/types/screen-change-types.js';
+import { INITIAL_SCREEN_VISION_SNAPSHOT } from '../../../../shared/types/screen-vision-types.js';
 import { INITIAL_TRANSCRIPTION_SNAPSHOT } from '../../../../shared/types/transcription-types.js';
 import { ConversationPanel } from './conversation-panel.js';
 
@@ -20,6 +21,9 @@ const screenCaptureProps = {
   screenCaptureSnapshot: INITIAL_SCREEN_CAPTURE_SNAPSHOT,
   screenChangeSnapshot: INITIAL_SCREEN_CHANGE_SNAPSHOT,
   screenChangeCanStart: false,
+  screenVisionSnapshot: INITIAL_SCREEN_VISION_SNAPSHOT,
+  screenVisionCanUnderstand: false,
+  screenVisionShowDisclosure: false,
   onOpenScreenCapture: vi.fn(),
   onCancelScreenCapturePicker: vi.fn(),
   onSelectScreenCaptureSource: vi.fn(),
@@ -28,6 +32,9 @@ const screenCaptureProps = {
   onClearScreenCapture: vi.fn(),
   onStartScreenChangeMonitoring: vi.fn(),
   onStopScreenChangeMonitoring: vi.fn(),
+  onUnderstandScreen: vi.fn(),
+  onAcknowledgeVisionDisclosure: vi.fn(),
+  onCancelVisionDisclosure: vi.fn(),
 };
 
 describe('ConversationPanel', () => {

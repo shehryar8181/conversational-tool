@@ -145,6 +145,13 @@ function createAuthApi(overrides?: Partial<DesktopAPI['auth']>): DesktopAPI {
       })),
       onStateChanged: vi.fn(() => () => undefined),
     },
+    screenVision: {
+      understand: vi.fn(async () => ({
+        ok: false,
+        message: 'unused',
+        code: 'failed' as const,
+      })),
+    },
   };
 }
 

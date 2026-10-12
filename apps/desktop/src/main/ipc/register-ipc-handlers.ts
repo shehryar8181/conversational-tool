@@ -8,6 +8,7 @@ import { createRealtimeHandlers } from '../realtime/realtime-handlers.js';
 import { createTranscriptionHandlers } from '../realtime/transcription-handlers.js';
 import { createScreenCaptureHandlers } from '../screen-capture/screen-capture-handlers.js';
 import { createScreenChangeHandlers } from '../screen-change/screen-change-handlers.js';
+import { createScreenVisionHandlers } from '../screen-vision/screen-vision-handlers.js';
 import { mainLogger } from '../lib/logger.js';
 import { IpcInvokeChannels } from './ipc-channels.js';
 import { IpcValidationError } from './ipc-validation.js';
@@ -36,6 +37,7 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
   const audioSourceHandlers = createAudioSourceHandlers();
   const screenCaptureHandlers = createScreenCaptureHandlers(context);
   const screenChangeHandlers = createScreenChangeHandlers(context);
+  const screenVisionHandlers = createScreenVisionHandlers(context);
   screenChangeDispose = () => {
     screenChangeHandlers.dispose();
   };
@@ -93,6 +95,7 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
   ipcMain.handle(IpcInvokeChannels.screenChangeStart, wrap(screenChangeHandlers.start));
   ipcMain.handle(IpcInvokeChannels.screenChangeStop, wrap(screenChangeHandlers.stop));
   ipcMain.handle(IpcInvokeChannels.screenChangeGetSnapshot, wrap(screenChangeHandlers.getSnapshot));
+  ipcMain.handle(IpcInvokeChannels.screenVisionUnderstand, wrap(screenVisionHandlers.understand));
 
   registered = true;
   mainLogger.info('Registered desktop IPC handlers', {
@@ -100,6 +103,7 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
     screenCaptureCapture: IpcInvokeChannels.screenCaptureCapture,
     screenChangeStart: IpcInvokeChannels.screenChangeStart,
     screenChangeStop: IpcInvokeChannels.screenChangeStop,
+    screenVisionUnderstand: IpcInvokeChannels.screenVisionUnderstand,
   });
 }
 

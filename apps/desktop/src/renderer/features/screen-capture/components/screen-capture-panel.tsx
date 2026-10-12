@@ -13,12 +13,17 @@ import {
 
 import type { DesktopScreenCaptureSnapshot } from '../../../../shared/types/screen-capture-types.js';
 import type { DesktopScreenChangeSnapshot } from '../../../../shared/types/screen-change-types.js';
+import type { DesktopScreenVisionSnapshot } from '../../../../shared/types/screen-vision-types.js';
 import { ScreenChangeControls } from '../../screen-change/components/screen-change-controls.js';
+import { ScreenVisionControls } from '../../screen-vision/components/screen-vision-controls.js';
 
 export interface ScreenCapturePanelProps {
   readonly snapshot: DesktopScreenCaptureSnapshot;
   readonly screenChangeSnapshot?: DesktopScreenChangeSnapshot;
   readonly screenChangeCanStart?: boolean;
+  readonly screenVisionSnapshot?: DesktopScreenVisionSnapshot;
+  readonly screenVisionCanUnderstand?: boolean;
+  readonly screenVisionShowDisclosure?: boolean;
   readonly disabled?: boolean;
   readonly onOpenPicker: () => void;
   readonly onCancelPicker: () => void;
@@ -28,12 +33,18 @@ export interface ScreenCapturePanelProps {
   readonly onClear: () => void;
   readonly onStartScreenChangeMonitoring?: () => void;
   readonly onStopScreenChangeMonitoring?: () => void;
+  readonly onUnderstandScreen?: () => void;
+  readonly onAcknowledgeVisionDisclosure?: () => void;
+  readonly onCancelVisionDisclosure?: () => void;
 }
 
 export function ScreenCapturePanel({
   snapshot,
   screenChangeSnapshot,
   screenChangeCanStart = false,
+  screenVisionSnapshot,
+  screenVisionCanUnderstand = false,
+  screenVisionShowDisclosure = false,
   disabled = false,
   onOpenPicker,
   onCancelPicker,
@@ -43,6 +54,9 @@ export function ScreenCapturePanel({
   onClear,
   onStartScreenChangeMonitoring,
   onStopScreenChangeMonitoring,
+  onUnderstandScreen,
+  onAcknowledgeVisionDisclosure,
+  onCancelVisionDisclosure,
 }: ScreenCapturePanelProps) {
   const pickerOpen = snapshot.phase === 'listing' || snapshot.phase === 'selecting';
   const capturing = snapshot.phase === 'capturing';
@@ -136,8 +150,24 @@ export function ScreenCapturePanel({
             />
           </div>
           <p className="mt-2 text-[11px] text-muted-foreground">
-            Kept in memory only for this session. Not sent to AI or saved to disk.
+            Kept in memory only for this session until you explicitly analyze it. Not saved to disk.
           </p>
+          {screenVisionSnapshot &&
+          onUnderstandScreen &&
+          onAcknowledgeVisionDisclosure &&
+          onCancelVisionDisclosure ? (
+            <div className="mt-2 border-t border-border/60 pt-2">
+              <ScreenVisionControls
+                snapshot={screenVisionSnapshot}
+                canUnderstand={screenVisionCanUnderstand}
+                showDisclosure={screenVisionShowDisclosure}
+                disabled={disabled || capturing}
+                onUnderstand={onUnderstandScreen}
+                onAcknowledgeAndUnderstand={onAcknowledgeVisionDisclosure}
+                onCancelDisclosure={onCancelVisionDisclosure}
+              />
+            </div>
+          ) : null}
         </div>
       ) : null}
 

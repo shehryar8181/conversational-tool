@@ -28,15 +28,45 @@ export type TextOutputFormat =
       readonly strict?: boolean;
     };
 
+/** Supported image MIME types for multimodal generation (M27). */
+export const TEXT_INPUT_IMAGE_MIME_TYPES = [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+] as const;
+export type TextInputImageMimeType = (typeof TEXT_INPUT_IMAGE_MIME_TYPES)[number];
+
+export interface TextInputTextPart {
+  readonly type: 'input_text';
+  readonly text: string;
+}
+
+/**
+ * Provider-neutral image part. Adapters encode bytes into provider-specific shapes.
+ * Never log `data`.
+ */
+export interface TextInputImagePart {
+  readonly type: 'input_image';
+  readonly mimeType: TextInputImageMimeType;
+  readonly data: Uint8Array;
+}
+
+export type TextInputPart = TextInputTextPart | TextInputImagePart;
+
 /**
  * Bounded text-generation request.
  * Instructions and input are kept separate so adapters can map them safely.
+ * `input` may be a plain string (text-only) or multimodal parts (M27).
  */
 export interface TextGenerationRequest {
   /** Privileged system / developer instructions (never untrusted transcript). */
   readonly instructions: string;
-  /** Untrusted or application-framed user/input content. */
-  readonly input: string;
+  /**
+   * Untrusted or application-framed user/input content.
+   * Prefer a string for text-only requests. Use parts when an explicit image is attached.
+   */
+  readonly input: string | readonly TextInputPart[];
   readonly outputFormat?: TextOutputFormat;
   readonly maxOutputTokens: number;
   readonly timeoutMs?: number;

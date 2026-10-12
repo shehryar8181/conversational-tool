@@ -1,0 +1,142 @@
+import { randomUUID } from 'node:crypto';
+
+import {
+  createAnswerEngine,
+  createAssistanceError,
+  createTextModelProvider,
+  DEFAULT_VISION_UNDERSTANDING_INSTRUCTION,
+  isAiProviderError,
+  isAssistanceServiceError,
+  TEXT_GENERATION_BOUNDS,
+  type AnswerEngine,
+  type AnswerGenerationResult,
+} from '@project/ai';
+import type { AssistanceConfig } from '@project/config';
+
+import type { ScreenVisionUnderstandRequest } from './screen-vision-schemas.js';
+
+export interface ScreenVisionServiceDeps {
+  readonly config: AssistanceConfig;
+  readonly answerEngine?: AnswerEngine;
+}
+
+export interface ScreenVisionUnderstandResult {
+  readonly requestId: string;
+  readonly captureId: string;
+  readonly answerId: string;
+  readonly answerText: string;
+  readonly responseLanguage?: string;
+  readonly requiresPersonalization: boolean;
+}
+
+function decodePngBase64(imageBase64: string): Uint8Array {
+  let bytes: Buffer;
+  try {
+    bytes = Buffer.from(imageBase64, 'base64');
+  } catch {
+    throw createAssistanceError('ASSISTANCE_INVALID_SETTINGS', 'invalid_output');
+  }
+  if (bytes.byteLength < 8 || bytes.byteLength > TEXT_GENERATION_BOUNDS.maxImageBytes) {
+    throw createAssistanceError('ASSISTANCE_INVALID_SETTINGS', 'invalid_output');
+  }
+  // PNG magic number
+  if (
+    bytes[0] !== 0x89 ||
+    bytes[1] !== 0x50 ||
+    bytes[2] !== 0x4e ||
+    bytes[3] !== 0x47 ||
+    bytes[4] !== 0x0d ||
+    bytes[5] !== 0x0a ||
+    bytes[6] !== 0x1a ||
+    bytes[7] !== 0x0a
+  ) {
+    throw createAssistanceError('ASSISTANCE_INVALID_SETTINGS', 'invalid_output');
+  }
+  return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+}
+
+export class ScreenVisionService {
+  private readonly config: AssistanceConfig;
+  private readonly answerEngine: AnswerEngine;
+
+  constructor(deps: ScreenVisionServiceDeps) {
+    this.config = deps.config;
+    if (deps.answerEngine) {
+      this.answerEngine = deps.answerEngine;
+      return;
+    }
+    if (!deps.config.enabled || !deps.config.openaiApiKey) {
+      throw createAssistanceError('ASSISTANCE_NOT_CONFIGURED', 'missing_configuration');
+    }
+    const textProvider = createTextModelProvider({
+      provider: deps.config.textProvider,
+      apiKey: deps.config.openaiApiKey,
+      model: deps.config.visionModel,
+      requestTimeoutMs: Math.max(deps.config.requestTimeoutMs, 45_000),
+    });
+    this.answerEngine = createAnswerEngine({
+      textProvider,
+      maxOutputTokens: deps.config.maxOutputTokens,
+      maxAnswerChars: deps.config.maxSuggestionChars,
+    });
+  }
+
+  async understand(
+    body: ScreenVisionUnderstandRequest,
+    options?: { readonly abortSignal?: AbortSignal },
+  ): Promise<ScreenVisionUnderstandResult> {
+    if (!this.config.enabled || !this.config.openaiApiKey) {
+      throw createAssistanceError('ASSISTANCE_NOT_CONFIGURED', 'missing_configuration');
+    }
+
+    const pngBytes = decodePngBase64(body.imageBase64);
+    const instruction =
+      body.instruction?.trim() || DEFAULT_VISION_UNDERSTANDING_INSTRUCTION;
+    const questionId = randomUUID();
+
+    let result: AnswerGenerationResult;
+    try {
+      result = await this.answerEngine.generate({
+        requestId: body.requestId,
+        questionId,
+        questionText: instruction,
+        triggerType: 'request',
+        conversationMode: body.conversationMode ?? 'general',
+        responseStyle: body.responseStyle ?? 'balanced',
+        outputLanguage: body.outputLanguage ?? 'same',
+        segments: [],
+        screenImage: {
+          captureId: body.captureId,
+          mimeType: body.mimeType,
+          bytes: pngBytes,
+          width: body.width,
+          height: body.height,
+        },
+        abortSignal: options?.abortSignal,
+      });
+    } catch (error) {
+      if (isAssistanceServiceError(error)) {
+        throw error;
+      }
+      if (isAiProviderError(error) && error.category === 'unsupported_model') {
+        throw createAssistanceError('ASSISTANCE_PROVIDER_REJECTED', 'unsupported_configuration', {
+          cause: error,
+        });
+      }
+      throw error;
+    }
+
+    if (result.status !== 'completed' || !result.answerText.trim()) {
+      throw createAssistanceError('ASSISTANCE_INVALID_MODEL_OUTPUT', 'invalid_output');
+    }
+
+    return {
+      requestId: body.requestId,
+      captureId: body.captureId,
+      answerId: result.answerId,
+      answerText: result.answerText,
+      responseLanguage: result.responseLanguage,
+      requiresPersonalization: result.requiresPersonalization,
+    };
+  }
+}

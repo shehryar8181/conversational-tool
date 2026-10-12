@@ -4,6 +4,7 @@ import { registerAccountRoutes } from '../../modules/account/index.js';
 import { registerAdminRoutes } from '../../modules/admin/index.js';
 import { registerDeviceRoutes } from '../../modules/devices/index.js';
 import { registerProfessionalProfileRoutes } from '../../modules/professional-profile/index.js';
+import { registerScreenVisionRoutes } from '../../modules/screen-vision/index.js';
 import { registerSessionRoutes } from '../../modules/sessions/index.js';
 import { registerWorkspaceRoutes } from '../../modules/workspaces/index.js';
 import { API_V1_PREFIX } from './route-context.js';
@@ -50,6 +51,7 @@ export async function registerV1Routes(app: FastifyInstance): Promise<void> {
 
       await registerAccountRoutes(v1);
       await registerProfessionalProfileRoutes(v1);
+      await registerScreenVisionRoutes(v1);
       await registerWorkspaceRoutes(v1);
       await registerSessionRoutes(v1);
       await registerDeviceRoutes(v1);

@@ -1,0 +1,79 @@
+import type { FastifyInstance } from 'fastify';
+
+import { isAssistanceServiceError } from '@project/ai';
+
+import { ApiError } from '../../errors/api-error.js';
+import { requireAuthenticated } from '../../lib/require-auth.js';
+import { parseRequest } from '../../lib/validate.js';
+import { screenVisionUnderstandRequestSchema } from './screen-vision-schemas.js';
+import { ScreenVisionService } from './screen-vision-service.js';
+
+/** Allow a single PNG up to the desktop capture ceiling (base64 JSON body). */
+const SCREEN_VISION_BODY_LIMIT_BYTES = 12 * 1024 * 1024;
+
+function mapAssistanceError(error: unknown): never {
+  if (isAssistanceServiceError(error)) {
+    switch (error.code) {
+      case 'ASSISTANCE_NOT_CONFIGURED':
+        throw new ApiError(
+          'DEPENDENCY_UNAVAILABLE',
+          'Vision understanding is not configured on the server.',
+        );
+      case 'ASSISTANCE_RATE_LIMITED':
+        throw new ApiError(
+          'RATE_LIMITED',
+          'AI provider rate limit or quota reached. Try again later.',
+        );
+      case 'ASSISTANCE_PROVIDER_TIMEOUT':
+        throw new ApiError('DEPENDENCY_UNAVAILABLE', 'Vision analysis timed out. Try again.');
+      case 'ASSISTANCE_CANCELLED':
+        throw new ApiError('CONFLICT', 'Vision analysis was canceled.');
+      case 'ASSISTANCE_PROVIDER_REJECTED':
+        throw new ApiError(
+          'BAD_REQUEST',
+          'The configured AI model rejected the image request. Use a vision-capable model (OPENAI_VISION_MODEL).',
+        );
+      case 'ASSISTANCE_INVALID_SETTINGS':
+        throw new ApiError(
+          'VALIDATION_ERROR',
+          'The screenshot is missing, invalid, or too large.',
+        );
+      default:
+        throw new ApiError('INTERNAL_ERROR', 'Unable to analyze the screenshot.');
+    }
+  }
+  throw error;
+}
+
+export async function registerScreenVisionRoutes(app: FastifyInstance): Promise<void> {
+  app.post(
+    '/me/screen-vision/understand',
+    {
+      bodyLimit: SCREEN_VISION_BODY_LIMIT_BYTES,
+      schema: {
+        tags: ['screen-vision'],
+        summary: 'Understand a captured screenshot',
+        description:
+          'Explicit Vision Understanding (M27). Sends the provided PNG to the configured AI provider for grounded visual explanation. Requires authentication and a user-initiated client action with consent.',
+      },
+      preHandler: requireAuthenticated,
+    },
+    async (request) => {
+      const identity = request.authIdentity;
+      if (!identity) {
+        throw new ApiError('UNAUTHENTICATED');
+      }
+
+      const body = parseRequest(screenVisionUnderstandRequestSchema, request.body);
+      const config = request.server.appContext.config.assistance;
+
+      try {
+        const service = new ScreenVisionService({ config });
+        const data = await service.understand(body);
+        return { data };
+      } catch (error) {
+        mapAssistanceError(error);
+      }
+    },
+  );
+}

@@ -33,6 +33,7 @@ export const IpcInvokeChannels = {
   screenChangeStart: 'desktop:screen-change:start',
   screenChangeStop: 'desktop:screen-change:stop',
   screenChangeGetSnapshot: 'desktop:screen-change:get-snapshot',
+  screenVisionUnderstand: 'desktop:screen-vision:understand',
 } as const;
 
 export type IpcInvokeChannel = (typeof IpcInvokeChannels)[keyof typeof IpcInvokeChannels];

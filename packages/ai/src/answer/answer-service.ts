@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 
 import { createAssistanceError, isAssistanceServiceError } from '../assistance/errors.js';
 import { isAiProviderError, type AiProviderFailureCategory } from '../provider/errors.js';
-import type { TextModelProvider } from '../provider/types.js';
+import type { TextGenerationRequest, TextModelProvider } from '../provider/types.js';
+import { TEXT_GENERATION_BOUNDS } from '../provider/bounds.js';
 import { planAnswerGeneration } from './answer-depth-policy.js';
 import { buildAnswerInput, buildAnswerInstructions } from './prompt.js';
 import {
@@ -12,6 +13,7 @@ import {
   normalizeAnswerResult,
 } from './result-schema.js';
 import type { AnswerEngine, AnswerGenerationRequest, AnswerGenerationResult } from './types.js';
+import { isVisionUnderstandingRequest } from './vision-understanding-policy.js';
 
 export const MAX_ANSWER_QUESTION_CHARS = 1_500;
 export const MAX_ANSWER_CONTEXT_SEGMENTS = 12;
@@ -47,9 +49,9 @@ class AnswerEngineImpl implements AnswerEngine {
         responseStyle: request.responseStyle,
         configuredMaxOutputTokens: this.config.maxOutputTokens,
       });
-      const generationRequest = {
+      const generationRequest: TextGenerationRequest = {
         instructions: buildAnswerInstructions(),
-        input: buildAnswerInput(request),
+        input: buildProviderInput(request),
         maxOutputTokens: plan.maxOutputTokens,
         operationId: `${request.requestId}:answer`,
         abortSignal: request.abortSignal,
@@ -121,9 +123,61 @@ export function validateAnswerRequest(request: AnswerGenerationRequest): void {
   if (!question || question.length > MAX_ANSWER_QUESTION_CHARS) {
     throw createAssistanceError('ASSISTANCE_INSUFFICIENT_CONTEXT', 'invalid_output');
   }
+
+  const vision = isVisionUnderstandingRequest(request);
+  if (vision) {
+    validateScreenImage(request.screenImage);
+    if (request.segments.length > MAX_ANSWER_CONTEXT_SEGMENTS) {
+      throw createAssistanceError('ASSISTANCE_INSUFFICIENT_CONTEXT', 'invalid_output');
+    }
+    return;
+  }
+
   if (request.segments.length === 0 || request.segments.length > MAX_ANSWER_CONTEXT_SEGMENTS) {
     throw createAssistanceError('ASSISTANCE_INSUFFICIENT_CONTEXT', 'invalid_output');
   }
+}
+
+function validateScreenImage(image: AnswerGenerationRequest['screenImage']): void {
+  if (!image) {
+    throw createAssistanceError('ASSISTANCE_INSUFFICIENT_CONTEXT', 'invalid_output');
+  }
+  if (!image.captureId.trim()) {
+    throw createAssistanceError('ASSISTANCE_INVALID_SETTINGS', 'invalid_output');
+  }
+  if (
+    !(image.bytes instanceof Uint8Array) ||
+    image.bytes.byteLength < 1 ||
+    image.bytes.byteLength > TEXT_GENERATION_BOUNDS.maxImageBytes
+  ) {
+    throw createAssistanceError('ASSISTANCE_INVALID_SETTINGS', 'invalid_output');
+  }
+  if (
+    !Number.isFinite(image.width) ||
+    !Number.isFinite(image.height) ||
+    image.width < 1 ||
+    image.height < 1
+  ) {
+    throw createAssistanceError('ASSISTANCE_INVALID_SETTINGS', 'invalid_output');
+  }
+}
+
+/** Text-only string, or multimodal parts when an explicit screenshot is attached. */
+export function buildProviderInput(
+  request: AnswerGenerationRequest,
+): TextGenerationRequest['input'] {
+  const text = buildAnswerInput(request);
+  if (!isVisionUnderstandingRequest(request) || !request.screenImage) {
+    return text;
+  }
+  return [
+    { type: 'input_text', text },
+    {
+      type: 'input_image',
+      mimeType: request.screenImage.mimeType,
+      data: request.screenImage.bytes,
+    },
+  ];
 }
 
 function mapProviderError(error: unknown) {

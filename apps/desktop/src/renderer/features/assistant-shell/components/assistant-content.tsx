@@ -11,6 +11,7 @@ import type { DesktopAudioSourceSnapshot } from '../../../../shared/types/audio-
 import type { DesktopAuthSnapshot } from '../../../../shared/types/auth-types.js';
 import type { DesktopScreenCaptureSnapshot } from '../../../../shared/types/screen-capture-types.js';
 import type { DesktopScreenChangeSnapshot } from '../../../../shared/types/screen-change-types.js';
+import type { DesktopScreenVisionSnapshot } from '../../../../shared/types/screen-vision-types.js';
 import type { DesktopTranscriptionSnapshot } from '../../../../shared/types/transcription-types.js';
 import type { AssistantShellState } from '../types/shell-state.js';
 import { ConversationPanel } from './conversation-panel.js';
@@ -29,6 +30,9 @@ export interface AssistantContentProps {
   readonly screenCaptureSnapshot: DesktopScreenCaptureSnapshot;
   readonly screenChangeSnapshot: DesktopScreenChangeSnapshot;
   readonly screenChangeCanStart: boolean;
+  readonly screenVisionSnapshot: DesktopScreenVisionSnapshot;
+  readonly screenVisionCanUnderstand: boolean;
+  readonly screenVisionShowDisclosure: boolean;
   readonly activeView: 'assistant' | 'settings' | 'profile';
   readonly profileDraft: ProfessionalProfileDraft;
   readonly profileDirty: boolean;
@@ -76,6 +80,9 @@ export interface AssistantContentProps {
   readonly onClearScreenCapture: () => void;
   readonly onStartScreenChangeMonitoring: () => void;
   readonly onStopScreenChangeMonitoring: () => void;
+  readonly onUnderstandScreen: () => void;
+  readonly onAcknowledgeVisionDisclosure: () => void;
+  readonly onCancelVisionDisclosure: () => void;
 }
 
 export function AssistantContent({
@@ -92,6 +99,9 @@ export function AssistantContent({
   screenCaptureSnapshot,
   screenChangeSnapshot,
   screenChangeCanStart,
+  screenVisionSnapshot,
+  screenVisionCanUnderstand,
+  screenVisionShowDisclosure,
   activeView,
   profileDraft,
   profileDirty,
@@ -136,6 +146,9 @@ export function AssistantContent({
   onClearScreenCapture,
   onStartScreenChangeMonitoring,
   onStopScreenChangeMonitoring,
+  onUnderstandScreen,
+  onAcknowledgeVisionDisclosure,
+  onCancelVisionDisclosure,
 }: AssistantContentProps) {
   const recording =
     transcriptionSnapshot.recording ||
@@ -217,9 +230,13 @@ export function AssistantContent({
                   screenCaptureSnapshot={screenCaptureSnapshot}
                   screenChangeSnapshot={screenChangeSnapshot}
                   screenChangeCanStart={screenChangeCanStart}
+                  screenVisionSnapshot={screenVisionSnapshot}
+                  screenVisionCanUnderstand={screenVisionCanUnderstand}
+                  screenVisionShowDisclosure={screenVisionShowDisclosure}
                   busy={
                     assistanceSnapshot.phase === 'evaluating' ||
-                    assistanceSnapshot.phase === 'generating'
+                    assistanceSnapshot.phase === 'generating' ||
+                    screenVisionSnapshot.phase === 'analyzing'
                   }
                   onStart={onStartListening}
                   onStop={onStopListening}
@@ -238,6 +255,9 @@ export function AssistantContent({
                   onClearScreenCapture={onClearScreenCapture}
                   onStartScreenChangeMonitoring={onStartScreenChangeMonitoring}
                   onStopScreenChangeMonitoring={onStopScreenChangeMonitoring}
+                  onUnderstandScreen={onUnderstandScreen}
+                  onAcknowledgeVisionDisclosure={onAcknowledgeVisionDisclosure}
+                  onCancelVisionDisclosure={onCancelVisionDisclosure}
                 />
               ) : activeView === 'profile' ? (
                 <ProfessionalProfilePanel

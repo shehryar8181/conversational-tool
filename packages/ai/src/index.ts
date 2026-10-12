@@ -7,13 +7,17 @@ export type {
   TextGenerationRequest,
   TextGenerationResponse,
   TextGenerationStatus,
+  TextInputImageMimeType,
+  TextInputImagePart,
+  TextInputPart,
+  TextInputTextPart,
   TextModelProvider,
   TextOutputFormat,
   TextProviderId,
   TextTokenUsage,
 } from './provider-types.js';
 
-export { TEXT_PROVIDER_IDS } from './provider-types.js';
+export { TEXT_INPUT_IMAGE_MIME_TYPES, TEXT_PROVIDER_IDS } from './provider-types.js';
 
 export type {
   AiProviderFailureCategory,
@@ -129,9 +133,24 @@ export type {
   AnswerGenerationRequest,
   AnswerGenerationResult,
   AnswerGenerationStatus,
+  AnswerScreenImage,
 } from './answer/types.js';
 
 export {
+  DEFAULT_VISION_UNDERSTANDING_INSTRUCTION,
+  VISION_UNDERSTANDING_POLICY,
+  buildVisionUnderstandingGuidance,
+  isVisionUnderstandingRequest,
+} from './answer/vision-understanding-policy.js';
+
+export {
+  mapResponsesInput,
+  validateTextGenerationInput,
+  isTextInputImageMimeType,
+} from './provider/openai-text-provider.js';
+
+export {
+  buildProviderInput,
   createAnswerEngine,
   validateAnswerRequest,
   MAX_ANSWER_CONTEXT_SEGMENTS,

@@ -19,6 +19,11 @@ export interface AssistanceConfig {
    * Kept separate from TRANSCRIPTION_MODEL. Default: gpt-4.1-nano.
    */
   readonly model: string;
+  /**
+   * Model used for explicit Vision Understanding (M27) multimodal requests.
+   * Defaults to OPENAI_VISION_MODEL, then OPENAI_MODEL. Must support image input.
+   */
+  readonly visionModel: string;
   readonly requestTimeoutMs: number;
   readonly maxOutputTokens: number;
   readonly maxContextSegments: number;
@@ -78,6 +83,7 @@ export function loadAssistanceConfig(): AssistanceConfig {
   const openaiApiKey = getOptionalEnv('OPENAI_API_KEY')?.trim() || null;
   const enabled = parseBool(getOptionalEnv('ASSISTANCE_ENABLED'), true);
   const model = getOptionalEnv('OPENAI_MODEL')?.trim() || 'gpt-4.1-nano';
+  const visionModel = getOptionalEnv('OPENAI_VISION_MODEL')?.trim() || model;
   const textProvider = parseTextProvider(getOptionalEnv('AI_TEXT_PROVIDER'));
 
   return {
@@ -85,6 +91,7 @@ export function loadAssistanceConfig(): AssistanceConfig {
     textProvider,
     openaiApiKey,
     model,
+    visionModel,
     requestTimeoutMs: parsePositiveInt(
       getOptionalEnv('ASSISTANCE_REQUEST_TIMEOUT_MS'),
       20_000,

@@ -20,6 +20,10 @@ import {
   buildTechnicalInterviewGuidance,
   isTechnicalQuestion,
 } from './technical-interview-policy.js';
+import {
+  buildVisionUnderstandingGuidance,
+  isVisionUnderstandingRequest,
+} from './vision-understanding-policy.js';
 import type { AnswerGenerationRequest } from './types.js';
 
 const SYSTEM_INSTRUCTIONS = `You are an answer engine that writes a single coherent reply the user may choose to say aloud.
@@ -58,6 +62,10 @@ export function buildAnswerInstructions(): string {
 }
 
 export function buildAnswerInput(request: AnswerGenerationRequest): string {
+  if (isVisionUnderstandingRequest(request) && request.screenImage) {
+    return buildVisionAnswerInput(request);
+  }
+
   let depth = classifyAnswerDepth(request.questionText, request.triggerType);
   // Behavioral examples usually need explanatory budget (STAR) without forcing architecture depth.
   if (
@@ -223,6 +231,43 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
     '',
     'Produce one coherent, natural answer for the complete current question only.',
     'Do not add a second rewritten draft — return the final wording in answerText.',
+  );
+  return lines.join('\n');
+}
+
+/**
+ * Vision Understanding input: grounded image explanation without M20–M24 solution templates.
+ * Interview modes remain available for ordinary text answers; they must not hijack image analysis.
+ */
+function buildVisionAnswerInput(request: AnswerGenerationRequest): string {
+  const image = request.screenImage!;
+  const lines = [
+    buildStyleHumanizationGuidance(request.responseStyle, 'explanatory'),
+    buildLanguageHumanizationGuidance(request.outputLanguage, request.languageHint),
+    `Trigger type: ${request.triggerType}`,
+    `Question id: ${request.questionId}`,
+    `Capture id: ${image.captureId}`,
+    '',
+    buildVisionUnderstandingGuidance({
+      instruction: request.questionText,
+      imageWidth: image.width,
+      imageHeight: image.height,
+      mimeType: image.mimeType,
+    }),
+  ];
+
+  if (request.profileContext && request.profileContext.lines.length > 0) {
+    lines.push(
+      '',
+      formatProfileContextForPrompt(request.profileContext),
+      'Profile facts must not invent image contents. Use them only if the user instruction asks for personal framing.',
+    );
+  }
+
+  lines.push(
+    '',
+    'Produce one coherent visual explanation in answerText.',
+    'Do not generate coding solutions or specialized debugging workflows from the screenshot.',
   );
   return lines.join('\n');
 }

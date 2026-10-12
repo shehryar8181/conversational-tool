@@ -35,6 +35,7 @@ describe('IPC channel registry', () => {
       'desktop:screen-change:start',
       'desktop:screen-change:stop',
       'desktop:screen-change:get-snapshot',
+      'desktop:screen-vision:understand',
     ]);
   });
 

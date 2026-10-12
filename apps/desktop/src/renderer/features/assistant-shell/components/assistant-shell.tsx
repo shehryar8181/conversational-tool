@@ -7,6 +7,7 @@ import { useDesktopProfessionalProfile } from '../../profile/state/use-desktop-p
 import { useDesktopRealtime } from '../../realtime/state/use-desktop-realtime.js';
 import { useDesktopScreenCapture } from '../../screen-capture/state/use-desktop-screen-capture.js';
 import { useDesktopScreenChange } from '../../screen-change/state/use-desktop-screen-change.js';
+import { useDesktopScreenVision } from '../../screen-vision/state/use-desktop-screen-vision.js';
 import { useDesktopAudioSource } from '../../settings/state/use-desktop-audio-source.js';
 import { useDesktopTranscription } from '../../transcription/state/use-desktop-transcription.js';
 import { useAssistantShell } from '../state/use-assistant-shell.js';
@@ -46,6 +47,14 @@ export function AssistantShell() {
     api,
     authenticated,
     selectedSourceId: resolveMonitorSourceId(screenCapture.snapshot),
+  });
+  const screenVision = useDesktopScreenVision({
+    api,
+    authenticated,
+    screenCaptureSnapshot: screenCapture.snapshot,
+    getCapturePngBytes: screenCapture.getCapturePngBytes,
+    assistanceSnapshot: assistance.snapshot,
+    onVisionSuggestion: assistance.applyVisionSuggestion,
   });
   const [activeView, setActiveView] = useState<'assistant' | 'settings' | 'profile'>('assistant');
   const productName = state.applicationInfo?.productName ?? 'Conversational Tool';
@@ -107,6 +116,9 @@ export function AssistantShell() {
         screenCaptureSnapshot={screenCapture.snapshot}
         screenChangeSnapshot={screenChange.snapshot}
         screenChangeCanStart={screenChange.canStart}
+        screenVisionSnapshot={screenVision.snapshot}
+        screenVisionCanUnderstand={screenVision.canUnderstand}
+        screenVisionShowDisclosure={screenVision.showDisclosure}
         activeView={activeView}
         profileDraft={professionalProfile.draft}
         profileDirty={professionalProfile.dirty}
@@ -199,6 +211,13 @@ export function AssistantShell() {
         onStopScreenChangeMonitoring={() => {
           void screenChange.stopMonitoring();
         }}
+        onUnderstandScreen={() => {
+          void screenVision.requestUnderstand();
+        }}
+        onAcknowledgeVisionDisclosure={() => {
+          void screenVision.acknowledgeAndUnderstand();
+        }}
+        onCancelVisionDisclosure={screenVision.cancelDisclosure}
       />
     </div>
   );

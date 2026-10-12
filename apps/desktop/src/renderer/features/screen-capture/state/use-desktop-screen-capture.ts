@@ -48,6 +48,8 @@ export function useDesktopScreenCapture({ api, authenticated }: UseDesktopScreen
   const snapshotRef = useRef(snapshot);
   const disposedRef = useRef(false);
   const operationRef = useRef(0);
+  /** Transient full-resolution PNG for explicit Vision Understanding (M27). Not React state. */
+  const pngBytesRef = useRef<Uint8Array | null>(null);
 
   useEffect(() => {
     snapshotRef.current = snapshot;
@@ -63,6 +65,7 @@ export function useDesktopScreenCapture({ api, authenticated }: UseDesktopScreen
 
   const clearCapture = useCallback(() => {
     operationRef.current += 1;
+    pngBytesRef.current = null;
     setSnapshot((prev) => {
       revokePreviewUrl(prev.previewUrl);
       return {
@@ -71,6 +74,10 @@ export function useDesktopScreenCapture({ api, authenticated }: UseDesktopScreen
         phase: 'idle',
       };
     });
+  }, []);
+
+  const getCapturePngBytes = useCallback((): Uint8Array | null => {
+    return pngBytesRef.current;
   }, []);
 
   useEffect(() => {
@@ -216,6 +223,7 @@ export function useDesktopScreenCapture({ api, authenticated }: UseDesktopScreen
         return;
       }
 
+      pngBytesRef.current = result.image.pngBytes;
       const previewUrl = toPreviewUrl(result.image.pngBytes);
       setSnapshot((prev) => {
         revokePreviewUrl(prev.previewUrl);
@@ -285,6 +293,7 @@ export function useDesktopScreenCapture({ api, authenticated }: UseDesktopScreen
         return;
       }
 
+      pngBytesRef.current = result.image.pngBytes;
       const previewUrl = toPreviewUrl(result.image.pngBytes);
       setSnapshot((prev) => {
         revokePreviewUrl(prev.previewUrl);
@@ -321,5 +330,6 @@ export function useDesktopScreenCapture({ api, authenticated }: UseDesktopScreen
     captureSelected,
     recapture,
     clearCapture,
+    getCapturePngBytes,
   };
 }
