@@ -23,7 +23,9 @@ export interface ScreenCapturePanelProps {
   readonly screenChangeCanStart?: boolean;
   readonly screenVisionSnapshot?: DesktopScreenVisionSnapshot;
   readonly screenVisionCanUnderstand?: boolean;
+  readonly screenVisionCanScreenCode?: boolean;
   readonly screenVisionShowDisclosure?: boolean;
+  readonly screenVisionCodingInstruction?: string;
   readonly disabled?: boolean;
   readonly onOpenPicker: () => void;
   readonly onCancelPicker: () => void;
@@ -34,6 +36,8 @@ export interface ScreenCapturePanelProps {
   readonly onStartScreenChangeMonitoring?: () => void;
   readonly onStopScreenChangeMonitoring?: () => void;
   readonly onUnderstandScreen?: () => void;
+  readonly onScreenCoding?: () => void;
+  readonly onScreenCodingInstructionChange?: (value: string) => void;
   readonly onAcknowledgeVisionDisclosure?: () => void;
   readonly onCancelVisionDisclosure?: () => void;
 }
@@ -44,7 +48,9 @@ export function ScreenCapturePanel({
   screenChangeCanStart = false,
   screenVisionSnapshot,
   screenVisionCanUnderstand = false,
+  screenVisionCanScreenCode = false,
   screenVisionShowDisclosure = false,
+  screenVisionCodingInstruction = '',
   disabled = false,
   onOpenPicker,
   onCancelPicker,
@@ -55,6 +61,8 @@ export function ScreenCapturePanel({
   onStartScreenChangeMonitoring,
   onStopScreenChangeMonitoring,
   onUnderstandScreen,
+  onScreenCoding,
+  onScreenCodingInstructionChange,
   onAcknowledgeVisionDisclosure,
   onCancelVisionDisclosure,
 }: ScreenCapturePanelProps) {
@@ -160,10 +168,14 @@ export function ScreenCapturePanel({
               <ScreenVisionControls
                 snapshot={screenVisionSnapshot}
                 canUnderstand={screenVisionCanUnderstand}
+                canScreenCode={screenVisionCanScreenCode}
                 showDisclosure={screenVisionShowDisclosure}
+                codingInstruction={screenVisionCodingInstruction}
                 disabled={disabled || capturing}
                 onUnderstand={onUnderstandScreen}
-                onAcknowledgeAndUnderstand={onAcknowledgeVisionDisclosure}
+                onScreenCoding={onScreenCoding}
+                onCodingInstructionChange={onScreenCodingInstructionChange}
+                onAcknowledgeAndContinue={onAcknowledgeVisionDisclosure}
                 onCancelDisclosure={onCancelVisionDisclosure}
               />
             </div>

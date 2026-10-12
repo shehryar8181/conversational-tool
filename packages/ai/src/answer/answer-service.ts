@@ -13,7 +13,7 @@ import {
   normalizeAnswerResult,
 } from './result-schema.js';
 import type { AnswerEngine, AnswerGenerationRequest, AnswerGenerationResult } from './types.js';
-import { isVisionUnderstandingRequest } from './vision-understanding-policy.js';
+import { hasScreenImage } from './vision-understanding-policy.js';
 
 export const MAX_ANSWER_QUESTION_CHARS = 1_500;
 export const MAX_ANSWER_CONTEXT_SEGMENTS = 12;
@@ -124,8 +124,7 @@ export function validateAnswerRequest(request: AnswerGenerationRequest): void {
     throw createAssistanceError('ASSISTANCE_INSUFFICIENT_CONTEXT', 'invalid_output');
   }
 
-  const vision = isVisionUnderstandingRequest(request);
-  if (vision) {
+  if (hasScreenImage(request)) {
     validateScreenImage(request.screenImage);
     if (request.segments.length > MAX_ANSWER_CONTEXT_SEGMENTS) {
       throw createAssistanceError('ASSISTANCE_INSUFFICIENT_CONTEXT', 'invalid_output');
@@ -167,7 +166,7 @@ export function buildProviderInput(
   request: AnswerGenerationRequest,
 ): TextGenerationRequest['input'] {
   const text = buildAnswerInput(request);
-  if (!isVisionUnderstandingRequest(request) || !request.screenImage) {
+  if (!hasScreenImage(request) || !request.screenImage) {
     return text;
   }
   return [

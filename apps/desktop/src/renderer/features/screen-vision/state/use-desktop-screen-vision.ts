@@ -5,9 +5,13 @@ import type { DesktopAssistanceSnapshot } from '../../../../shared/types/assista
 import type { DesktopScreenCaptureSnapshot } from '../../../../shared/types/screen-capture-types.js';
 import type {
   DesktopScreenVisionSnapshot,
+  ScreenVisionPendingAction,
   ScreenVisionUnderstandResult,
 } from '../../../../shared/types/screen-vision-types.js';
-import { INITIAL_SCREEN_VISION_SNAPSHOT } from '../../../../shared/types/screen-vision-types.js';
+import {
+  DEFAULT_SCREEN_CODING_UI_INSTRUCTION,
+  INITIAL_SCREEN_VISION_SNAPSHOT,
+} from '../../../../shared/types/screen-vision-types.js';
 import { randomUUID } from '../../../lib/random-uuid.js';
 import {
   loadVisionDisclosureAcknowledged,
@@ -46,10 +50,12 @@ export function useDesktopScreenVision({
     disclosureAcknowledged: loadVisionDisclosureAcknowledged(),
   }));
   const [showDisclosure, setShowDisclosure] = useState(false);
+  const [codingInstruction, setCodingInstruction] = useState('');
   const disposedRef = useRef(false);
   const requestGenerationRef = useRef(0);
   const snapshotRef = useRef(snapshot);
   snapshotRef.current = snapshot;
+  const pendingActionRef = useRef<ScreenVisionPendingAction | null>(null);
 
   useEffect(() => {
     disposedRef.current = false;
@@ -61,7 +67,9 @@ export function useDesktopScreenVision({
   useEffect(() => {
     if (!authenticated) {
       requestGenerationRef.current += 1;
+      pendingActionRef.current = null;
       setShowDisclosure(false);
+      setCodingInstruction('');
       setSnapshot({
         ...INITIAL_SCREEN_VISION_SNAPSHOT,
         disclosureAcknowledged: loadVisionDisclosureAcknowledged(),
@@ -69,16 +77,18 @@ export function useDesktopScreenVision({
     }
   }, [authenticated]);
 
-  // Clear vision analysis association when capture is cleared or replaced.
+  // Clear vision/coding association when capture is cleared or replaced.
   useEffect(() => {
     const captureId = screenCaptureSnapshot.capture?.captureId ?? null;
     if (!captureId) {
       requestGenerationRef.current += 1;
+      pendingActionRef.current = null;
       setShowDisclosure(false);
       setSnapshot((prev) => ({
         ...prev,
         phase: 'idle',
         pendingRequestId: null,
+        pendingAction: null,
         lastCaptureId: null,
         errorMessage: null,
         errorCode: null,
@@ -91,6 +101,7 @@ export function useDesktopScreenVision({
         ...prev,
         phase: 'idle',
         pendingRequestId: null,
+        pendingAction: null,
         lastCaptureId: captureId,
         errorMessage: null,
         errorCode: null,
@@ -105,165 +116,224 @@ export function useDesktopScreenVision({
   }, []);
 
   const cancelDisclosure = useCallback(() => {
+    pendingActionRef.current = null;
     setShowDisclosure(false);
     setSnapshot((prev) => ({
       ...prev,
       phase: 'idle',
+      pendingAction: null,
       errorMessage: null,
       errorCode: null,
     }));
   }, []);
 
-  const runUnderstand = useCallback(async () => {
-    if (!api?.screenVision || !authenticated) {
-      return;
-    }
-    const capture = screenCaptureSnapshot.capture;
-    const pngBytes = getCapturePngBytes();
-    if (!capture || !pngBytes) {
-      setSnapshot((prev) => ({
-        ...prev,
-        phase: 'error',
-        errorCode: 'no_capture',
-        errorMessage: 'Capture a screen or window before analyzing.',
-      }));
-      return;
-    }
-
-    const generation = ++requestGenerationRef.current;
-    const requestId = randomUUID();
-    setSnapshot((prev) => ({
-      ...prev,
-      phase: 'analyzing',
-      pendingRequestId: requestId,
-      lastCaptureId: capture.captureId,
-      errorMessage: null,
-      errorCode: null,
-    }));
-
-    let result: ScreenVisionUnderstandResult;
-    try {
-      result = await api.screenVision.understand({
-        requestId,
-        captureId: capture.captureId,
-        mimeType: 'image/png',
-        width: capture.width,
-        height: capture.height,
-        pngBytes,
-        conversationMode: assistanceSnapshot.conversationMode,
-        responseStyle: assistanceSnapshot.responseStyle,
-        outputLanguage: assistanceSnapshot.outputLanguage,
-      });
-    } catch {
-      if (disposedRef.current || requestGenerationRef.current !== generation) {
+  const runScreenRequest = useCallback(
+    async (purpose: ScreenVisionPendingAction) => {
+      if (!api?.screenVision || !authenticated) {
         return;
       }
+      const capture = screenCaptureSnapshot.capture;
+      const pngBytes = getCapturePngBytes();
+      if (!capture || !pngBytes) {
+        setSnapshot((prev) => ({
+          ...prev,
+          phase: 'error',
+          pendingAction: null,
+          errorCode: 'no_capture',
+          errorMessage: 'Capture a screen or window before analyzing.',
+        }));
+        return;
+      }
+
+      const generation = ++requestGenerationRef.current;
+      const requestId = randomUUID();
+      const instruction =
+        purpose === 'coding'
+          ? codingInstruction.trim() || DEFAULT_SCREEN_CODING_UI_INSTRUCTION
+          : undefined;
+      const sourceQuestionText =
+        purpose === 'coding'
+          ? instruction ?? DEFAULT_SCREEN_CODING_UI_INSTRUCTION
+          : 'Understand this screenshot';
+
       setSnapshot((prev) => ({
         ...prev,
-        phase: 'error',
-        pendingRequestId: null,
-        errorCode: 'failed',
-        errorMessage: 'Unable to analyze the screenshot. Try again.',
-      }));
-      return;
-    }
-
-    if (disposedRef.current || requestGenerationRef.current !== generation) {
-      return;
-    }
-
-    // Stale if capture changed while in flight
-    if (screenCaptureSnapshot.capture?.captureId !== capture.captureId) {
-      setSnapshot((prev) => ({
-        ...prev,
-        phase: 'idle',
-        pendingRequestId: null,
+        phase: 'analyzing',
+        pendingRequestId: requestId,
+        pendingAction: purpose,
+        lastCaptureId: capture.captureId,
         errorMessage: null,
         errorCode: null,
       }));
-      return;
-    }
 
-    if (!result.ok || !result.answerText || !result.answerId) {
+      let result: ScreenVisionUnderstandResult;
+      try {
+        result = await api.screenVision.understand({
+          requestId,
+          captureId: capture.captureId,
+          mimeType: 'image/png',
+          width: capture.width,
+          height: capture.height,
+          pngBytes,
+          instruction,
+          purpose,
+          // M28 forces coding policy server-side; do not mutate persisted desktop mode.
+          conversationMode:
+            purpose === 'coding' ? 'coding' : assistanceSnapshot.conversationMode,
+          responseStyle: assistanceSnapshot.responseStyle,
+          outputLanguage: assistanceSnapshot.outputLanguage,
+        });
+      } catch {
+        if (disposedRef.current || requestGenerationRef.current !== generation) {
+          return;
+        }
+        setSnapshot((prev) => ({
+          ...prev,
+          phase: 'error',
+          pendingRequestId: null,
+          pendingAction: null,
+          errorCode: 'failed',
+          errorMessage:
+            purpose === 'coding'
+              ? 'Unable to generate screen coding assistance. Try again.'
+              : 'Unable to analyze the screenshot. Try again.',
+        }));
+        return;
+      }
+
+      if (disposedRef.current || requestGenerationRef.current !== generation) {
+        return;
+      }
+
+      // Stale if capture changed while in flight
+      if (screenCaptureSnapshot.capture?.captureId !== capture.captureId) {
+        setSnapshot((prev) => ({
+          ...prev,
+          phase: 'idle',
+          pendingRequestId: null,
+          pendingAction: null,
+          errorMessage: null,
+          errorCode: null,
+        }));
+        return;
+      }
+
+      if (!result.ok || !result.answerText || !result.answerId) {
+        setSnapshot((prev) => ({
+          ...prev,
+          phase: 'error',
+          pendingRequestId: null,
+          pendingAction: null,
+          errorCode: result.code ?? 'failed',
+          errorMessage:
+            result.message ??
+            (purpose === 'coding'
+              ? 'Unable to generate screen coding assistance.'
+              : 'Unable to analyze the screenshot.'),
+        }));
+        return;
+      }
+
+      onVisionSuggestion({
+        suggestionId: result.answerId,
+        requestId: result.requestId ?? requestId,
+        suggestedReply: result.answerText,
+        responseLanguage: result.responseLanguage,
+        requiresPersonalization: Boolean(result.requiresPersonalization),
+        captureId: capture.captureId,
+        sourceQuestionText,
+      });
+
       setSnapshot((prev) => ({
         ...prev,
-        phase: 'error',
+        phase: 'ready',
         pendingRequestId: null,
-        errorCode: result.code ?? 'failed',
-        errorMessage: result.message ?? 'Unable to analyze the screenshot.',
+        pendingAction: null,
+        lastCaptureId: capture.captureId,
+        errorMessage: null,
+        errorCode: null,
       }));
-      return;
-    }
+    },
+    [
+      api,
+      authenticated,
+      screenCaptureSnapshot.capture,
+      getCapturePngBytes,
+      codingInstruction,
+      assistanceSnapshot.conversationMode,
+      assistanceSnapshot.responseStyle,
+      assistanceSnapshot.outputLanguage,
+      onVisionSuggestion,
+    ],
+  );
 
-    onVisionSuggestion({
-      suggestionId: result.answerId,
-      requestId: result.requestId ?? requestId,
-      suggestedReply: result.answerText,
-      responseLanguage: result.responseLanguage,
-      requiresPersonalization: Boolean(result.requiresPersonalization),
-      captureId: capture.captureId,
-      sourceQuestionText: 'Understand this screenshot',
-    });
-
-    setSnapshot((prev) => ({
-      ...prev,
-      phase: 'ready',
-      pendingRequestId: null,
-      lastCaptureId: capture.captureId,
-      errorMessage: null,
-      errorCode: null,
-    }));
-  }, [
-    api,
-    authenticated,
-    screenCaptureSnapshot.capture,
-    getCapturePngBytes,
-    assistanceSnapshot.conversationMode,
-    assistanceSnapshot.responseStyle,
-    assistanceSnapshot.outputLanguage,
-    onVisionSuggestion,
-  ]);
+  const beginAction = useCallback(
+    async (purpose: ScreenVisionPendingAction) => {
+      if (!authenticated) {
+        return;
+      }
+      if (!screenCaptureSnapshot.capture || !getCapturePngBytes()) {
+        setSnapshot((prev) => ({
+          ...prev,
+          phase: 'error',
+          pendingAction: null,
+          errorCode: 'no_capture',
+          errorMessage: 'Capture a screen or window before analyzing.',
+        }));
+        return;
+      }
+      if (snapshotRef.current.phase === 'analyzing' || snapshotRef.current.phase === 'preparing') {
+        return;
+      }
+      if (!snapshotRef.current.disclosureAcknowledged) {
+        pendingActionRef.current = purpose;
+        setSnapshot((prev) => ({
+          ...prev,
+          phase: 'awaiting_consent',
+          pendingAction: purpose,
+        }));
+        setShowDisclosure(true);
+        return;
+      }
+      await runScreenRequest(purpose);
+    },
+    [authenticated, screenCaptureSnapshot.capture, getCapturePngBytes, runScreenRequest],
+  );
 
   const requestUnderstand = useCallback(async () => {
-    if (!authenticated) {
-      return;
-    }
-    if (!screenCaptureSnapshot.capture || !getCapturePngBytes()) {
-      setSnapshot((prev) => ({
-        ...prev,
-        phase: 'error',
-        errorCode: 'no_capture',
-        errorMessage: 'Capture a screen or window before analyzing.',
-      }));
-      return;
-    }
-    if (snapshotRef.current.phase === 'analyzing' || snapshotRef.current.phase === 'preparing') {
-      return;
-    }
-    if (!snapshotRef.current.disclosureAcknowledged) {
-      setSnapshot((prev) => ({ ...prev, phase: 'awaiting_consent' }));
-      setShowDisclosure(true);
-      return;
-    }
-    await runUnderstand();
-  }, [authenticated, screenCaptureSnapshot.capture, getCapturePngBytes, runUnderstand]);
+    await beginAction('understand');
+  }, [beginAction]);
 
-  const acknowledgeAndUnderstand = useCallback(async () => {
+  const requestScreenCoding = useCallback(async () => {
+    await beginAction('coding');
+  }, [beginAction]);
+
+  const acknowledgeAndContinue = useCallback(async () => {
+    const purpose = pendingActionRef.current ?? snapshotRef.current.pendingAction ?? 'understand';
     acknowledgeDisclosure();
-    await runUnderstand();
-  }, [acknowledgeDisclosure, runUnderstand]);
+    pendingActionRef.current = null;
+    await runScreenRequest(purpose);
+  }, [acknowledgeDisclosure, runScreenRequest]);
+
+  const busy =
+    snapshot.phase === 'analyzing' || snapshot.phase === 'preparing';
 
   return {
     snapshot,
     showDisclosure,
+    codingInstruction,
+    setCodingInstruction,
     canUnderstand: Boolean(
-      authenticated &&
-        screenCaptureSnapshot.capture &&
-        snapshot.phase !== 'analyzing' &&
-        snapshot.phase !== 'preparing',
+      authenticated && screenCaptureSnapshot.capture && !busy,
+    ),
+    canScreenCode: Boolean(
+      authenticated && screenCaptureSnapshot.capture && !busy,
     ),
     requestUnderstand,
-    acknowledgeAndUnderstand,
+    requestScreenCoding,
+    acknowledgeAndContinue,
+    /** @deprecated Prefer acknowledgeAndContinue — kept for existing call sites. */
+    acknowledgeAndUnderstand: acknowledgeAndContinue,
     cancelDisclosure,
   };
 }

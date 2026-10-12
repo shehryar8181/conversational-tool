@@ -21,6 +21,10 @@ import {
   isTechnicalQuestion,
 } from './technical-interview-policy.js';
 import {
+  buildScreenCodingGuidance,
+  isScreenCodingRequest,
+} from './screen-coding-policy.js';
+import {
   buildVisionUnderstandingGuidance,
   isVisionUnderstandingRequest,
 } from './vision-understanding-policy.js';
@@ -62,6 +66,9 @@ export function buildAnswerInstructions(): string {
 }
 
 export function buildAnswerInput(request: AnswerGenerationRequest): string {
+  if (isScreenCodingRequest(request) && request.screenImage) {
+    return buildScreenCodingAnswerInput(request);
+  }
   if (isVisionUnderstandingRequest(request) && request.screenImage) {
     return buildVisionAnswerInput(request);
   }
@@ -268,6 +275,54 @@ function buildVisionAnswerInput(request: AnswerGenerationRequest): string {
     '',
     'Produce one coherent visual explanation in answerText.',
     'Do not generate coding solutions or specialized debugging workflows from the screenshot.',
+  );
+  return lines.join('\n');
+}
+
+/**
+ * Screen Coding Assistance input: M23 coding policy + screen interpretation of the attached image.
+ * Applies coding policy for this request only; does not mutate persisted conversation mode.
+ */
+function buildScreenCodingAnswerInput(request: AnswerGenerationRequest): string {
+  const image = request.screenImage!;
+  const depth =
+    /\b(dynamic programming|graph|shortest path|optimize|constraints)\b/i.test(
+      request.questionText,
+    )
+      ? 'complex'
+      : 'explanatory';
+
+  const lines = [
+    buildModeHumanizationGuidance('coding', depth),
+    buildStyleHumanizationGuidance(request.responseStyle, depth),
+    buildLanguageHumanizationGuidance(request.outputLanguage, request.languageHint),
+    `Trigger type: ${request.triggerType}`,
+    `Question id: ${request.questionId}`,
+    `Capture id: ${image.captureId}`,
+    `Screen task: coding`,
+    `Answer depth tier: ${depth}`,
+    '',
+    buildScreenCodingGuidance({
+      instruction: request.questionText,
+      imageWidth: image.width,
+      imageHeight: image.height,
+      mimeType: image.mimeType,
+      profileContext: request.profileContext,
+    }),
+  ];
+
+  if (request.profileContext && request.profileContext.lines.length > 0) {
+    lines.push(
+      '',
+      formatProfileContextForPrompt(request.profileContext),
+      'Profile facts must not invent screenshot contents or claim the user authored the visible code.',
+    );
+  }
+
+  lines.push(
+    '',
+    'Produce one coherent coding answer in answerText.',
+    'Do not start a specialized screen-debugging workflow (M29).',
   );
   return lines.join('\n');
 }

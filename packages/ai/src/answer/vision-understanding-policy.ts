@@ -64,9 +64,17 @@ export function buildVisionUnderstandingGuidance(options: {
   ].join('\n');
 }
 
-/** True when the answer request is an explicit vision-understanding operation. */
-export function isVisionUnderstandingRequest(request: {
+/** True when any explicit screenshot is attached (M27 or M28). */
+export function hasScreenImage(request: {
   readonly screenImage?: { readonly captureId: string } | null;
 }): boolean {
   return Boolean(request.screenImage?.captureId);
+}
+
+/** True when the answer request is an explicit vision-understanding operation (M27). */
+export function isVisionUnderstandingRequest(request: {
+  readonly screenImage?: { readonly captureId: string } | null;
+  readonly screenTask?: 'understand' | 'coding' | null;
+}): boolean {
+  return hasScreenImage(request) && request.screenTask !== 'coding';
 }

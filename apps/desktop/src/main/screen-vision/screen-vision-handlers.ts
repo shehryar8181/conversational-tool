@@ -73,6 +73,7 @@ export function createScreenVisionHandlers(context: DesktopIpcContext) {
           height: request.height,
           pngBytes: request.pngBytes,
           instruction: request.instruction,
+          purpose: request.purpose,
           conversationMode: request.conversationMode,
           responseStyle: request.responseStyle,
           outputLanguage: request.outputLanguage,

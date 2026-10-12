@@ -52,9 +52,9 @@ export async function registerScreenVisionRoutes(app: FastifyInstance): Promise<
       bodyLimit: SCREEN_VISION_BODY_LIMIT_BYTES,
       schema: {
         tags: ['screen-vision'],
-        summary: 'Understand a captured screenshot',
+        summary: 'Analyze a captured screenshot (vision or screen coding)',
         description:
-          'Explicit Vision Understanding (M27). Sends the provided PNG to the configured AI provider for grounded visual explanation. Requires authentication and a user-initiated client action with consent.',
+          'Explicit multimodal screen analysis. purpose=understand (M27 default) returns grounded visual explanation; purpose=coding (M28) applies Coding Mode policies to the visible programming task. Requires authentication and a user-initiated client action with consent. Does not implement screen debugging (M29).',
       },
       preHandler: requireAuthenticated,
     },

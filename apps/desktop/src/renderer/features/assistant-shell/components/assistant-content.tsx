@@ -32,7 +32,9 @@ export interface AssistantContentProps {
   readonly screenChangeCanStart: boolean;
   readonly screenVisionSnapshot: DesktopScreenVisionSnapshot;
   readonly screenVisionCanUnderstand: boolean;
+  readonly screenVisionCanScreenCode: boolean;
   readonly screenVisionShowDisclosure: boolean;
+  readonly screenVisionCodingInstruction: string;
   readonly activeView: 'assistant' | 'settings' | 'profile';
   readonly profileDraft: ProfessionalProfileDraft;
   readonly profileDirty: boolean;
@@ -81,6 +83,8 @@ export interface AssistantContentProps {
   readonly onStartScreenChangeMonitoring: () => void;
   readonly onStopScreenChangeMonitoring: () => void;
   readonly onUnderstandScreen: () => void;
+  readonly onScreenCoding: () => void;
+  readonly onScreenCodingInstructionChange: (value: string) => void;
   readonly onAcknowledgeVisionDisclosure: () => void;
   readonly onCancelVisionDisclosure: () => void;
 }
@@ -101,7 +105,9 @@ export function AssistantContent({
   screenChangeCanStart,
   screenVisionSnapshot,
   screenVisionCanUnderstand,
+  screenVisionCanScreenCode,
   screenVisionShowDisclosure,
+  screenVisionCodingInstruction,
   activeView,
   profileDraft,
   profileDirty,
@@ -147,6 +153,8 @@ export function AssistantContent({
   onStartScreenChangeMonitoring,
   onStopScreenChangeMonitoring,
   onUnderstandScreen,
+  onScreenCoding,
+  onScreenCodingInstructionChange,
   onAcknowledgeVisionDisclosure,
   onCancelVisionDisclosure,
 }: AssistantContentProps) {
@@ -232,7 +240,9 @@ export function AssistantContent({
                   screenChangeCanStart={screenChangeCanStart}
                   screenVisionSnapshot={screenVisionSnapshot}
                   screenVisionCanUnderstand={screenVisionCanUnderstand}
+                  screenVisionCanScreenCode={screenVisionCanScreenCode}
                   screenVisionShowDisclosure={screenVisionShowDisclosure}
+                  screenVisionCodingInstruction={screenVisionCodingInstruction}
                   busy={
                     assistanceSnapshot.phase === 'evaluating' ||
                     assistanceSnapshot.phase === 'generating' ||
@@ -256,6 +266,8 @@ export function AssistantContent({
                   onStartScreenChangeMonitoring={onStartScreenChangeMonitoring}
                   onStopScreenChangeMonitoring={onStopScreenChangeMonitoring}
                   onUnderstandScreen={onUnderstandScreen}
+                  onScreenCoding={onScreenCoding}
+                  onScreenCodingInstructionChange={onScreenCodingInstructionChange}
                   onAcknowledgeVisionDisclosure={onAcknowledgeVisionDisclosure}
                   onCancelVisionDisclosure={onCancelVisionDisclosure}
                 />

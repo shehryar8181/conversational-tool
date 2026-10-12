@@ -4,12 +4,14 @@ import {
   createAnswerEngine,
   createAssistanceError,
   createTextModelProvider,
+  DEFAULT_SCREEN_CODING_INSTRUCTION,
   DEFAULT_VISION_UNDERSTANDING_INSTRUCTION,
   isAiProviderError,
   isAssistanceServiceError,
   TEXT_GENERATION_BOUNDS,
   type AnswerEngine,
   type AnswerGenerationResult,
+  type AnswerScreenTask,
 } from '@project/ai';
 import type { AssistanceConfig } from '@project/config';
 
@@ -90,8 +92,16 @@ export class ScreenVisionService {
     }
 
     const pngBytes = decodePngBase64(body.imageBase64);
+    const purpose = body.purpose ?? 'understand';
+    const screenTask: AnswerScreenTask = purpose === 'coding' ? 'coding' : 'understand';
     const instruction =
-      body.instruction?.trim() || DEFAULT_VISION_UNDERSTANDING_INSTRUCTION;
+      body.instruction?.trim() ||
+      (screenTask === 'coding'
+        ? DEFAULT_SCREEN_CODING_INSTRUCTION
+        : DEFAULT_VISION_UNDERSTANDING_INSTRUCTION);
+    // M28 applies coding policy for this request only — does not persist the user's mode.
+    const conversationMode =
+      screenTask === 'coding' ? 'coding' : (body.conversationMode ?? 'general');
     const questionId = randomUUID();
 
     let result: AnswerGenerationResult;
@@ -101,10 +111,11 @@ export class ScreenVisionService {
         questionId,
         questionText: instruction,
         triggerType: 'request',
-        conversationMode: body.conversationMode ?? 'general',
+        conversationMode,
         responseStyle: body.responseStyle ?? 'balanced',
         outputLanguage: body.outputLanguage ?? 'same',
         segments: [],
+        screenTask,
         screenImage: {
           captureId: body.captureId,
           mimeType: body.mimeType,

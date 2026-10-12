@@ -17,6 +17,7 @@ export interface ScreenVisionApiUnderstandInput {
   readonly height: number;
   readonly pngBytes: Uint8Array;
   readonly instruction?: string;
+  readonly purpose?: 'understand' | 'coding';
   readonly conversationMode?: string;
   readonly responseStyle?: string;
   readonly outputLanguage?: string;
@@ -72,7 +73,7 @@ function failureMessage(status: number, bodyText: string, networkError?: boolean
 }
 
 /**
- * Authenticated HTTP client for M27 Vision Understanding.
+ * Authenticated HTTP client for M27 Vision Understanding and M28 Screen Coding.
  * Credentials stay in the main process via the desktop auth session.
  */
 export async function understandScreenViaApi(
@@ -87,6 +88,7 @@ export async function understandScreenViaApi(
     };
   }
 
+  const purpose = input.purpose ?? 'understand';
   const imageBase64 = Buffer.from(input.pngBytes).toString('base64');
   const url = `${config.apiOrigin}/api/v1/me/screen-vision/understand`;
   const controller = new AbortController();
@@ -109,6 +111,7 @@ export async function understandScreenViaApi(
         height: input.height,
         imageBase64,
         instruction: input.instruction,
+        purpose,
         conversationMode: input.conversationMode,
         responseStyle: input.responseStyle,
         outputLanguage: input.outputLanguage,
@@ -122,6 +125,7 @@ export async function understandScreenViaApi(
       mainLogger.warn('Screen vision request failed', {
         status: response.status,
         captureId: input.captureId,
+        purpose,
       });
       return {
         ok: false,
@@ -161,6 +165,7 @@ export async function understandScreenViaApi(
 
     mainLogger.info('Screen vision analysis completed', {
       captureId: data.captureId,
+      purpose,
       answerChars: data.answerText.length,
     });
 

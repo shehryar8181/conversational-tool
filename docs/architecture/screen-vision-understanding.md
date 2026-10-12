@@ -16,7 +16,7 @@ M27 does **not** provide:
 
 - Automatic analysis on capture, screen-change, or transcript questions
 - OCR libraries or third-party text-extraction APIs
-- Screen coding solutions (M28) or screen debugging workflows (M29)
+- Screen coding solutions (M28; see `screen-coding-assistance.md`) or screen debugging workflows (M29)
 - Screenshot history, persistence, or a new image database
 
 ## Architecture

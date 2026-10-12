@@ -11,7 +11,8 @@ import type { SelectedProfileContext } from './profile-context.js';
 export type AnswerGenerationStatus = 'completed' | 'failed' | 'cancelled';
 
 /**
- * Explicit M25 capture image attached for Vision Understanding (M27).
+ * Explicit M25 capture image attached for Vision Understanding (M27)
+ * or Screen Coding Assistance (M28).
  * Transient request payload only — never persist or log `bytes`.
  */
 export interface AnswerScreenImage {
@@ -23,9 +24,15 @@ export interface AnswerScreenImage {
 }
 
 /**
+ * Why a screenshot is attached to an answer request.
+ * Defaults to `understand` (M27) when `screenImage` is present and `screenTask` is omitted.
+ */
+export type AnswerScreenTask = 'understand' | 'coding';
+
+/**
  * Provider-neutral answer-generation request (M17).
  * Built from a validated M15 detection result plus bounded transcript context.
- * Optional `screenImage` enables M27 Vision Understanding for an explicit user action.
+ * Optional `screenImage` enables explicit multimodal screen requests (M27/M28).
  */
 export interface AnswerGenerationRequest {
   readonly requestId: string;
@@ -45,10 +52,15 @@ export interface AnswerGenerationRequest {
    */
   readonly profileContext?: SelectedProfileContext | null;
   /**
-   * Optional M27 screenshot. Present only for explicit vision-understanding requests.
+   * Optional screenshot. Present only for explicit user-initiated M27/M28 requests.
    * Must not be included in ordinary text-answer generation.
    */
   readonly screenImage?: AnswerScreenImage | null;
+  /**
+   * Multimodal screen purpose. Omit or `understand` for M27; `coding` for M28.
+   * Does not change the user's persisted conversation-mode preference.
+   */
+  readonly screenTask?: AnswerScreenTask | null;
   readonly abortSignal?: AbortSignal;
   /** Optional incremental answer-text callback (provider-neutral streaming). */
   readonly onDelta?: (delta: string) => void;

@@ -134,14 +134,23 @@ export type {
   AnswerGenerationResult,
   AnswerGenerationStatus,
   AnswerScreenImage,
+  AnswerScreenTask,
 } from './answer/types.js';
 
 export {
   DEFAULT_VISION_UNDERSTANDING_INSTRUCTION,
   VISION_UNDERSTANDING_POLICY,
   buildVisionUnderstandingGuidance,
+  hasScreenImage,
   isVisionUnderstandingRequest,
 } from './answer/vision-understanding-policy.js';
+
+export {
+  DEFAULT_SCREEN_CODING_INSTRUCTION,
+  SCREEN_CODING_INTERPRETATION_POLICY,
+  buildScreenCodingGuidance,
+  isScreenCodingRequest,
+} from './answer/screen-coding-policy.js';
 
 export {
   mapResponsesInput,
