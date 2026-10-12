@@ -1,9 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
 import {
+  createMeteredTextModelProvider,
   createTextModelProvider,
   extractResumeFactsWithProvider,
   isAiProviderError,
+  runWithAiUsageAttributionAsync,
+  type AiUsageRecorder,
   type ExtractedResumeDraft,
 } from '@project/ai';
 import type { AssistanceConfig, ResumeImportConfig } from '@project/config';
@@ -32,6 +35,7 @@ export interface ResumeImportServiceDeps {
   readonly db: AppDatabase;
   readonly resumeConfig: ResumeImportConfig;
   readonly assistance: AssistanceConfig;
+  readonly recordUsage?: AiUsageRecorder;
 }
 
 function previewValue(value: unknown, max = 160): string {
@@ -395,18 +399,38 @@ export class ResumeImportService {
     const operationId = randomUUID();
 
     try {
-      const provider = createTextModelProvider({
+      const inner = createTextModelProvider({
         provider: this.deps.assistance.textProvider,
         apiKey: this.deps.assistance.openaiApiKey,
         model: this.deps.assistance.model,
         requestTimeoutMs: Math.max(this.deps.assistance.requestTimeoutMs, 45_000),
       });
-      const extracted = await extractResumeFactsWithProvider(provider, {
-        resumeText: row.extractedText,
-        maxOutputTokens: Math.min(this.deps.assistance.maxOutputTokens, 2_500),
-        timeoutMs: Math.max(this.deps.assistance.requestTimeoutMs, 45_000),
-        operationId,
-      });
+      const provider = this.deps.recordUsage
+        ? createMeteredTextModelProvider({
+            provider: inner,
+            recordUsage: this.deps.recordUsage,
+            defaultAttribution: {
+              feature: 'resume_extraction',
+              operation: 'structured_extraction',
+              userId,
+            },
+          })
+        : inner;
+      const extracted = await runWithAiUsageAttributionAsync(
+        {
+          userId,
+          feature: 'resume_extraction',
+          operation: 'structured_extraction',
+          correlationId: operationId,
+        },
+        () =>
+          extractResumeFactsWithProvider(provider, {
+            resumeText: row.extractedText!,
+            maxOutputTokens: Math.min(this.deps.assistance.maxOutputTokens, 2_500),
+            timeoutMs: Math.max(this.deps.assistance.requestTimeoutMs, 45_000),
+            operationId: `${operationId}:resume`,
+          }),
+      );
       const draft = draftFromExtraction(extracted);
       const updated = await imports.markAnalyzed(userId, importId, draft, consentAt);
       if (!updated) {

@@ -50,6 +50,13 @@
       "when": 1791801886154,
       "tag": "0006_nostalgic_tinkerer",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791804837068,
+      "tag": "0007_parallel_madelyne_pryor",
+      "breakpoints": true
     }
   ]
 }

@@ -447,6 +447,10 @@ function mapUsage(
         input_tokens?: number;
         output_tokens?: number;
         total_tokens?: number;
+        input_tokens_details?: { cached_tokens?: number };
+        output_tokens_details?: { reasoning_tokens?: number };
+        cached_tokens?: number;
+        reasoning_tokens?: number;
       }
     | null
     | undefined,
@@ -454,9 +458,15 @@ function mapUsage(
   if (!usage) {
     return undefined;
   }
+  const cachedInputTokens =
+    usage.input_tokens_details?.cached_tokens ?? usage.cached_tokens;
+  const reasoningTokens =
+    usage.output_tokens_details?.reasoning_tokens ?? usage.reasoning_tokens;
   return {
     inputTokens: usage.input_tokens,
     outputTokens: usage.output_tokens,
     totalTokens: usage.total_tokens,
+    cachedInputTokens,
+    reasoningTokens,
   };
 }

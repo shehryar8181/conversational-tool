@@ -59,6 +59,12 @@ export {
 } from './repositories/professional-profile-repository.js';
 export { ResumeImportRepository } from './repositories/resume-import-repository.js';
 export {
+  AiUsageEventsRepository,
+  type AiUsageAggregateFilters,
+  type AiUsageAggregateResult,
+  type InsertAiUsageEventInput,
+} from './repositories/ai-usage-events-repository.js';
+export {
   ConversationHistoryRepository,
   type EnsureConversationSessionInput,
   type ListConversationSessionsInput,

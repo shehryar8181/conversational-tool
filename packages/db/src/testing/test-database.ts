@@ -97,6 +97,6 @@ export async function resetTestDatabaseSchema(databaseUrl: string): Promise<void
 
 export async function truncateAllTables(handle: DatabaseHandle): Promise<void> {
   await handle.db.execute(
-    sql`TRUNCATE TABLE admin_audit_logs, admin_users, auth_rate_limits, auth_verifications, auth_sessions, auth_accounts, devices, resume_imports, user_professional_profiles, conversation_turns, conversation_sessions, workspace_members, workspaces, users RESTART IDENTITY CASCADE`,
+    sql`TRUNCATE TABLE admin_audit_logs, admin_users, auth_rate_limits, auth_verifications, auth_sessions, auth_accounts, devices, ai_usage_events, resume_imports, user_professional_profiles, conversation_turns, conversation_sessions, workspace_members, workspaces, users RESTART IDENTITY CASCADE`,
   );
 }

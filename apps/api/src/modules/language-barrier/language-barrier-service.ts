@@ -1,9 +1,12 @@
 import {
   createAssistanceError,
+  createMeteredTextModelProvider,
   createTextModelProvider,
   createTranslationEngine,
   isAiProviderError,
   isAssistanceServiceError,
+  runWithAiUsageAttributionAsync,
+  type AiUsageRecorder,
   type TranslationEngine,
 } from '@project/ai';
 import type { AssistanceConfig } from '@project/config';
@@ -18,12 +21,16 @@ import type {
 export interface LanguageBarrierServiceDeps {
   readonly config: AssistanceConfig;
   readonly translationEngine?: TranslationEngine;
+  readonly recordUsage?: AiUsageRecorder;
+  readonly userId?: string;
 }
 
 export class LanguageBarrierService {
   private readonly translationEngine: TranslationEngine;
+  private readonly userId: string | undefined;
 
   constructor(deps: LanguageBarrierServiceDeps) {
+    this.userId = deps.userId;
     if (deps.translationEngine) {
       this.translationEngine = deps.translationEngine;
       return;
@@ -31,12 +38,23 @@ export class LanguageBarrierService {
     if (!deps.config.enabled || !deps.config.openaiApiKey) {
       throw createAssistanceError('ASSISTANCE_NOT_CONFIGURED', 'missing_configuration');
     }
-    const textProvider = createTextModelProvider({
+    const inner = createTextModelProvider({
       provider: deps.config.textProvider,
       apiKey: deps.config.openaiApiKey,
       model: deps.config.model,
       requestTimeoutMs: deps.config.requestTimeoutMs,
     });
+    const textProvider = deps.recordUsage
+      ? createMeteredTextModelProvider({
+          provider: inner,
+          recordUsage: deps.recordUsage,
+          defaultAttribution: {
+            feature: 'translation',
+            operation: 'translation',
+            userId: deps.userId,
+          },
+        })
+      : inner;
     this.translationEngine = createTranslationEngine({
       textProvider,
       maxOutputTokens: Math.min(deps.config.maxOutputTokens, 1_024),
@@ -45,13 +63,25 @@ export class LanguageBarrierService {
 
   async translate(body: LanguageBarrierTranslateRequest): Promise<LanguageBarrierTranslateResponse> {
     try {
-      const result = await this.translationEngine.translate({
-        requestId: body.requestId,
-        sourceText: body.sourceText,
-        sourceLanguage: body.sourceLanguage ?? null,
-        targetLanguage: body.targetLanguage,
-        formality: body.formality,
-      });
+      const run = () =>
+        this.translationEngine.translate({
+          requestId: body.requestId,
+          sourceText: body.sourceText,
+          sourceLanguage: body.sourceLanguage ?? null,
+          targetLanguage: body.targetLanguage,
+          formality: body.formality,
+        });
+      const result = this.userId
+        ? await runWithAiUsageAttributionAsync(
+            {
+              userId: this.userId,
+              feature: 'translation',
+              operation: 'translation',
+              correlationId: body.requestId,
+            },
+            run,
+          )
+        : await run();
       return {
         requestId: result.requestId,
         translationId: result.translationId,
@@ -76,14 +106,26 @@ export class LanguageBarrierService {
     body: LanguageBarrierSuggestReplyRequest,
   ): Promise<LanguageBarrierSuggestReplyResponse> {
     try {
-      const result = await this.translationEngine.suggestReply({
-        requestId: body.requestId,
-        originalUtterance: body.originalUtterance,
-        translatedUtterance: body.translatedUtterance ?? null,
-        userInstruction: body.userInstruction,
-        replyLanguage: body.replyLanguage,
-        explanationLanguage: body.explanationLanguage ?? null,
-      });
+      const run = () =>
+        this.translationEngine.suggestReply({
+          requestId: body.requestId,
+          originalUtterance: body.originalUtterance,
+          translatedUtterance: body.translatedUtterance ?? null,
+          userInstruction: body.userInstruction,
+          replyLanguage: body.replyLanguage,
+          explanationLanguage: body.explanationLanguage ?? null,
+        });
+      const result = this.userId
+        ? await runWithAiUsageAttributionAsync(
+            {
+              userId: this.userId,
+              feature: 'suggested_reply',
+              operation: 'translation',
+              correlationId: body.requestId,
+            },
+            run,
+          )
+        : await run();
       return {
         requestId: result.requestId,
         suggestionId: result.suggestionId,

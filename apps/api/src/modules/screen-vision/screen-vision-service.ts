@@ -3,16 +3,19 @@ import { randomUUID } from 'node:crypto';
 import {
   createAnswerEngine,
   createAssistanceError,
+  createMeteredTextModelProvider,
   createTextModelProvider,
   DEFAULT_SCREEN_CODING_INSTRUCTION,
   DEFAULT_SCREEN_DEBUGGING_INSTRUCTION,
   DEFAULT_VISION_UNDERSTANDING_INSTRUCTION,
   isAiProviderError,
   isAssistanceServiceError,
+  runWithAiUsageAttributionAsync,
   TEXT_GENERATION_BOUNDS,
   type AnswerEngine,
   type AnswerGenerationResult,
   type AnswerScreenTask,
+  type AiUsageRecorder,
 } from '@project/ai';
 import type { AssistanceConfig } from '@project/config';
 
@@ -21,6 +24,8 @@ import type { ScreenVisionUnderstandRequest } from './screen-vision-schemas.js';
 export interface ScreenVisionServiceDeps {
   readonly config: AssistanceConfig;
   readonly answerEngine?: AnswerEngine;
+  readonly recordUsage?: AiUsageRecorder;
+  readonly userId?: string;
 }
 
 export interface ScreenVisionUnderstandResult {
@@ -61,9 +66,11 @@ function decodePngBase64(imageBase64: string): Uint8Array {
 export class ScreenVisionService {
   private readonly config: AssistanceConfig;
   private readonly answerEngine: AnswerEngine;
+  private readonly userId: string | undefined;
 
   constructor(deps: ScreenVisionServiceDeps) {
     this.config = deps.config;
+    this.userId = deps.userId;
     if (deps.answerEngine) {
       this.answerEngine = deps.answerEngine;
       return;
@@ -71,12 +78,23 @@ export class ScreenVisionService {
     if (!deps.config.enabled || !deps.config.openaiApiKey) {
       throw createAssistanceError('ASSISTANCE_NOT_CONFIGURED', 'missing_configuration');
     }
-    const textProvider = createTextModelProvider({
+    const inner = createTextModelProvider({
       provider: deps.config.textProvider,
       apiKey: deps.config.openaiApiKey,
       model: deps.config.visionModel,
       requestTimeoutMs: Math.max(deps.config.requestTimeoutMs, 45_000),
     });
+    const textProvider = deps.recordUsage
+      ? createMeteredTextModelProvider({
+          provider: inner,
+          recordUsage: deps.recordUsage,
+          defaultAttribution: {
+            feature: 'vision_understanding',
+            operation: 'vision',
+            userId: deps.userId,
+          },
+        })
+      : inner;
     this.answerEngine = createAnswerEngine({
       textProvider,
       maxOutputTokens: deps.config.maxOutputTokens,
@@ -112,27 +130,47 @@ export class ScreenVisionService {
           : (body.conversationMode ?? 'general');
     const questionId = randomUUID();
 
+    const feature =
+      screenTask === 'coding'
+        ? ('screen_coding' as const)
+        : screenTask === 'debugging'
+          ? ('screen_debugging' as const)
+          : ('vision_understanding' as const);
+
     let result: AnswerGenerationResult;
     try {
-      result = await this.answerEngine.generate({
-        requestId: body.requestId,
-        questionId,
-        questionText: instruction,
-        triggerType: 'request',
-        conversationMode,
-        responseStyle: body.responseStyle ?? 'balanced',
-        outputLanguage: body.outputLanguage ?? 'same',
-        segments: [],
-        screenTask,
-        screenImage: {
-          captureId: body.captureId,
-          mimeType: body.mimeType,
-          bytes: pngBytes,
-          width: body.width,
-          height: body.height,
-        },
-        abortSignal: options?.abortSignal,
-      });
+      const generate = () =>
+        this.answerEngine.generate({
+          requestId: body.requestId,
+          questionId,
+          questionText: instruction,
+          triggerType: 'request',
+          conversationMode,
+          responseStyle: body.responseStyle ?? 'balanced',
+          outputLanguage: body.outputLanguage ?? 'same',
+          segments: [],
+          screenTask,
+          screenImage: {
+            captureId: body.captureId,
+            mimeType: body.mimeType,
+            bytes: pngBytes,
+            width: body.width,
+            height: body.height,
+          },
+          abortSignal: options?.abortSignal,
+        });
+      result =
+        this.userId
+          ? await runWithAiUsageAttributionAsync(
+              {
+                userId: this.userId,
+                feature,
+                operation: 'vision',
+                correlationId: body.requestId,
+              },
+              generate,
+            )
+          : await generate();
     } catch (error) {
       if (isAssistanceServiceError(error)) {
         throw error;

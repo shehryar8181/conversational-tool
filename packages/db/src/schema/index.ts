@@ -52,6 +52,11 @@ export {
   type ResumeStructuredDraft,
 } from './resume-imports.js';
 export {
+  aiUsageEvents,
+  type AiUsageEventRow,
+  type NewAiUsageEventRow,
+} from './ai-usage-events.js';
+export {
   workspaceMembers,
   type NewWorkspaceMemberRow,
   type WorkspaceMemberRow,

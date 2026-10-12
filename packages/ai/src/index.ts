@@ -51,6 +51,38 @@ export { createOpenAiSdkClient, type OpenAiClientOptions } from './provider/open
 
 export { FakeTextModelProvider } from './provider/fake-text-provider.js';
 
+export {
+  AI_USAGE_FEATURES,
+  AI_USAGE_MEASUREMENT_SOURCES,
+  AI_USAGE_OPERATIONS,
+  AI_USAGE_OUTCOMES,
+  inferFeatureFromOperationId,
+  inferOperationFromFeature,
+  isAiUsageFeature,
+  isAiUsageOperation,
+  type AiUsageAttribution,
+  type AiUsageEventDraft,
+  type AiUsageFeature,
+  type AiUsageMeasurementSource,
+  type AiUsageOperation,
+  type AiUsageOutcome,
+  type AiUsageRecorder,
+  type ValidatedTokenUsage,
+} from './usage/types.js';
+export {
+  getAiUsageAttribution,
+  runWithAiUsageAttribution,
+  runWithAiUsageAttributionAsync,
+} from './usage/attribution-context.js';
+export {
+  MAX_PLAUSIBLE_TOKEN_COUNT,
+  normalizeProviderTokenUsage,
+} from './usage/normalize-usage.js';
+export {
+  createMeteredTextModelProvider,
+  type MeteredTextModelProviderOptions,
+} from './usage/metered-provider.js';
+
 export type {
   LiveTranscriptionFinalEvent,
   LiveTranscriptionPartialEvent,

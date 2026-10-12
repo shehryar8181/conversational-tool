@@ -9,6 +9,10 @@ import { registerResumeImportRoutes } from '../../modules/resume-import/index.js
 import { registerLanguageBarrierRoutes } from '../../modules/language-barrier/index.js';
 import { registerScreenVisionRoutes } from '../../modules/screen-vision/index.js';
 import { registerSessionRoutes } from '../../modules/sessions/index.js';
+import {
+  registerAdminUsageRoutes,
+  registerUsageRoutes,
+} from '../../modules/usage/index.js';
 import { registerWorkspaceRoutes } from '../../modules/workspaces/index.js';
 import { API_V1_PREFIX } from './route-context.js';
 
@@ -55,6 +59,7 @@ export async function registerV1Routes(app: FastifyInstance): Promise<void> {
       await registerAccountRoutes(v1);
       await registerProfessionalProfileRoutes(v1);
       await registerResumeImportRoutes(v1);
+      await registerUsageRoutes(v1);
       await registerConversationHistoryRoutes(v1);
       await registerScreenVisionRoutes(v1);
       await registerLanguageBarrierRoutes(v1);
@@ -62,6 +67,7 @@ export async function registerV1Routes(app: FastifyInstance): Promise<void> {
       await registerSessionRoutes(v1);
       await registerDeviceRoutes(v1);
       await registerAdminRoutes(v1);
+      await registerAdminUsageRoutes(v1);
     },
     { prefix: API_V1_PREFIX },
   );

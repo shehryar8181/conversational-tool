@@ -5,6 +5,7 @@ import { isAssistanceServiceError } from '@project/ai';
 import { ApiError } from '../../errors/api-error.js';
 import { requireAuthenticated } from '../../lib/require-auth.js';
 import { parseRequest } from '../../lib/validate.js';
+import { UsageMeteringService } from '../usage/usage-metering-service.js';
 import {
   languageBarrierSuggestReplyRequestSchema,
   languageBarrierTranslateRequestSchema,
@@ -67,9 +68,17 @@ export async function registerLanguageBarrierRoutes(app: FastifyInstance): Promi
 
       const body = parseRequest(languageBarrierTranslateRequestSchema, request.body);
       const config = request.server.appContext.config.assistance;
+      const metering = new UsageMeteringService({
+        db: request.server.appContext.database.db,
+        logger: request.server.appContext.logger,
+      });
 
       try {
-        const service = new LanguageBarrierService({ config });
+        const service = new LanguageBarrierService({
+          config,
+          recordUsage: metering.createRecorder(),
+          userId: identity.userId,
+        });
         const data = await service.translate(body);
         return { data };
       } catch (error) {
@@ -97,9 +106,17 @@ export async function registerLanguageBarrierRoutes(app: FastifyInstance): Promi
 
       const body = parseRequest(languageBarrierSuggestReplyRequestSchema, request.body);
       const config = request.server.appContext.config.assistance;
+      const metering = new UsageMeteringService({
+        db: request.server.appContext.database.db,
+        logger: request.server.appContext.logger,
+      });
 
       try {
-        const service = new LanguageBarrierService({ config });
+        const service = new LanguageBarrierService({
+          config,
+          recordUsage: metering.createRecorder(),
+          userId: identity.userId,
+        });
         const data = await service.suggestReply(body);
         return { data };
       } catch (error) {

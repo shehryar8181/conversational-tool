@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto';
 
 import type { ConversationAssistanceService, UserProfileFacts } from '@project/ai';
-import { isAiProviderError, isAssistanceServiceError } from '@project/ai';
+import {
+  isAiProviderError,
+  isAssistanceServiceError,
+  runWithAiUsageAttributionAsync,
+} from '@project/ai';
 import type { AssistanceConfig } from '@project/config';
 import {
   ASSISTANCE_MAX_SOURCE_QUESTION_LENGTH,
@@ -386,7 +390,17 @@ async function runAssistanceGeneration(options: {
 
     const currentTurnSegmentIds =
       ctx.pendingTurn?.segmentIds ?? (focusSegmentId ? [focusSegmentId] : undefined);
-    const result = await service.generate({
+    const result = await runWithAiUsageAttributionAsync(
+      {
+        userId: connection.userId,
+        feature: 'answer_generation',
+        operation: 'text_generation',
+        correlationId: requestId,
+        sessionId: null,
+        deviceId: null,
+      },
+      () =>
+        service.generate({
       requestId,
       automatic,
       conversationMode: ctx.settings.conversationMode,
@@ -449,7 +463,8 @@ async function runAssistanceGeneration(options: {
         );
         deltaSequence += 1;
       },
-    });
+    }),
+    );
 
     if (ctx.generationSeq !== generationSeq || streams.get(streamId)?.cleanedUp) {
       logger.info('assistance-stale-discarded', {

@@ -3,12 +3,14 @@ import websocket from '@fastify/websocket';
 
 import {
   createConversationAssistanceService,
+  createMeteredTextModelProvider,
   createTextModelProvider,
   type ConversationAssistanceService,
   type TextProviderId,
 } from '@project/ai';
 import { REALTIME_PATH } from '@project/realtime';
 
+import { UsageMeteringService } from '../usage/usage-metering-service.js';
 import { AssistanceContextRegistry } from './assistance-context.js';
 import { RealtimeConnectionRegistry } from './connection-registry.js';
 import { acceptRealtimeConnection, shutdownRealtimeConnections } from './realtime-handler.js';
@@ -21,16 +23,25 @@ function defaultAssistanceFactory(
   model: string,
   requestTimeoutMs: number,
   maxOutputTokens: number,
+  metering: UsageMeteringService,
 ): () => ConversationAssistanceService | null {
   return () => {
     if (!enabled || !apiKey) {
       return null;
     }
-    const provider = createTextModelProvider({
+    const inner = createTextModelProvider({
       provider: textProvider,
       apiKey,
       model,
       requestTimeoutMs,
+    });
+    const provider = createMeteredTextModelProvider({
+      provider: inner,
+      recordUsage: metering.createRecorder(),
+      defaultAttribution: {
+        feature: 'answer_generation',
+        operation: 'text_generation',
+      },
     });
     return createConversationAssistanceService({
       textProvider: provider,
@@ -43,6 +54,7 @@ function defaultAssistanceFactory(
 export async function registerRealtimeRoutes(app: FastifyInstance): Promise<void> {
   const { config, logger, database, auth, transcriptionProviderFactory, assistanceServiceFactory } =
     app.appContext;
+  const usageMetering = new UsageMeteringService({ db: database.db, logger });
   const registry = new RealtimeConnectionRegistry(config.realtime);
   const streams = new TranscriptionStreamRegistry(config.transcription);
   const assistance = new AssistanceContextRegistry(config.assistance);
@@ -83,6 +95,7 @@ export async function registerRealtimeRoutes(app: FastifyInstance): Promise<void
             config.assistance.model,
             config.assistance.requestTimeoutMs,
             config.assistance.maxOutputTokens,
+            usageMetering,
           ),
       });
     },

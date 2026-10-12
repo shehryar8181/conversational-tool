@@ -79,6 +79,10 @@ export interface TextTokenUsage {
   readonly inputTokens?: number;
   readonly outputTokens?: number;
   readonly totalTokens?: number;
+  /** Provider-reported cached input tokens when available (M37). */
+  readonly cachedInputTokens?: number;
+  /** Provider-reported reasoning tokens when available (M37). */
+  readonly reasoningTokens?: number;
 }
 
 export interface TextGenerationResponse {
