@@ -1,5 +1,10 @@
 export const routes = {
   home: '/',
+  product: '/product',
+  useCases: '/use-cases',
+  howItWorks: '/how-it-works',
+  trust: '/trust',
+  faq: '/faq',
   login: '/login',
   register: '/register',
   forgotPassword: '/forgot-password',

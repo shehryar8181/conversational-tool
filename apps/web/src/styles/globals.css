@@ -15,7 +15,18 @@
     @apply mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-10;
   }
 
+  .marketing-shell {
+    @apply w-full;
+  }
+
   .page-shell {
     @apply mx-auto w-full max-w-5xl px-4 py-6 pb-12;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marketing-hero * {
+    animation: none !important;
+    transition: none !important;
   }
 }
