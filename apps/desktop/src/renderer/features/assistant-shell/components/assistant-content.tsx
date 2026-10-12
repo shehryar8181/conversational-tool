@@ -11,6 +11,7 @@ import type { DesktopAudioSourceSnapshot } from '../../../../shared/types/audio-
 import type { DesktopAuthSnapshot } from '../../../../shared/types/auth-types.js';
 import type { DesktopScreenCaptureSnapshot } from '../../../../shared/types/screen-capture-types.js';
 import type { DesktopScreenChangeSnapshot } from '../../../../shared/types/screen-change-types.js';
+import type { DesktopConversationSessionSnapshot } from '../../../../shared/types/conversation-session-types.js';
 import type { DesktopScreenVisionSnapshot } from '../../../../shared/types/screen-vision-types.js';
 import type { DesktopTranscriptionSnapshot } from '../../../../shared/types/transcription-types.js';
 import type { AssistantShellState } from '../types/shell-state.js';
@@ -25,6 +26,8 @@ export interface AssistantContentProps {
   readonly assistanceSnapshot: DesktopAssistanceSnapshot;
   readonly assistanceStatusLabel: string;
   readonly assistanceShowDisclosure: boolean;
+  readonly conversationSessionSnapshot: DesktopConversationSessionSnapshot;
+  readonly conversationSessionStatusLabel: string;
   readonly audioSourceSnapshot: DesktopAudioSourceSnapshot;
   readonly audioSourceLabel: string;
   readonly screenCaptureSnapshot: DesktopScreenCaptureSnapshot;
@@ -55,6 +58,7 @@ export interface AssistantContentProps {
   readonly onStartListening: () => void;
   readonly onStopListening: () => void;
   readonly onClearTranscript: () => void;
+  readonly onNewSession: () => void;
   readonly onRefreshAudioDevices: () => void;
   readonly onAudioSourceKindChange: Parameters<typeof SettingsPanel>[0]['onSourceKindChange'];
   readonly onMicrophoneDeviceChange: (deviceId: string) => void;
@@ -102,6 +106,8 @@ export function AssistantContent({
   assistanceSnapshot,
   assistanceStatusLabel,
   assistanceShowDisclosure,
+  conversationSessionSnapshot,
+  conversationSessionStatusLabel,
   audioSourceSnapshot,
   audioSourceLabel,
   screenCaptureSnapshot,
@@ -129,6 +135,7 @@ export function AssistantContent({
   onStartListening,
   onStopListening,
   onClearTranscript,
+  onNewSession,
   onRefreshAudioDevices,
   onAudioSourceKindChange,
   onMicrophoneDeviceChange,
@@ -242,6 +249,8 @@ export function AssistantContent({
                   assistance={assistanceSnapshot}
                   transcriptionStatusLabel={transcriptionStatusLabel}
                   assistanceStatusLabel={assistanceStatusLabel}
+                  conversationSessionSnapshot={conversationSessionSnapshot}
+                  conversationSessionStatusLabel={conversationSessionStatusLabel}
                   audioSourceLabel={audioSourceLabel}
                   screenCaptureSnapshot={screenCaptureSnapshot}
                   screenChangeSnapshot={screenChangeSnapshot}
@@ -265,6 +274,7 @@ export function AssistantContent({
                     onDismissSuggestion();
                     onStopScreenChangeMonitoring();
                   }}
+                  onNewSession={onNewSession}
                   onSuggest={onSuggestResponse}
                   onCopy={onCopySuggestion}
                   onOpenScreenCapture={onOpenScreenCapture}

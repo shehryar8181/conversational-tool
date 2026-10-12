@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { getDesktopApi } from '../../../hooks/use-desktop-api.js';
 import { useDesktopAssistance } from '../../assistance/state/use-desktop-assistance.js';
 import { useDesktopAuth } from '../../auth/state/use-desktop-auth.js';
+import { useDesktopConversationSession } from '../../conversation-session/state/use-desktop-conversation-session.js';
 import { useDesktopProfessionalProfile } from '../../profile/state/use-desktop-professional-profile.js';
 import { useDesktopRealtime } from '../../realtime/state/use-desktop-realtime.js';
 import { useDesktopScreenCapture } from '../../screen-capture/state/use-desktop-screen-capture.js';
@@ -35,11 +36,14 @@ export function AssistantShell() {
     realtimeSnapshot,
     audioSource: audioSource.snapshot,
   });
+
+  const conversationSessionGenerationRef = useRef(1);
   const assistance = useDesktopAssistance({
     api,
     authenticated,
     realtimeSnapshot,
     transcriptionSnapshot: transcription.snapshot,
+    getConversationSessionGeneration: () => conversationSessionGenerationRef.current,
   });
   const professionalProfile = useDesktopProfessionalProfile({ api, authenticated });
   const screenCapture = useDesktopScreenCapture({ api, authenticated });
@@ -48,6 +52,30 @@ export function AssistantShell() {
     authenticated,
     selectedSourceId: resolveMonitorSourceId(screenCapture.snapshot),
   });
+
+  // Recreated each render; useDesktopConversationSession keeps a ref to the latest handlers.
+  const conversationCleanup = {
+    stopListening: () => {
+      void transcription.stopListening();
+    },
+    clearTranscript: transcription.clearTranscript,
+    clearAssistanceContext: assistance.clearConversationContext,
+    bindAssistanceSessionGeneration: (generation: number) => {
+      conversationSessionGenerationRef.current = generation;
+      assistance.bindConversationSessionGeneration(generation);
+    },
+    stopScreenChangeMonitoring: () => {
+      void screenChange.stopMonitoring();
+    },
+    clearScreenCapture: screenCapture.clearCapture,
+  };
+
+  const conversationSession = useDesktopConversationSession({
+    authenticated,
+    cleanup: conversationCleanup,
+  });
+  conversationSessionGenerationRef.current = conversationSession.snapshot.sessionGeneration;
+
   const screenVision = useDesktopScreenVision({
     api,
     authenticated,
@@ -55,6 +83,7 @@ export function AssistantShell() {
     getCapturePngBytes: screenCapture.getCapturePngBytes,
     assistanceSnapshot: assistance.snapshot,
     onVisionSuggestion: assistance.applyVisionSuggestion,
+    getConversationSessionGeneration: () => conversationSessionGenerationRef.current,
   });
   const [activeView, setActiveView] = useState<'assistant' | 'settings' | 'profile'>('assistant');
   const productName = state.applicationInfo?.productName ?? 'Conversational Tool';
@@ -65,10 +94,7 @@ export function AssistantShell() {
     state.phase === 'INITIALIZING' || state.phase === 'WINDOW_OPERATION_PENDING';
 
   const handleSignOut = () => {
-    void transcription.stopListening();
-    assistance.reset();
-    void screenChange.stopMonitoring();
-    screenCapture.clearCapture();
+    void conversationSession.endSession();
     setActiveView('assistant');
     void signOut();
   };
@@ -76,6 +102,10 @@ export function AssistantShell() {
   const handleClearScreenCapture = () => {
     void screenChange.stopMonitoring();
     screenCapture.clearCapture();
+  };
+
+  const handleNewSession = () => {
+    void conversationSession.startNewSession();
   };
 
   return (
@@ -111,6 +141,8 @@ export function AssistantShell() {
         assistanceSnapshot={assistance.snapshot}
         assistanceStatusLabel={assistance.statusLabel}
         assistanceShowDisclosure={assistance.showDisclosure}
+        conversationSessionSnapshot={conversationSession.snapshot}
+        conversationSessionStatusLabel={conversationSession.statusLabel}
         audioSourceSnapshot={audioSource.snapshot}
         audioSourceLabel={audioSource.sourceLabel}
         screenCaptureSnapshot={screenCapture.snapshot}
@@ -144,6 +176,7 @@ export function AssistantShell() {
           void transcription.stopListening();
         }}
         onClearTranscript={transcription.clearTranscript}
+        onNewSession={handleNewSession}
         onRefreshAudioDevices={() => {
           void audioSource.refresh();
         }}

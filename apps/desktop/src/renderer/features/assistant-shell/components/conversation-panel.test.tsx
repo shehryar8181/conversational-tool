@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { INITIAL_ASSISTANCE_SNAPSHOT } from '../../../../shared/types/assistance-types.js';
@@ -6,6 +6,7 @@ import { INITIAL_SCREEN_CAPTURE_SNAPSHOT } from '../../../../shared/types/screen
 import { INITIAL_SCREEN_CHANGE_SNAPSHOT } from '../../../../shared/types/screen-change-types.js';
 import { INITIAL_SCREEN_VISION_SNAPSHOT } from '../../../../shared/types/screen-vision-types.js';
 import { INITIAL_TRANSCRIPTION_SNAPSHOT } from '../../../../shared/types/transcription-types.js';
+import { createActiveSession } from '../../conversation-session/lib/conversation-session.js';
 import { ConversationPanel } from './conversation-panel.js';
 
 const connectedRealtime = {
@@ -28,6 +29,13 @@ const screenCaptureProps = {
   screenVisionShowDisclosure: false,
   screenVisionCodingInstruction: '',
   screenVisionDebuggingInstruction: '',
+  conversationSessionSnapshot: createActiveSession({
+    conversationSessionId: '11111111-1111-4111-8111-111111111111',
+    sessionGeneration: 1,
+    startedAtMs: 1,
+  }),
+  conversationSessionStatusLabel: 'Session active',
+  onNewSession: vi.fn(),
   onScreenCoding: vi.fn(),
   onScreenDebugging: vi.fn(),
   onScreenCodingInstructionChange: vi.fn(),
@@ -271,5 +279,33 @@ describe('ConversationPanel', () => {
     expect(screen.getByTestId('answer-box')).toHaveTextContent('React is a UI library');
     expect(screen.getByTestId('answer-box')).not.toHaveTextContent('TypeScript adds types');
     expect(screen.getAllByTestId('answer-box')).toHaveLength(1);
+  });
+
+  it('shows session status and invokes onNewSession without implying transport ended', () => {
+    const onNewSession = vi.fn();
+    render(
+      <ConversationPanel
+        realtimeSnapshot={connectedRealtime}
+        transcription={INITIAL_TRANSCRIPTION_SNAPSHOT}
+        assistance={INITIAL_ASSISTANCE_SNAPSHOT}
+        transcriptionStatusLabel="Idle"
+        assistanceStatusLabel="Idle"
+        audioSourceLabel="Default microphone"
+        busy={false}
+        onStart={vi.fn()}
+        onStop={vi.fn()}
+        onClear={vi.fn()}
+        onSuggest={vi.fn()}
+        onCopy={vi.fn()}
+        {...screenCaptureProps}
+        onNewSession={onNewSession}
+      />,
+    );
+
+    expect(screen.getByText('Session active')).toBeInTheDocument();
+    expect(screen.getByTestId('conversation-new-session')).toBeEnabled();
+    fireEvent.click(screen.getByTestId('conversation-new-session'));
+    expect(onNewSession).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/connected/i)).toBeInTheDocument();
   });
 });

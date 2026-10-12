@@ -21,6 +21,11 @@ export interface UseDesktopAssistanceOptions {
   readonly authenticated: boolean;
   readonly realtimeSnapshot: RealtimeClientSnapshot;
   readonly transcriptionSnapshot: DesktopTranscriptionSnapshot;
+  /**
+   * Optional M30 conversation-session generation. When provided, protocol updates
+   * captured under an older generation after a session reset are discarded.
+   */
+  readonly getConversationSessionGeneration?: () => number;
 }
 
 function createSnapshotFromPrefs(): DesktopAssistanceSnapshot {
@@ -68,6 +73,7 @@ export function useDesktopAssistance({
   authenticated,
   realtimeSnapshot,
   transcriptionSnapshot,
+  getConversationSessionGeneration,
 }: UseDesktopAssistanceOptions) {
   const [snapshot, setSnapshot] = useState<DesktopAssistanceSnapshot>(() =>
     createSnapshotFromPrefs(),
@@ -78,8 +84,23 @@ export function useDesktopAssistance({
   const transcriptionRef = useRef(transcriptionSnapshot);
   transcriptionRef.current = transcriptionSnapshot;
   const generationRef = useRef(0);
+  /** Bumped on conversation-session reset so late protocol/vision results cannot apply. */
+  const contextEpochRef = useRef(0);
+  const boundSessionGenerationRef = useRef(
+    getConversationSessionGeneration ? getConversationSessionGeneration() : 0,
+  );
+  const getSessionGenerationRef = useRef(getConversationSessionGeneration);
+  getSessionGenerationRef.current = getConversationSessionGeneration;
   const requestStartedAtRef = useRef<Map<string, number>>(new Map());
   const firstDeltaLoggedRef = useRef<Set<string>>(new Set());
+
+  const isContextCurrent = useCallback(() => {
+    const getGen = getSessionGenerationRef.current;
+    if (getGen) {
+      return getGen() === boundSessionGenerationRef.current;
+    }
+    return true;
+  }, []);
 
   const publish = useCallback((patch: Partial<DesktopAssistanceSnapshot>) => {
     setSnapshot((current) => {
@@ -102,6 +123,10 @@ export function useDesktopAssistance({
       return;
     }
     return api.assistance.onProtocolMessage((message) => {
+      const epoch = contextEpochRef.current;
+      if (!isContextCurrent()) {
+        return;
+      }
       if (message.type === 'assistance.status') {
         const nextPending =
           message.payload.phase === 'evaluating' ||
@@ -130,6 +155,9 @@ export function useDesktopAssistance({
             });
           }
         }
+        if (contextEpochRef.current !== epoch || !isContextCurrent()) {
+          return;
+        }
         publish({
           phase: message.payload.phase,
           pendingRequestId: nextPending,
@@ -142,6 +170,9 @@ export function useDesktopAssistance({
       if (message.type === 'assistance.suggestion_delta') {
         const pending = snapshotRef.current.pendingRequestId;
         if (pending && message.payload.requestId !== pending) {
+          return;
+        }
+        if (contextEpochRef.current !== epoch || !isContextCurrent()) {
           return;
         }
         if (!firstDeltaLoggedRef.current.has(message.payload.requestId)) {
@@ -187,6 +218,9 @@ export function useDesktopAssistance({
         if (pending && message.payload.requestId !== pending) {
           return;
         }
+        if (contextEpochRef.current !== epoch || !isContextCurrent()) {
+          return;
+        }
         const started = requestStartedAtRef.current.get(message.payload.requestId);
         if (import.meta.env.DEV) {
           // eslint-disable-next-line no-console -- content-free latency diagnostics
@@ -226,6 +260,9 @@ export function useDesktopAssistance({
         return;
       }
       if (message.type === 'assistance.skipped') {
+        if (contextEpochRef.current !== epoch || !isContextCurrent()) {
+          return;
+        }
         publish({
           phase: 'skipped',
           pendingRequestId: null,
@@ -235,6 +272,9 @@ export function useDesktopAssistance({
         return;
       }
       if (message.type === 'assistance.error') {
+        if (contextEpochRef.current !== epoch || !isContextCurrent()) {
+          return;
+        }
         if (
           message.payload.code === 'ASSISTANCE_STREAM_NOT_FOUND' &&
           !snapshotRef.current.pendingRequestId
@@ -255,13 +295,32 @@ export function useDesktopAssistance({
         });
       }
     });
-  }, [api, publish]);
+  }, [api, publish, isContextCurrent]);
 
   useEffect(() => {
     if (!authenticated) {
       reset();
     }
   }, [authenticated, reset]);
+
+  /**
+   * M30: clear turn/answer context for a new conversation session without wiping saved prefs.
+   * Call `bindConversationSessionGeneration` after the new session identity is established.
+   */
+  const clearConversationContext = useCallback(() => {
+    generationRef.current += 1;
+    contextEpochRef.current += 1;
+    requestStartedAtRef.current.clear();
+    firstDeltaLoggedRef.current.clear();
+    publish({
+      suggestion: null,
+      answerHistory: [],
+      phase: 'idle',
+      errorCode: null,
+      errorMessage: null,
+      pendingRequestId: null,
+    });
+  }, [publish]);
 
   useEffect(() => {
     if (transcriptionSnapshot.streamPhase === 'stopped' || !transcriptionSnapshot.streamId) {
@@ -493,10 +552,11 @@ export function useDesktopAssistance({
       phase: 'idle',
       errorCode: null,
       errorMessage: null,
+      pendingRequestId: null,
     });
   }, [publish]);
 
-  /** Apply an explicit M27 vision-understanding result to the answer panel. */
+  /** Apply an explicit M27–M29 screen result to the answer panel. */
   const applyVisionSuggestion = useCallback(
     (input: {
       readonly suggestionId: string;
@@ -505,7 +565,19 @@ export function useDesktopAssistance({
       readonly responseLanguage?: string;
       readonly requiresPersonalization: boolean;
       readonly sourceQuestionText: string;
+      /** Optional M30 session generation captured when the screen request started. */
+      readonly sessionGeneration?: number;
     }) => {
+      if (
+        input.sessionGeneration !== undefined &&
+        getSessionGenerationRef.current &&
+        input.sessionGeneration !== getSessionGenerationRef.current()
+      ) {
+        return;
+      }
+      if (!isContextCurrent()) {
+        return;
+      }
       generationRef.current += 1;
       const completed: DesktopAssistanceSuggestion = {
         suggestionId: input.suggestionId,
@@ -538,8 +610,16 @@ export function useDesktopAssistance({
         return next;
       });
     },
-    [],
+    [isContextCurrent],
   );
+
+  /** Re-bind assistance stale guards to the new conversation session generation after reset. */
+  const bindConversationSessionGeneration = useCallback((generation?: number) => {
+    boundSessionGenerationRef.current =
+      generation ??
+      getSessionGenerationRef.current?.() ??
+      boundSessionGenerationRef.current;
+  }, []);
 
   const statusLabel = useMemo(() => {
     switch (snapshot.phase) {
@@ -574,6 +654,8 @@ export function useDesktopAssistance({
     suggestResponse,
     copySuggestion,
     dismissSuggestion,
+    clearConversationContext,
+    bindConversationSessionGeneration,
     applyVisionSuggestion,
     reset,
   };

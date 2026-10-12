@@ -27,6 +27,8 @@ export interface VisionSuggestionPayload {
   readonly requiresPersonalization: boolean;
   readonly captureId: string;
   readonly sourceQuestionText: string;
+  /** M30 session generation captured when the screen request started. */
+  readonly sessionGeneration?: number;
 }
 
 export interface UseDesktopScreenVisionOptions {
@@ -36,6 +38,7 @@ export interface UseDesktopScreenVisionOptions {
   readonly getCapturePngBytes: () => Uint8Array | null;
   readonly assistanceSnapshot: DesktopAssistanceSnapshot;
   readonly onVisionSuggestion: (suggestion: VisionSuggestionPayload) => void;
+  readonly getConversationSessionGeneration?: () => number;
 }
 
 export function useDesktopScreenVision({
@@ -45,6 +48,7 @@ export function useDesktopScreenVision({
   getCapturePngBytes,
   assistanceSnapshot,
   onVisionSuggestion,
+  getConversationSessionGeneration,
 }: UseDesktopScreenVisionOptions) {
   const [snapshot, setSnapshot] = useState<DesktopScreenVisionSnapshot>(() => ({
     ...INITIAL_SCREEN_VISION_SNAPSHOT,
@@ -150,6 +154,7 @@ export function useDesktopScreenVision({
 
       const generation = ++requestGenerationRef.current;
       const requestId = randomUUID();
+      const sessionGeneration = getConversationSessionGeneration?.();
       const instruction =
         purpose === 'coding'
           ? codingInstruction.trim() || DEFAULT_SCREEN_CODING_UI_INSTRUCTION
@@ -250,6 +255,22 @@ export function useDesktopScreenVision({
         return;
       }
 
+      if (
+        sessionGeneration !== undefined &&
+        getConversationSessionGeneration &&
+        sessionGeneration !== getConversationSessionGeneration()
+      ) {
+        setSnapshot((prev) => ({
+          ...prev,
+          phase: 'idle',
+          pendingRequestId: null,
+          pendingAction: null,
+          errorMessage: null,
+          errorCode: null,
+        }));
+        return;
+      }
+
       onVisionSuggestion({
         suggestionId: result.answerId,
         requestId: result.requestId ?? requestId,
@@ -258,6 +279,7 @@ export function useDesktopScreenVision({
         requiresPersonalization: Boolean(result.requiresPersonalization),
         captureId: capture.captureId,
         sourceQuestionText,
+        sessionGeneration,
       });
 
       setSnapshot((prev) => ({
@@ -281,6 +303,7 @@ export function useDesktopScreenVision({
       assistanceSnapshot.responseStyle,
       assistanceSnapshot.outputLanguage,
       onVisionSuggestion,
+      getConversationSessionGeneration,
     ],
   );
 

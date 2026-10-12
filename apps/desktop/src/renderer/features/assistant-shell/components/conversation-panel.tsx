@@ -4,6 +4,7 @@ import type { RealtimeClientSnapshot } from '@project/realtime/browser';
 import { Badge, Button, Card, CardContent } from '@project/ui';
 
 import type { DesktopAssistanceSnapshot } from '../../../../shared/types/assistance-types.js';
+import type { DesktopConversationSessionSnapshot } from '../../../../shared/types/conversation-session-types.js';
 import type { DesktopScreenCaptureSnapshot } from '../../../../shared/types/screen-capture-types.js';
 import type { DesktopScreenChangeSnapshot } from '../../../../shared/types/screen-change-types.js';
 import type { DesktopScreenVisionSnapshot } from '../../../../shared/types/screen-vision-types.js';
@@ -17,6 +18,8 @@ export interface ConversationPanelProps {
   readonly assistance: DesktopAssistanceSnapshot;
   readonly transcriptionStatusLabel: string;
   readonly assistanceStatusLabel: string;
+  readonly conversationSessionSnapshot: DesktopConversationSessionSnapshot;
+  readonly conversationSessionStatusLabel: string;
   readonly audioSourceLabel: string;
   readonly screenCaptureSnapshot: DesktopScreenCaptureSnapshot;
   readonly screenChangeSnapshot: DesktopScreenChangeSnapshot;
@@ -32,6 +35,7 @@ export interface ConversationPanelProps {
   readonly onStart: () => void;
   readonly onStop: () => void;
   readonly onClear: () => void;
+  readonly onNewSession: () => void;
   readonly onSuggest: () => void;
   readonly onCopy: () => void;
   readonly onOpenScreenCapture: () => void;
@@ -61,6 +65,8 @@ export function ConversationPanel({
   assistance,
   transcriptionStatusLabel,
   assistanceStatusLabel,
+  conversationSessionSnapshot,
+  conversationSessionStatusLabel,
   audioSourceLabel,
   screenCaptureSnapshot,
   screenChangeSnapshot,
@@ -76,6 +82,7 @@ export function ConversationPanel({
   onStart,
   onStop,
   onClear,
+  onNewSession,
   onSuggest,
   onCopy,
   onOpenScreenCapture,
@@ -179,6 +186,13 @@ export function ConversationPanel({
           {assistance.phase !== 'idle' && assistance.phase !== 'completed' ? (
             <Badge variant="secondary">{assistanceStatusLabel}</Badge>
           ) : null}
+          <Badge
+            variant={conversationSessionSnapshot.phase === 'active' ? 'secondary' : 'outline'}
+            title={`Conversation session ${conversationSessionSnapshot.conversationSessionId || 'pending'}`}
+            data-testid="conversation-session-status"
+          >
+            {conversationSessionStatusLabel}
+          </Badge>
         </div>
 
         <section className="flex min-h-0 flex-1 flex-col gap-1" aria-label="Transcription">
@@ -347,6 +361,17 @@ export function ConversationPanel({
             aria-label="Clear panels"
           >
             Clear
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={onNewSession}
+            disabled={conversationSessionSnapshot.phase === 'resetting' || busy}
+            aria-label="Start a new conversation session"
+            data-testid="conversation-new-session"
+          >
+            New session
           </Button>
         </div>
       </CardContent>
