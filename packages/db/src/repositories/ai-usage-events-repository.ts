@@ -17,6 +17,8 @@ export interface InsertAiUsageEventInput {
   readonly sessionId?: string | null;
   readonly feature: string;
   readonly operation: string;
+  readonly promptKey?: string | null;
+  readonly promptVersion?: string | null;
   readonly provider: string;
   readonly model: string;
   readonly providerRequestId?: string | null;
@@ -78,6 +80,8 @@ export class AiUsageEventsRepository {
           sessionId: input.sessionId ?? null,
           feature: input.feature.slice(0, 64),
           operation: input.operation.slice(0, 64),
+          promptKey: input.promptKey?.slice(0, 96) ?? null,
+          promptVersion: input.promptVersion?.slice(0, 32) ?? null,
           provider: input.provider.slice(0, 64),
           model: input.model.slice(0, 128),
           providerRequestId: input.providerRequestId?.slice(0, 191) ?? null,

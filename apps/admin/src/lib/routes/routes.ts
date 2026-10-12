@@ -3,4 +3,6 @@ export const routes = {
   login: '/login',
   accessDenied: '/access-denied',
   admin: '/admin',
+  prompts: '/admin/prompts',
+  promptDetail: (promptKey: string) => `/admin/prompts/${encodeURIComponent(promptKey)}`,
 } as const;

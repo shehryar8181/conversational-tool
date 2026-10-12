@@ -19,6 +19,7 @@ const requiredPackages = [
   'realtime',
   'billing',
   'feature-flags',
+  'prompts',
   'config',
   'telemetry',
 ];

@@ -121,6 +121,8 @@ class MeteredTextModelProvider implements TextModelProvider {
       sessionId: als?.sessionId ?? this.defaults?.sessionId ?? null,
       feature,
       operation,
+      promptKey: als?.promptKey ?? this.defaults?.promptKey ?? null,
+      promptVersion: als?.promptVersion ?? this.defaults?.promptVersion ?? null,
       provider: this.inner.id,
       startedAt,
     };

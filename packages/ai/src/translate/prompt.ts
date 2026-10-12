@@ -1,3 +1,5 @@
+import { promptRuntime } from '@project/prompts';
+
 import type { TranslationFormality } from './types.js';
 
 /**
@@ -19,20 +21,11 @@ export function buildTranslationInstructions(options: {
         ? 'Prefer natural conversational register when the source allows it without changing meaning.'
         : 'Match the source formality as closely as possible.';
 
-  return [
-    'You are a faithful cross-language translator for conversation assistance.',
-    'Translate the user-provided utterance into the requested target language.',
-    'Preserve meaning, intent, tone, negation, uncertainty, conditions, questions, numbers, dates, names, URLs, identifiers, and technical terms.',
-    'Do not summarize. Do not add advice, answers, opinions, or facts the speaker did not express.',
-    'Do not invent missing context. Do not change who is speaking.',
-    'For idioms, convey intended meaning when reasonably clear; if alternatives materially change meaning, set ambiguityNote briefly, otherwise null.',
-    'If the source may contain speech-recognition errors, translate the available text faithfully and do not claim the original wording was perfect.',
-    'Do not claim certified or perfect translation.',
+  return promptRuntime.resolve('translation.system', {
     sourceHint,
-    `Target language: ${options.targetLanguage}.`,
+    targetLanguage: options.targetLanguage,
     formalityHint,
-    'Return JSON only matching the schema. translatedText must be non-empty. ambiguityNote is null unless needed.',
-  ].join(' ');
+  }).content;
 }
 
 export function buildTranslationInput(sourceText: string): string {
@@ -52,16 +45,10 @@ export function buildSuggestReplyInstructions(options: {
     ? `Optionally include a short explanationText in "${options.explanationLanguage}" describing what the reply means; omit (null) when the user asked only for a quick reply.`
     : 'Set explanationText to null unless a brief clarification is essential.';
 
-  return [
-    'You help a user prepare a suggested reply across a language barrier.',
-    'This is NOT a translation of the other speaker. It is a draft reply for the user to review.',
-    'Do not invent personal experiences, credentials, qualifications, promises, or commitments.',
-    'Do not claim the user said or agreed to anything they did not authorize in their instruction.',
-    'Keep the reply natural and appropriate to the user instruction and conversation utterance.',
-    `Write replyText in "${options.replyLanguage}".`,
+  return promptRuntime.resolve('language_barrier.suggest_reply.system', {
+    replyLanguage: options.replyLanguage,
     explanationRule,
-    'Return JSON only matching the schema.',
-  ].join(' ');
+  }).content;
 }
 
 export function buildSuggestReplyInput(options: {

@@ -75,6 +75,10 @@ export {
   type QuotaReservationStatus,
 } from './repositories/ai-quota-reservations-repository.js';
 export {
+  PromptVersionsRepository,
+  type CreatePromptDraftInput,
+} from './repositories/prompt-versions-repository.js';
+export {
   ConversationHistoryRepository,
   type EnsureConversationSessionInput,
   type ListConversationSessionsInput,

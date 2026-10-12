@@ -14,6 +14,8 @@ export interface UsagePersistDeps {
     readonly sessionId?: string | null;
     readonly feature: string;
     readonly operation: string;
+    readonly promptKey?: string | null;
+    readonly promptVersion?: string | null;
     readonly provider: string;
     readonly model: string;
     readonly providerRequestId?: string | null;
@@ -54,6 +56,8 @@ export async function processUsagePersist(
       sessionId: data.sessionId,
       feature: data.feature,
       operation: data.operation,
+      promptKey: data.promptKey ?? null,
+      promptVersion: data.promptVersion ?? null,
       provider: data.provider,
       model: data.model,
       providerRequestId: data.providerRequestId,

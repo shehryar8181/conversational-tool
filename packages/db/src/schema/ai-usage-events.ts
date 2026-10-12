@@ -28,6 +28,10 @@ export const aiUsageEvents = pgTable(
     sessionId: uuid('session_id'),
     feature: varchar('feature', { length: 64 }).notNull(),
     operation: varchar('operation', { length: 64 }).notNull(),
+    /** Optional M40 prompt key (stable registry id). Never stores rendered prompt text. */
+    promptKey: varchar('prompt_key', { length: 96 }),
+    /** Optional M40 version label: "default" or published version number as string. */
+    promptVersion: varchar('prompt_version', { length: 32 }),
     provider: varchar('provider', { length: 64 }).notNull(),
     model: varchar('model', { length: 128 }).notNull(),
     providerRequestId: varchar('provider_request_id', { length: 191 }),

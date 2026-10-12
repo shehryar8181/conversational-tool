@@ -17,6 +17,8 @@ export const usagePersistPayloadSchema = z
     sessionId: z.string().uuid().nullable().optional(),
     feature: z.string().min(1).max(64),
     operation: z.string().min(1).max(64),
+    promptKey: z.string().min(1).max(96).nullable().optional(),
+    promptVersion: z.string().min(1).max(32).nullable().optional(),
     provider: z.string().min(1).max(64),
     model: z.string().min(1).max(128),
     providerRequestId: z.string().max(191).nullable().optional(),

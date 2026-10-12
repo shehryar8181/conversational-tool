@@ -75,6 +75,10 @@ export interface AiUsageAttribution {
   readonly sessionId?: string | null;
   /** Stable correlation for the logical app request (may span multiple provider attempts). */
   readonly correlationId?: string | null;
+  /** Optional M40 registry prompt key (never rendered prompt text). */
+  readonly promptKey?: string | null;
+  /** Optional M40 version label: "default" or published version number. */
+  readonly promptVersion?: string | null;
 }
 
 /**
@@ -88,6 +92,8 @@ export interface AiUsageEventDraft {
   readonly sessionId?: string | null;
   readonly feature: AiUsageFeature;
   readonly operation: AiUsageOperation;
+  readonly promptKey?: string | null;
+  readonly promptVersion?: string | null;
   readonly provider: AiUsageProviderId;
   readonly model: string;
   readonly providerRequestId?: string | null;

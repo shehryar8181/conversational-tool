@@ -67,6 +67,13 @@ export {
   type NewAiQuotaReservationRow,
 } from './ai-quota-reservations.js';
 export {
+  promptActiveVersions,
+  promptVersions,
+  type NewPromptVersionRow,
+  type PromptActiveVersionRow,
+  type PromptVersionRow,
+} from './prompt-versions.js';
+export {
   workspaceMembers,
   type NewWorkspaceMemberRow,
   type WorkspaceMemberRow,

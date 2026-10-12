@@ -71,6 +71,13 @@
       "when": 1791807685125,
       "tag": "0009_last_proteus",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1791811982569,
+      "tag": "0010_moaning_vargas",
+      "breakpoints": true
     }
   ]
 }
