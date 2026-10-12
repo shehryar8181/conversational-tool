@@ -8,13 +8,11 @@ describe('ProductAnalyticsService ingest boundaries', () => {
   it('discards events when consent is disabled without inserting', async () => {
     const insertIdempotentBatch = vi.fn();
     const service = new ProductAnalyticsService({} as never);
-    // Override private repo via prototype-level stub through casting.
     (service as unknown as { repo: Record<string, unknown> }).repo = {
-      isConsentEnabled: vi.fn(async () => false),
       insertIdempotentBatch,
     };
-    (service as unknown as { assertActiveUser: () => Promise<void> }).assertActiveUser = async () =>
-      undefined;
+    (service as unknown as { requireActiveConsentState: (id: string) => Promise<boolean> }).requireActiveConsentState =
+      async () => false;
 
     const result = await service.ingest('user-1', {
       events: [

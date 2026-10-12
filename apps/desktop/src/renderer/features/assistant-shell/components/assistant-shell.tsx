@@ -45,7 +45,15 @@ export function AssistantShell() {
 
   const conversationSessionGenerationRef = useRef(1);
   const conversationSessionIdRef = useRef('');
-  const conversationHistory = useDesktopConversationHistory({ api, authenticated });
+  const [activeView, setActiveView] = useState<
+    'assistant' | 'history' | 'profile' | 'settings'
+  >('assistant');
+  const conversationHistory = useDesktopConversationHistory({
+    api,
+    authenticated,
+    // Defer history list until the History tab is open (M53).
+    listEnabled: authenticated && activeView === 'history',
+  });
   const persistHistoryTurnRef = useRef(conversationHistory.persistTurn);
   persistHistoryTurnRef.current = conversationHistory.persistTurn;
   const ensureHistorySessionRef = useRef(conversationHistory.ensureSession);
@@ -155,9 +163,6 @@ export function AssistantShell() {
     onVisionSuggestion: assistance.applyVisionSuggestion,
     getConversationSessionGeneration: () => conversationSessionGenerationRef.current,
   });
-  const [activeView, setActiveView] = useState<
-    'assistant' | 'settings' | 'profile' | 'history'
-  >('assistant');
   const productName = state.applicationInfo?.productName ?? 'Conversational Tool';
   const environmentLabel =
     state.applicationInfo?.environment === 'packaged' ? 'Packaged' : 'Development';

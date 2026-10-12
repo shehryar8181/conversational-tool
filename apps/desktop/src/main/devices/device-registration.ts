@@ -41,42 +41,56 @@ export function getOrCreateClientInstanceId(): string {
   return next;
 }
 
+/** In-flight dedupe so StrictMode / restoreSession retries share one POST (M53). */
+let inFlightRegistration: Promise<void> | null = null;
+
 /**
  * Register or refresh this installation with the account device registry.
  * Server may emit desktop_app_connected (consent-gated) on first create.
  * Never throws into auth flows.
  */
 export async function registerDesktopDevice(config: DesktopConfig): Promise<void> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  try {
-    const info = getApplicationInfo();
-    const platform =
-      process.platform === 'win32' ? 'WINDOWS' : process.platform === 'darwin' ? 'MACOS' : 'LINUX';
-    const response = await getDesktopAuthSession().fetch(`${config.apiOrigin}${config.apiV1Prefix}/devices`, {
-      method: 'POST',
-      headers: {
-        accept: 'application/json',
-        'content-type': 'application/json',
-        origin: config.authRequestOrigin,
-      },
-      body: JSON.stringify({
-        clientInstanceId: getOrCreateClientInstanceId(),
-        name: `${info.productName} Desktop`,
-        platform,
-        appVersion: info.version,
-      }),
-      signal: controller.signal,
-      credentials: 'include',
-    });
-    if (!response.ok) {
-      mainLogger.warn('Desktop device registration failed', { status: response.status });
-    }
-  } catch (error) {
-    mainLogger.warn('Desktop device registration failed', {
-      reason: error instanceof Error ? error.name : 'unknown',
-    });
-  } finally {
-    clearTimeout(timeout);
+  if (inFlightRegistration) {
+    return inFlightRegistration;
   }
+  inFlightRegistration = (async () => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      const info = getApplicationInfo();
+      const platform =
+        process.platform === 'win32' ? 'WINDOWS' : process.platform === 'darwin' ? 'MACOS' : 'LINUX';
+      const response = await getDesktopAuthSession().fetch(
+        `${config.apiOrigin}${config.apiV1Prefix}/devices`,
+        {
+          method: 'POST',
+          headers: {
+            accept: 'application/json',
+            'content-type': 'application/json',
+            origin: config.authRequestOrigin,
+          },
+          body: JSON.stringify({
+            clientInstanceId: getOrCreateClientInstanceId(),
+            name: `${info.productName} Desktop`,
+            platform,
+            appVersion: info.version,
+          }),
+          signal: controller.signal,
+          credentials: 'include',
+        },
+      );
+      if (!response.ok) {
+        mainLogger.warn('Desktop device registration failed', { status: response.status });
+      }
+    } catch (error) {
+      mainLogger.warn('Desktop device registration failed', {
+        reason: error instanceof Error ? error.name : 'unknown',
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
+  })().finally(() => {
+    inFlightRegistration = null;
+  });
+  return inFlightRegistration;
 }

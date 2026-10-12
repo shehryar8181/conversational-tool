@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 
 import type { AppDatabase } from '../client/index.js';
 import { PRIVACY_EXPORT_SCHEMA_VERSION } from '../repositories/privacy-requests-repository.js';
@@ -107,7 +107,9 @@ export async function buildPrivacyExportSnapshot(
     answerText: string | null;
     completedAt: Date;
   }> = [];
-  for (const session of sessions) {
+  // Batch turn loads for all export sessions (avoids N+1 per-session queries).
+  if (sessions.length > 0) {
+    const sessionIds = sessions.map((session) => session.id);
     const batch = await db
       .select({
         id: conversationTurns.id,
@@ -118,13 +120,14 @@ export async function buildPrivacyExportSnapshot(
         completedAt: conversationTurns.completedAt,
       })
       .from(conversationTurns)
-      .where(and(eq(conversationTurns.sessionId, session.id), eq(conversationTurns.userId, userId)))
-      .orderBy(conversationTurns.turnIndex)
-      .limit(500);
+      .where(
+        and(eq(conversationTurns.userId, userId), inArray(conversationTurns.sessionId, sessionIds)),
+      )
+      .orderBy(conversationTurns.sessionId, conversationTurns.turnIndex)
+      .limit(5_000);
     allTurns.push(...batch);
-    if (allTurns.length > 5_000) {
+    if (batch.length >= 5_000) {
       categories.conversation_history = 'truncated';
-      break;
     }
   }
   if (!categories.conversation_history) {

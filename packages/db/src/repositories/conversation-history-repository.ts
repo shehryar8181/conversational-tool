@@ -18,6 +18,10 @@ type DbExecutor = AppDatabase | TransactionClient;
 const MAX_TITLE_LENGTH = 120;
 const MAX_QUESTION_CHARS = 8_000;
 const MAX_ANSWER_CHARS = 24_000;
+/** Server-side bound for session detail payloads (M53). */
+export const MAX_TURNS_PER_SESSION_DETAIL = 500;
+/** Cap distinct turn-search session ids before applying session filters (M53). */
+export const MAX_TURN_SEARCH_SESSION_MATCHES = 500;
 
 export interface EnsureConversationSessionInput {
   readonly sessionId: string;
@@ -314,7 +318,8 @@ export class ConversationHistoryRepository {
               ilike(conversationTurns.answerText, pattern),
             ),
           ),
-        );
+        )
+        .limit(MAX_TURN_SEARCH_SESSION_MATCHES);
       const turnSessionIds = matchingTurnSessions.map((row) => row.sessionId);
       const textMatch =
         turnSessionIds.length > 0
@@ -353,21 +358,31 @@ export class ConversationHistoryRepository {
     };
   }
 
+  /**
+   * List turns for an owned session.
+   * When `ownershipVerified` is true, skips the redundant session lookup
+   * (caller already confirmed ownership — e.g. getDetailForUser).
+   */
   async listTurnsForSession(
     userId: string,
     sessionId: string,
+    options?: { readonly ownershipVerified?: boolean; readonly limit?: number },
   ): Promise<readonly ConversationTurnRow[]> {
-    const session = await this.findSessionForOwner(userId, sessionId);
-    if (!session) {
-      return [];
+    if (!options?.ownershipVerified) {
+      const session = await this.findSessionForOwner(userId, sessionId);
+      if (!session) {
+        return [];
+      }
     }
+    const limit = options?.limit ?? MAX_TURNS_PER_SESSION_DETAIL;
     return this.db
       .select()
       .from(conversationTurns)
       .where(
         and(eq(conversationTurns.sessionId, sessionId), eq(conversationTurns.userId, userId)),
       )
-      .orderBy(asc(conversationTurns.turnIndex), asc(conversationTurns.createdAt));
+      .orderBy(asc(conversationTurns.turnIndex), asc(conversationTurns.createdAt))
+      .limit(limit);
   }
 
   async softDeleteSession(userId: string, sessionId: string): Promise<boolean> {

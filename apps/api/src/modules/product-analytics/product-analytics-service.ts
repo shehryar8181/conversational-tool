@@ -54,8 +54,7 @@ export class ProductAnalyticsService {
 
   async getConsent(userId: string): Promise<{ enabled: boolean }> {
     try {
-      await this.assertActiveUser(userId);
-      const enabled = await this.repo.isConsentEnabled(userId);
+      const enabled = await this.requireActiveConsentState(userId);
       return { enabled };
     } catch (error) {
       throw mapDatabaseErrorToApi(error);
@@ -102,9 +101,8 @@ export class ProductAnalyticsService {
     body: ProductAnalyticsIngestBody,
   ): Promise<{ accepted: number; duplicates: number; discarded: number }> {
     try {
-      await this.assertActiveUser(userId);
-
-      const consented = await this.repo.isConsentEnabled(userId);
+      // Single users-table read for active account + consent (M53).
+      const consented = await this.requireActiveConsentState(userId);
       if (!consented) {
         return { accepted: 0, duplicates: 0, discarded: body.events.length };
       }
@@ -304,10 +302,18 @@ export class ProductAnalyticsService {
   }
 
   private async assertActiveUser(userId: string): Promise<void> {
+    await this.requireActiveConsentState(userId);
+  }
+
+  /**
+   * One users-row read: verifies ACTIVE account and returns product analytics consent.
+   */
+  private async requireActiveConsentState(userId: string): Promise<boolean> {
     const users = new UsersRepository(this.db);
     const user = await users.findActiveById(userId);
     if (!user || user.status !== 'ACTIVE') {
       throw new ApiError('FORBIDDEN', 'Account is not available.');
     }
+    return Boolean(user.productAnalyticsEnabled);
   }
 }

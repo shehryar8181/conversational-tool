@@ -34,6 +34,8 @@ export const productAnalyticsEvents = pgTable(
     index('product_analytics_events_user_id_idx').on(table.userId),
     index('product_analytics_events_occurred_at_idx').on(table.occurredAt),
     index('product_analytics_events_name_occurred_idx').on(table.eventName, table.occurredAt),
+    /** Supports hasFeatureEvent / per-user event-name lookups on the AI hot path (M53). */
+    index('product_analytics_events_user_name_idx').on(table.userId, table.eventName),
     uniqueIndex('product_analytics_events_id_uidx').on(table.id),
   ],
 );

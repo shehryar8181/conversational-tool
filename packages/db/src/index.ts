@@ -92,6 +92,8 @@ export {
 } from './repositories/model-routing-overrides-repository.js';
 export {
   ConversationHistoryRepository,
+  MAX_TURN_SEARCH_SESSION_MATCHES,
+  MAX_TURNS_PER_SESSION_DETAIL,
   type EnsureConversationSessionInput,
   type ListConversationSessionsInput,
   type ListConversationSessionsResult,

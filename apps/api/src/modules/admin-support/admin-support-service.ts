@@ -33,40 +33,35 @@ export class AdminSupportService {
     readonly requestId?: string;
     readonly includeDevices: boolean;
   }) {
-    const user = await this.users.getUser(input.targetUserId);
-    const sessions = await this.users.listSessions(input.targetUserId);
-    let devices: Awaited<ReturnType<AdminUserManagementService['listDevices']>> | null = null;
-    if (input.includeDevices) {
-      devices = await this.users.listDevices(input.targetUserId);
-    }
-
     const usageTo = new Date();
     const usageFrom = new Date(usageTo.getTime() - 7 * 24 * 60 * 60 * 1000);
-    let usage: {
-      readonly from: string;
-      readonly to: string;
-      readonly summary: Awaited<ReturnType<AdminUserManagementService['getUsageSummary']>>;
-    } | null = null;
-    try {
-      const summary = await this.users.getUsageSummary(input.targetUserId, {
-        from: usageFrom,
-        to: usageTo,
-      });
-      usage = {
-        from: usageFrom.toISOString(),
-        to: usageTo.toISOString(),
-        summary,
-      };
-    } catch {
-      usage = null;
-    }
 
-    const recentEvents = await this.audit.search({
-      targetType: 'user',
-      targetId: input.targetUserId,
-      limit: 20,
-      offset: 0,
-    });
+    // Independent reads — parallelize to cut support-diagnostics latency (M53).
+    const [user, sessions, devices, usageSummary, recentEvents] = await Promise.all([
+      this.users.getUser(input.targetUserId),
+      this.users.listSessions(input.targetUserId),
+      input.includeDevices
+        ? this.users.listDevices(input.targetUserId)
+        : Promise.resolve(null),
+      this.users
+        .getUsageSummary(input.targetUserId, { from: usageFrom, to: usageTo })
+        .catch(() => null),
+      this.audit.search({
+        targetType: 'user',
+        targetId: input.targetUserId,
+        limit: 20,
+        offset: 0,
+      }),
+    ]);
+
+    const usage =
+      usageSummary === null
+        ? null
+        : {
+            from: usageFrom.toISOString(),
+            to: usageTo.toISOString(),
+            summary: usageSummary,
+          };
 
     // Best-effort access audit — do not fail the diagnostic read if logging fails.
     try {

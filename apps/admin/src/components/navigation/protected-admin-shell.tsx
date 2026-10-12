@@ -7,6 +7,7 @@ import {
   fetchAdminMe,
   type AdminMeData,
 } from '../../features/administration/services/admin-me-service';
+import { AdminMeProvider } from '../../features/administration/state/admin-me-context';
 import { ApiClientError } from '../../lib/api/api-error';
 import { useSession } from '../../lib/auth/auth-client';
 import { routes } from '../../lib/routes/routes';
@@ -89,9 +90,11 @@ export function ProtectedAdminShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="grid min-h-screen md:grid-cols-[240px_1fr]">
-      <AdminNav email={authz.data.user.email} role={authz.data.admin.role} />
-      <main className="min-w-0 p-6 md:p-7">{children}</main>
-    </div>
+    <AdminMeProvider value={authz.data}>
+      <div className="grid min-h-screen md:grid-cols-[240px_1fr]">
+        <AdminNav email={authz.data.user.email} role={authz.data.admin.role} />
+        <main className="min-w-0 p-6 md:p-7">{children}</main>
+      </div>
+    </AdminMeProvider>
   );
 }

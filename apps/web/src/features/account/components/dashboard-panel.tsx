@@ -30,13 +30,14 @@ export function DashboardPanel() {
       setLoading(true);
       setError(null);
       try {
-        const account = await accountService.getProfile(controller.signal);
-        setProfile(account);
-        const [workspaces, devices, sessions] = await Promise.all([
+        // Profile + summary lists are independent — fetch concurrently (M53).
+        const [account, workspaces, devices, sessions] = await Promise.all([
+          accountService.getProfile(controller.signal),
           workspaceService.listMemberships(controller.signal).catch(() => null),
           deviceService.list(controller.signal).catch(() => null),
           sessionService.list(controller.signal).catch(() => null),
         ]);
+        setProfile(account);
         const personal = workspaces?.find((item) => item.type === 'PERSONAL');
         setWorkspaceName(personal?.name ?? workspaces?.[0]?.name ?? null);
         setDeviceCount(devices ? devices.filter((item) => item.status === 'ACTIVE').length : null);

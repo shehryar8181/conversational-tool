@@ -87,7 +87,9 @@ export class ConversationHistoryService {
       if (!session) {
         throw new ApiError('NOT_FOUND');
       }
-      const turns = await repo.listTurnsForSession(userId, sessionId);
+      const turns = await repo.listTurnsForSession(userId, sessionId, {
+        ownershipVerified: true,
+      });
       return {
         ...toSummary(session),
         turns: turns.map(toTurn),

@@ -27,6 +27,11 @@ export interface PersistHistoryTurnInput {
 export interface UseDesktopConversationHistoryOptions {
   readonly api: DesktopAPI | null;
   readonly authenticated: boolean;
+  /**
+   * When false, skip eager list fetches (M53). Persistence helpers still work.
+   * Defaults to true for backward-compatible callers/tests.
+   */
+  readonly listEnabled?: boolean;
 }
 
 /**
@@ -36,6 +41,7 @@ export interface UseDesktopConversationHistoryOptions {
 export function useDesktopConversationHistory({
   api,
   authenticated,
+  listEnabled = true,
 }: UseDesktopConversationHistoryOptions) {
   const [phase, setPhase] = useState<ConversationHistoryPhase>('idle');
   const [sessions, setSessions] = useState<readonly ConversationHistorySessionSummary[]>([]);
@@ -99,8 +105,12 @@ export function useDesktopConversationHistory({
       setDetailPhase('idle');
       return;
     }
+    if (!listEnabled) {
+      setPhase('idle');
+      return;
+    }
     void loadList({ page: 1, q: activeQuery });
-  }, [authenticated, activeQuery]); // eslint-disable-line react-hooks/exhaustive-deps -- intentional refresh on auth/query
+  }, [authenticated, activeQuery, listEnabled]); // eslint-disable-line react-hooks/exhaustive-deps -- intentional refresh on auth/query/visibility
 
   useEffect(() => {
     if (searchTimerRef.current) {

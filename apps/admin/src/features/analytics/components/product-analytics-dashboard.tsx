@@ -46,19 +46,30 @@ export function ProductAnalyticsDashboard() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(
-    async (signal?: AbortSignal) => {
+    async (
+      signal?: AbortSignal,
+      overrides?: { readonly from?: string; readonly to?: string },
+    ) => {
       setLoading(true);
       setError(null);
       try {
         const next = await productAnalyticsAdminService.getSummary(
           {
             preset,
-            from: preset === 'custom' && customFrom ? fromLocalInputValue(customFrom) : undefined,
-            to: preset === 'custom' && customTo ? fromLocalInputValue(customTo) : undefined,
+            from:
+              preset === 'custom'
+                ? overrides?.from ??
+                  (customFrom ? fromLocalInputValue(customFrom) : undefined)
+                : undefined,
+            to:
+              preset === 'custom'
+                ? overrides?.to ?? (customTo ? fromLocalInputValue(customTo) : undefined)
+                : undefined,
           },
           signal,
         );
         setReport(next);
+        // Sync display fields without putting them in effect deps (avoids double-fetch).
         if (preset !== 'custom') {
           setCustomFrom(toLocalInputValue(next.from));
           setCustomTo(toLocalInputValue(next.to));
@@ -78,11 +89,16 @@ export function ProductAnalyticsDashboard() {
     [preset, customFrom, customTo],
   );
 
+  // Auto-load only when the preset changes — not when synced custom date fields update.
   useEffect(() => {
+    if (preset === 'custom') {
+      return;
+    }
     const controller = new AbortController();
     void load(controller.signal);
     return () => controller.abort();
-  }, [load]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: preset-driven load only
+  }, [preset]);
 
   function onApply(event: FormEvent) {
     event.preventDefault();

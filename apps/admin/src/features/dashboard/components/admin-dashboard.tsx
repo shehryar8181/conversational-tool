@@ -1,7 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-
 import {
   Card,
   CardContent,
@@ -12,48 +10,13 @@ import {
   StatusLabel,
 } from '@project/ui';
 
-import { Banner } from '../../../components/feedback/banner';
-import { LoadingState } from '../../../components/feedback/loading-state';
-import { fetchAdminMe, type AdminMeData } from '../../administration/services/admin-me-service';
-import { ApiClientError, toUserFacingApiMessage } from '../../../lib/api/api-error';
+import { useAdminMe } from '../../administration/state/admin-me-context';
 
+/**
+ * Overview uses AdminMe already loaded by ProtectedAdminShell (M53: no duplicate fetch).
+ */
 export function AdminDashboard() {
-  const [data, setData] = useState<AdminMeData | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void (async () => {
-      try {
-        const me = await fetchAdminMe(undefined, controller.signal);
-        setData(me);
-        setError(null);
-      } catch (err) {
-        if (controller.signal.aborted) {
-          return;
-        }
-        if (err instanceof ApiClientError) {
-          setError(toUserFacingApiMessage(err));
-        } else {
-          setError('Unable to load administrator identity.');
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    })();
-    return () => controller.abort();
-  }, []);
-
-  if (loading) {
-    return <LoadingState label="Loading administrator identity…" />;
-  }
-
-  if (error || !data) {
-    return <Banner tone="error">{error ?? 'Unable to load administrator identity.'}</Banner>;
-  }
+  const data = useAdminMe();
 
   return (
     <Stack gap="md">

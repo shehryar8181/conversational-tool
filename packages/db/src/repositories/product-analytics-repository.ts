@@ -125,45 +125,45 @@ export class ProductAnalyticsRepository {
       lt(productAnalyticsEvents.occurredAt, filters.to),
     );
 
-    const [totals] = await this.db
-      .select({
-        eventCount: count(),
-        activeUsers: countDistinct(productAnalyticsEvents.userId),
-      })
-      .from(productAnalyticsEvents)
-      .where(range);
-
-    const byEventName = await this.db
-      .select({
-        eventName: productAnalyticsEvents.eventName,
-        count: count(),
-      })
-      .from(productAnalyticsEvents)
-      .where(range)
-      .groupBy(productAnalyticsEvents.eventName);
-
-    const bySurface = await this.db
-      .select({
-        surface: productAnalyticsEvents.surface,
-        count: count(),
-      })
-      .from(productAnalyticsEvents)
-      .where(range)
-      .groupBy(productAnalyticsEvents.surface);
-
-    const byFeature = await this.db
-      .select({
-        feature: sql<string>`${productAnalyticsEvents.propertiesJson}->>'feature'`,
-        count: count(),
-      })
-      .from(productAnalyticsEvents)
-      .where(
-        and(
-          range,
-          sql`${productAnalyticsEvents.propertiesJson}->>'feature' is not null`,
-        ),
-      )
-      .groupBy(sql`${productAnalyticsEvents.propertiesJson}->>'feature'`);
+    // Independent aggregates over the same range — run concurrently (M53).
+    const [[totals], byEventName, bySurface, byFeature] = await Promise.all([
+      this.db
+        .select({
+          eventCount: count(),
+          activeUsers: countDistinct(productAnalyticsEvents.userId),
+        })
+        .from(productAnalyticsEvents)
+        .where(range),
+      this.db
+        .select({
+          eventName: productAnalyticsEvents.eventName,
+          count: count(),
+        })
+        .from(productAnalyticsEvents)
+        .where(range)
+        .groupBy(productAnalyticsEvents.eventName),
+      this.db
+        .select({
+          surface: productAnalyticsEvents.surface,
+          count: count(),
+        })
+        .from(productAnalyticsEvents)
+        .where(range)
+        .groupBy(productAnalyticsEvents.surface),
+      this.db
+        .select({
+          feature: sql<string>`${productAnalyticsEvents.propertiesJson}->>'feature'`,
+          count: count(),
+        })
+        .from(productAnalyticsEvents)
+        .where(
+          and(
+            range,
+            sql`${productAnalyticsEvents.propertiesJson}->>'feature' is not null`,
+          ),
+        )
+        .groupBy(sql`${productAnalyticsEvents.propertiesJson}->>'feature'`),
+    ]);
 
     return {
       eventCount: Number(totals?.eventCount ?? 0),
