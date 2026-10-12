@@ -24,6 +24,14 @@ export {
   type AuthVerificationRow,
   type NewAuthVerificationRow,
 } from './auth-verifications.js';
+export {
+  conversationSessions,
+  conversationTurns,
+  type ConversationSessionRow,
+  type ConversationTurnRow,
+  type NewConversationSessionRow,
+  type NewConversationTurnRow,
+} from './conversation-sessions.js';
 export { devices, type DeviceRow, type NewDeviceRow } from './devices.js';
 export { users, type NewUserRow, type UserRow } from './users.js';
 export {

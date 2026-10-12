@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { Settings, User } from 'lucide-react';
+import { History, Settings, User } from 'lucide-react';
 
 import {
   Badge,
@@ -26,11 +26,12 @@ export interface AssistantHeaderProps {
   readonly alwaysOnTop: boolean;
   readonly controlsDisabled?: boolean;
   readonly authenticatedUser: DesktopAuthUser | null;
-  readonly activeView: 'assistant' | 'settings' | 'profile';
+  readonly activeView: 'assistant' | 'settings' | 'profile' | 'history';
   readonly signingOut?: boolean;
   readonly onOpenSettings: () => void;
   readonly onOpenAssistant: () => void;
   readonly onOpenProfile: () => void;
+  readonly onOpenHistory: () => void;
   readonly onSignOut: () => void;
   readonly onMinimize: () => void;
   readonly onToggleAlwaysOnTop: () => void;
@@ -48,6 +49,7 @@ export function AssistantHeader({
   onOpenSettings,
   onOpenAssistant,
   onOpenProfile,
+  onOpenHistory,
   onSignOut,
   onMinimize,
   onToggleAlwaysOnTop,
@@ -75,7 +77,9 @@ export function AssistantHeader({
                 ? 'Settings'
                 : activeView === 'profile'
                   ? 'Profile'
-                  : 'Assistant'}
+                  : activeView === 'history'
+                    ? 'History'
+                    : 'Assistant'}
             </p>
           </div>
         </div>
@@ -128,6 +132,14 @@ export function AssistantHeader({
                   <DropdownMenuItem
                     disabled={signingOut}
                     onSelect={() => {
+                      onOpenHistory();
+                    }}
+                  >
+                    Conversation history
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={signingOut}
+                    onSelect={() => {
                       onSignOut();
                     }}
                   >
@@ -135,6 +147,32 @@ export function AssistantHeader({
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant={activeView === 'history' ? 'secondary' : 'ghost'}
+                    size="icon-sm"
+                    aria-label="Conversation history"
+                    aria-pressed={activeView === 'history'}
+                    disabled={controlsDisabled || signingOut}
+                    data-testid="conversation-history-open"
+                    onClick={() => {
+                      if (activeView === 'history') {
+                        onOpenAssistant();
+                      } else {
+                        onOpenHistory();
+                      }
+                    }}
+                  >
+                    <History aria-hidden="true" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {activeView === 'history' ? 'Back to Assistant' : 'Conversation history'}
+                </TooltipContent>
+              </Tooltip>
 
               <Tooltip>
                 <TooltipTrigger asChild>

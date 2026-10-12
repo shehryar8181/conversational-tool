@@ -29,6 +29,8 @@ export interface VisionSuggestionPayload {
   readonly sourceQuestionText: string;
   /** M30 session generation captured when the screen request started. */
   readonly sessionGeneration?: number;
+  /** M31 history request kind. */
+  readonly requestKind?: 'vision' | 'screen_coding' | 'screen_debugging';
 }
 
 export interface UseDesktopScreenVisionOptions {
@@ -280,6 +282,12 @@ export function useDesktopScreenVision({
         captureId: capture.captureId,
         sourceQuestionText,
         sessionGeneration,
+        requestKind:
+          purpose === 'coding'
+            ? 'screen_coding'
+            : purpose === 'debugging'
+              ? 'screen_debugging'
+              : 'vision',
       });
 
       setSnapshot((prev) => ({

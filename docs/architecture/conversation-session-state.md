@@ -14,10 +14,11 @@ M30 provides:
 
 M30 does **not** provide:
 
-- Searchable / browsable past conversations (M31)
-- Database persistence of transcripts or answers
+- Searchable / browsable past conversations (see M31 `conversation-history.md`)
 - Automatic new sessions on mode change, reconnect, capture, or partial transcript
 - Screenshot persistence or new media storage
+
+Finalized answers may be persisted by M31 using the same `conversationSessionId`; that archive is separate from active runtime state.
 
 ## Ownership model
 

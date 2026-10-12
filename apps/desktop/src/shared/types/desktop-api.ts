@@ -19,6 +19,17 @@ import type {
 import type { DesktopAudioApplicationSource } from './audio-source-types.js';
 import type { WindowStateSnapshot } from './window-types.js';
 import type {
+  ConversationHistoryDeleteResult,
+  ConversationHistoryDetailResult,
+  ConversationHistoryListRequest,
+  ConversationHistoryListResult,
+  ConversationHistoryMutationResult,
+  EndConversationHistorySessionInput,
+  EnsureConversationHistorySessionInput,
+  RecordConversationHistoryTurnInput,
+  RecordConversationHistoryTurnResult,
+} from './conversation-history-types.js';
+import type {
   ProfessionalProfileDeleteResult,
   ProfessionalProfileGetResult,
   ProfessionalProfileMutationResult,
@@ -106,6 +117,17 @@ export interface DesktopProfessionalProfileApi {
   delete(): Promise<ProfessionalProfileDeleteResult>;
 }
 
+export interface DesktopConversationHistoryApi {
+  list(request?: ConversationHistoryListRequest): Promise<ConversationHistoryListResult>;
+  get(sessionId: string): Promise<ConversationHistoryDetailResult>;
+  ensureSession(
+    input: EnsureConversationHistorySessionInput,
+  ): Promise<ConversationHistoryMutationResult>;
+  endSession(input: EndConversationHistorySessionInput): Promise<ConversationHistoryMutationResult>;
+  recordTurn(input: RecordConversationHistoryTurnInput): Promise<RecordConversationHistoryTurnResult>;
+  delete(sessionId: string): Promise<ConversationHistoryDeleteResult>;
+}
+
 export interface DesktopScreenCaptureApi {
   listSources(): Promise<ScreenCaptureListSourcesResult>;
   capture(request: ScreenCaptureCaptureRequest): Promise<ScreenCaptureCaptureResult>;
@@ -131,6 +153,7 @@ export interface DesktopAPI {
   assistance: DesktopAssistanceApi;
   audioSources: DesktopAudioSourcesApi;
   professionalProfile: DesktopProfessionalProfileApi;
+  conversationHistory: DesktopConversationHistoryApi;
   screenCapture: DesktopScreenCaptureApi;
   screenChange: DesktopScreenChangeApi;
   screenVision: DesktopScreenVisionApi;

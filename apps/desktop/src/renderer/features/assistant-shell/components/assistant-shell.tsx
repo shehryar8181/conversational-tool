@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { getDesktopApi } from '../../../hooks/use-desktop-api.js';
 import { useDesktopAssistance } from '../../assistance/state/use-desktop-assistance.js';
 import { useDesktopAuth } from '../../auth/state/use-desktop-auth.js';
+import { useDesktopConversationHistory } from '../../conversation-history/state/use-desktop-conversation-history.js';
 import { useDesktopConversationSession } from '../../conversation-session/state/use-desktop-conversation-session.js';
 import { useDesktopProfessionalProfile } from '../../profile/state/use-desktop-professional-profile.js';
 import { useDesktopRealtime } from '../../realtime/state/use-desktop-realtime.js';
@@ -38,12 +39,36 @@ export function AssistantShell() {
   });
 
   const conversationSessionGenerationRef = useRef(1);
+  const conversationSessionIdRef = useRef('');
+  const conversationHistory = useDesktopConversationHistory({ api, authenticated });
+  const persistHistoryTurnRef = useRef(conversationHistory.persistTurn);
+  persistHistoryTurnRef.current = conversationHistory.persistTurn;
+  const ensureHistorySessionRef = useRef(conversationHistory.ensureSession);
+  ensureHistorySessionRef.current = conversationHistory.ensureSession;
+
   const assistance = useDesktopAssistance({
     api,
     authenticated,
     realtimeSnapshot,
     transcriptionSnapshot: transcription.snapshot,
     getConversationSessionGeneration: () => conversationSessionGenerationRef.current,
+    onPersistHistoryTurn: (input) => {
+      const sessionId = conversationSessionIdRef.current;
+      if (!sessionId) {
+        return;
+      }
+      persistHistoryTurnRef.current({
+        sessionId,
+        requestId: input.requestId,
+        turnId: input.turnId,
+        questionText: input.questionText,
+        answerText: input.answerText,
+        conversationMode: input.conversationMode,
+        requestKind: input.requestKind,
+        triggerType: input.triggerType,
+        automatic: input.automatic,
+      });
+    },
   });
   const professionalProfile = useDesktopProfessionalProfile({ api, authenticated });
   const screenCapture = useDesktopScreenCapture({ api, authenticated });
@@ -75,6 +100,30 @@ export function AssistantShell() {
     cleanup: conversationCleanup,
   });
   conversationSessionGenerationRef.current = conversationSession.snapshot.sessionGeneration;
+  conversationSessionIdRef.current = conversationSession.snapshot.conversationSessionId;
+
+  useEffect(() => {
+    if (!authenticated) {
+      return;
+    }
+    const sessionId = conversationSession.snapshot.conversationSessionId;
+    if (!sessionId || conversationSession.snapshot.phase === 'ended') {
+      return;
+    }
+    ensureHistorySessionRef.current(
+      sessionId,
+      assistance.snapshot.conversationMode,
+      conversationSession.snapshot.startedAtMs
+        ? new Date(conversationSession.snapshot.startedAtMs).toISOString()
+        : undefined,
+    );
+  }, [
+    authenticated,
+    conversationSession.snapshot.conversationSessionId,
+    conversationSession.snapshot.phase,
+    conversationSession.snapshot.startedAtMs,
+    assistance.snapshot.conversationMode,
+  ]);
 
   const screenVision = useDesktopScreenVision({
     api,
@@ -85,7 +134,9 @@ export function AssistantShell() {
     onVisionSuggestion: assistance.applyVisionSuggestion,
     getConversationSessionGeneration: () => conversationSessionGenerationRef.current,
   });
-  const [activeView, setActiveView] = useState<'assistant' | 'settings' | 'profile'>('assistant');
+  const [activeView, setActiveView] = useState<
+    'assistant' | 'settings' | 'profile' | 'history'
+  >('assistant');
   const productName = state.applicationInfo?.productName ?? 'Conversational Tool';
   const environmentLabel =
     state.applicationInfo?.environment === 'packaged' ? 'Packaged' : 'Development';
@@ -94,6 +145,10 @@ export function AssistantShell() {
     state.phase === 'INITIALIZING' || state.phase === 'WINDOW_OPERATION_PENDING';
 
   const handleSignOut = () => {
+    const endingId = conversationSessionIdRef.current;
+    if (endingId) {
+      conversationHistory.endHistorySession(endingId);
+    }
     void conversationSession.endSession();
     setActiveView('assistant');
     void signOut();
@@ -105,6 +160,10 @@ export function AssistantShell() {
   };
 
   const handleNewSession = () => {
+    const previousId = conversationSessionIdRef.current;
+    if (previousId) {
+      conversationHistory.endHistorySession(previousId);
+    }
     void conversationSession.startNewSession();
   };
 
@@ -121,6 +180,7 @@ export function AssistantShell() {
         onOpenSettings={() => setActiveView('settings')}
         onOpenAssistant={() => setActiveView('assistant')}
         onOpenProfile={() => setActiveView('profile')}
+        onOpenHistory={() => setActiveView('history')}
         onSignOut={handleSignOut}
         onMinimize={() => {
           void minimize();
@@ -143,6 +203,7 @@ export function AssistantShell() {
         assistanceShowDisclosure={assistance.showDisclosure}
         conversationSessionSnapshot={conversationSession.snapshot}
         conversationSessionStatusLabel={conversationSession.statusLabel}
+        conversationHistory={conversationHistory}
         audioSourceSnapshot={audioSource.snapshot}
         audioSourceLabel={audioSource.sourceLabel}
         screenCaptureSnapshot={screenCapture.snapshot}

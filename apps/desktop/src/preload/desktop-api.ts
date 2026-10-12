@@ -8,6 +8,7 @@ import type {
   DesktopAssistanceApi,
   DesktopAudioSourcesApi,
   DesktopAuthApi,
+  DesktopConversationHistoryApi,
   DesktopProfessionalProfileApi,
   DesktopRealtimeApi,
   DesktopScreenCaptureApi,
@@ -15,6 +16,12 @@ import type {
   DesktopScreenVisionApi,
   DesktopTranscriptionApi,
 } from '../shared/types/desktop-api.js';
+import type {
+  ConversationHistoryListRequest,
+  EndConversationHistorySessionInput,
+  EnsureConversationHistorySessionInput,
+  RecordConversationHistoryTurnInput,
+} from '../shared/types/conversation-history-types.js';
 import type { UpsertProfessionalProfileInput } from '../shared/types/professional-profile-types.js';
 import type {
   AssistanceConfigureRequest,
@@ -147,6 +154,23 @@ function createProfessionalProfileApi(): DesktopProfessionalProfileApi {
   };
 }
 
+function createConversationHistoryApi(): DesktopConversationHistoryApi {
+  return {
+    list: (request: ConversationHistoryListRequest = {}) =>
+      ipcRenderer.invoke(IpcInvokeChannels.conversationHistoryList, request),
+    get: (sessionId: string) =>
+      ipcRenderer.invoke(IpcInvokeChannels.conversationHistoryGet, { sessionId }),
+    ensureSession: (input: EnsureConversationHistorySessionInput) =>
+      ipcRenderer.invoke(IpcInvokeChannels.conversationHistoryEnsureSession, input),
+    endSession: (input: EndConversationHistorySessionInput) =>
+      ipcRenderer.invoke(IpcInvokeChannels.conversationHistoryEndSession, input),
+    recordTurn: (input: RecordConversationHistoryTurnInput) =>
+      ipcRenderer.invoke(IpcInvokeChannels.conversationHistoryRecordTurn, input),
+    delete: (sessionId: string) =>
+      ipcRenderer.invoke(IpcInvokeChannels.conversationHistoryDelete, { sessionId }),
+  };
+}
+
 function createScreenCaptureApi(): DesktopScreenCaptureApi {
   return {
     listSources: () => ipcRenderer.invoke(IpcInvokeChannels.screenCaptureListSources),
@@ -195,6 +219,7 @@ export function createDesktopApi(): DesktopAPI {
     assistance: createAssistanceApi(),
     audioSources: createAudioSourcesApi(),
     professionalProfile: createProfessionalProfileApi(),
+    conversationHistory: createConversationHistoryApi(),
     screenCapture: createScreenCaptureApi(),
     screenChange: createScreenChangeApi(),
     screenVision: createScreenVisionApi(),

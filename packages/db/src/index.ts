@@ -58,6 +58,13 @@ export {
   type UpsertProfessionalProfileInput,
 } from './repositories/professional-profile-repository.js';
 export {
+  ConversationHistoryRepository,
+  type EnsureConversationSessionInput,
+  type ListConversationSessionsInput,
+  type ListConversationSessionsResult,
+  type RecordConversationTurnInput,
+} from './repositories/conversation-history-repository.js';
+export {
   ensurePersonalWorkspaceForUser,
   type PersonalWorkspaceResult,
 } from './repositories/personal-workspace.js';

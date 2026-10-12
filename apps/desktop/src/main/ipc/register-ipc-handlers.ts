@@ -2,6 +2,7 @@ import { ipcMain } from 'electron';
 
 import { createAudioSourceHandlers } from '../audio/audio-source-handlers.js';
 import { createAuthHandlers, type AuthHandlerContext } from '../auth/auth-handlers.js';
+import { createConversationHistoryHandlers } from '../conversation-history/conversation-history-handlers.js';
 import { createProfessionalProfileHandlers } from '../professional-profile/professional-profile-handlers.js';
 import { createAssistanceHandlers } from '../realtime/assistance-handlers.js';
 import { createRealtimeHandlers } from '../realtime/realtime-handlers.js';
@@ -34,6 +35,7 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
   const transcriptionHandlers = createTranscriptionHandlers(context);
   const assistanceHandlers = createAssistanceHandlers(context);
   const professionalProfileHandlers = createProfessionalProfileHandlers(context);
+  const conversationHistoryHandlers = createConversationHistoryHandlers(context);
   const audioSourceHandlers = createAudioSourceHandlers();
   const screenCaptureHandlers = createScreenCaptureHandlers(context);
   const screenChangeHandlers = createScreenChangeHandlers(context);
@@ -86,6 +88,24 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
   ipcMain.handle(
     IpcInvokeChannels.professionalProfileDelete,
     wrap(professionalProfileHandlers.delete),
+  );
+  ipcMain.handle(IpcInvokeChannels.conversationHistoryList, wrap(conversationHistoryHandlers.list));
+  ipcMain.handle(IpcInvokeChannels.conversationHistoryGet, wrap(conversationHistoryHandlers.get));
+  ipcMain.handle(
+    IpcInvokeChannels.conversationHistoryEnsureSession,
+    wrap(conversationHistoryHandlers.ensureSession),
+  );
+  ipcMain.handle(
+    IpcInvokeChannels.conversationHistoryEndSession,
+    wrap(conversationHistoryHandlers.endSession),
+  );
+  ipcMain.handle(
+    IpcInvokeChannels.conversationHistoryRecordTurn,
+    wrap(conversationHistoryHandlers.recordTurn),
+  );
+  ipcMain.handle(
+    IpcInvokeChannels.conversationHistoryDelete,
+    wrap(conversationHistoryHandlers.delete),
   );
   ipcMain.handle(
     IpcInvokeChannels.screenCaptureListSources,

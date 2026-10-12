@@ -16,6 +16,17 @@ import {
   saveAssistancePreferences,
 } from '../lib/assistance-preferences.js';
 
+export interface AssistanceHistoryPersistInput {
+  readonly requestId: string;
+  readonly turnId?: string;
+  readonly questionText: string;
+  readonly answerText: string;
+  readonly conversationMode: string;
+  readonly requestKind: 'assistance' | 'vision' | 'screen_coding' | 'screen_debugging';
+  readonly triggerType?: string | null;
+  readonly automatic: boolean;
+}
+
 export interface UseDesktopAssistanceOptions {
   readonly api: DesktopAPI | null;
   readonly authenticated: boolean;
@@ -26,6 +37,8 @@ export interface UseDesktopAssistanceOptions {
    * captured under an older generation after a session reset are discarded.
    */
   readonly getConversationSessionGeneration?: () => number;
+  /** Optional M31 persistence hook for finalized answers (fire-and-forget). */
+  readonly onPersistHistoryTurn?: (input: AssistanceHistoryPersistInput) => void;
 }
 
 function createSnapshotFromPrefs(): DesktopAssistanceSnapshot {
@@ -74,7 +87,10 @@ export function useDesktopAssistance({
   realtimeSnapshot,
   transcriptionSnapshot,
   getConversationSessionGeneration,
+  onPersistHistoryTurn,
 }: UseDesktopAssistanceOptions) {
+  const onPersistHistoryTurnRef = useRef(onPersistHistoryTurn);
+  onPersistHistoryTurnRef.current = onPersistHistoryTurn;
   const [snapshot, setSnapshot] = useState<DesktopAssistanceSnapshot>(() =>
     createSnapshotFromPrefs(),
   );
@@ -257,6 +273,19 @@ export function useDesktopAssistance({
           suggestion: completed,
           answerHistory,
         });
+        const questionText = completed.sourceQuestionText?.trim();
+        if (questionText && completed.suggestedReply.trim()) {
+          onPersistHistoryTurnRef.current?.({
+            requestId: completed.requestId,
+            turnId: completed.suggestionId,
+            questionText,
+            answerText: completed.suggestedReply,
+            conversationMode: snapshotRef.current.conversationMode,
+            requestKind: 'assistance',
+            triggerType: completed.triggerType,
+            automatic: completed.automatic,
+          });
+        }
         return;
       }
       if (message.type === 'assistance.skipped') {
@@ -567,6 +596,8 @@ export function useDesktopAssistance({
       readonly sourceQuestionText: string;
       /** Optional M30 session generation captured when the screen request started. */
       readonly sessionGeneration?: number;
+      /** Optional M31 request kind for history (defaults to vision). */
+      readonly requestKind?: 'vision' | 'screen_coding' | 'screen_debugging';
     }) => {
       if (
         input.sessionGeneration !== undefined &&
@@ -609,6 +640,19 @@ export function useDesktopAssistance({
         snapshotRef.current = next;
         return next;
       });
+      const questionText = input.sourceQuestionText.trim();
+      if (questionText && input.suggestedReply.trim()) {
+        onPersistHistoryTurnRef.current?.({
+          requestId: input.requestId,
+          turnId: input.suggestionId,
+          questionText,
+          answerText: input.suggestedReply,
+          conversationMode: snapshotRef.current.conversationMode,
+          requestKind: input.requestKind ?? 'vision',
+          triggerType: 'request',
+          automatic: false,
+        });
+      }
     },
     [isContextCurrent],
   );

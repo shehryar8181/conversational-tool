@@ -2,6 +2,8 @@ import type { RealtimeClientSnapshot } from '@project/realtime/browser';
 import { Alert, AlertDescription, AlertTitle, Button, Card, CardContent, Stack } from '@project/ui';
 
 import { SignInForm } from '../../auth/components/sign-in-form.js';
+import { ConversationHistoryPanel } from '../../conversation-history/components/conversation-history-panel.js';
+import type { DesktopConversationHistoryApi } from '../../conversation-history/state/use-desktop-conversation-history.js';
 import { ProfessionalProfilePanel } from '../../profile/components/professional-profile-panel.js';
 import type { ProfessionalProfileDraft } from '../../../../shared/types/professional-profile-types.js';
 import type { ProfileSaveState } from '../../profile/state/use-desktop-professional-profile.js';
@@ -28,6 +30,7 @@ export interface AssistantContentProps {
   readonly assistanceShowDisclosure: boolean;
   readonly conversationSessionSnapshot: DesktopConversationSessionSnapshot;
   readonly conversationSessionStatusLabel: string;
+  readonly conversationHistory: DesktopConversationHistoryApi;
   readonly audioSourceSnapshot: DesktopAudioSourceSnapshot;
   readonly audioSourceLabel: string;
   readonly screenCaptureSnapshot: DesktopScreenCaptureSnapshot;
@@ -40,7 +43,7 @@ export interface AssistantContentProps {
   readonly screenVisionShowDisclosure: boolean;
   readonly screenVisionCodingInstruction: string;
   readonly screenVisionDebuggingInstruction: string;
-  readonly activeView: 'assistant' | 'settings' | 'profile';
+  readonly activeView: 'assistant' | 'settings' | 'profile' | 'history';
   readonly profileDraft: ProfessionalProfileDraft;
   readonly profileDirty: boolean;
   readonly profileLoading: boolean;
@@ -108,6 +111,7 @@ export function AssistantContent({
   assistanceShowDisclosure,
   conversationSessionSnapshot,
   conversationSessionStatusLabel,
+  conversationHistory,
   audioSourceSnapshot,
   audioSourceLabel,
   screenCaptureSnapshot,
@@ -292,6 +296,11 @@ export function AssistantContent({
                   onScreenDebuggingInstructionChange={onScreenDebuggingInstructionChange}
                   onAcknowledgeVisionDisclosure={onAcknowledgeVisionDisclosure}
                   onCancelVisionDisclosure={onCancelVisionDisclosure}
+                />
+              ) : activeView === 'history' ? (
+                <ConversationHistoryPanel
+                  history={conversationHistory}
+                  onBack={onOpenAssistant}
                 />
               ) : activeView === 'profile' ? (
                 <ProfessionalProfilePanel

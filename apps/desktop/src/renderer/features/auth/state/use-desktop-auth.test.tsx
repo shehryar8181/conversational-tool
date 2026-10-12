@@ -91,6 +91,14 @@ function createAuthApi(overrides?: Partial<DesktopAPI['auth']>): DesktopAPI {
       setPersonalization: vi.fn(async () => ({ ok: false as const, message: 'unused' })),
       delete: vi.fn(async () => ({ ok: true as const, deleted: false })),
     },
+    conversationHistory: {
+      list: vi.fn(async () => ({ ok: true as const, sessions: [], page: 1, pageSize: 20, total: 0 })),
+      get: vi.fn(async () => ({ ok: false as const, message: 'unused' })),
+      ensureSession: vi.fn(async () => ({ ok: true as const })),
+      endSession: vi.fn(async () => ({ ok: true as const })),
+      recordTurn: vi.fn(async () => ({ ok: true as const, created: true })),
+      delete: vi.fn(async () => ({ ok: true as const, deleted: true })),
+    },
     screenCapture: {
       listSources: vi.fn(async () => ({ ok: true, sources: [] })),
       capture: vi.fn(async () => ({

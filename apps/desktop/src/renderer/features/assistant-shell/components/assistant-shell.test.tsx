@@ -13,6 +13,7 @@ function createMockApi(overrides?: {
   assistance?: Partial<DesktopAPI['assistance']>;
   audioSources?: Partial<DesktopAPI['audioSources']>;
   professionalProfile?: Partial<DesktopAPI['professionalProfile']>;
+  conversationHistory?: Partial<DesktopAPI['conversationHistory']>;
   screenCapture?: Partial<DesktopAPI['screenCapture']>;
   screenChange?: Partial<DesktopAPI['screenChange']>;
   screenVision?: Partial<DesktopAPI['screenVision']>;
@@ -112,6 +113,15 @@ function createMockApi(overrides?: {
       })),
       delete: vi.fn(async () => ({ ok: true as const, deleted: false })),
       ...overrides?.professionalProfile,
+    },
+    conversationHistory: {
+      list: vi.fn(async () => ({ ok: true as const, sessions: [], page: 1, pageSize: 20, total: 0 })),
+      get: vi.fn(async () => ({ ok: false as const, message: 'not implemented in mock' })),
+      ensureSession: vi.fn(async () => ({ ok: true as const })),
+      endSession: vi.fn(async () => ({ ok: true as const })),
+      recordTurn: vi.fn(async () => ({ ok: true as const, created: true })),
+      delete: vi.fn(async () => ({ ok: true as const, deleted: true })),
+      ...overrides?.conversationHistory,
     },
     screenCapture: {
       listSources: vi.fn(async () => ({ ok: true, sources: [] })),
