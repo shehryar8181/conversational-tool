@@ -4,6 +4,7 @@ import { ApiError } from '../../errors/api-error.js';
 import { requireAuthenticated } from '../../lib/require-auth.js';
 import { parseRequest } from '../../lib/validate.js';
 import { createQuotaAdmissionService } from '../entitlements/create-quota-admission.js';
+import { createFeatureFlagService } from '../feature-flags/create-feature-flag-service.js';
 import { createUsageMeteringService } from '../usage/create-usage-metering.js';
 import {
   analyzeResumeImportSchema,
@@ -26,12 +27,14 @@ export async function registerResumeImportRoutes(app: FastifyInstance): Promise<
     db: app.appContext.database.db,
     logger: app.appContext.logger,
   });
+  const featureFlags = createFeatureFlagService(app.appContext.config.featureFlags);
   const service = new ResumeImportService({
     db: app.appContext.database.db,
     resumeConfig: app.appContext.config.resumeImport,
     assistance: app.appContext.config.assistance,
     metering,
     admission,
+    featureFlags,
   });
 
   app.post(
@@ -119,6 +122,7 @@ export async function registerResumeImportRoutes(app: FastifyInstance): Promise<
       if (!params.importId) {
         throw new ApiError('BAD_REQUEST', 'Import id is required.');
       }
+      featureFlags.requireEnabled('resume_ai_analysis', { userId: identity.userId });
       parseRequest(analyzeResumeImportSchema, request.body);
       const data = await service.analyze(identity.userId, params.importId);
       return { data };

@@ -21,6 +21,7 @@ import { ApiError } from '../../errors/api-error.js';
 import { mapDatabaseErrorToApi } from '../../lib/map-database-error.js';
 import { createEntitledTextModelProvider } from '../entitlements/create-entitled-provider.js';
 import type { QuotaAdmissionService } from '../entitlements/quota-admission-service.js';
+import type { FeatureFlagService } from '../feature-flags/feature-flag-service.js';
 import type { UsageMeteringService } from '../usage/usage-metering-service.js';
 import { DocumentExtractError, extractResumeDocumentText } from './document-extract.js';
 import type {
@@ -38,6 +39,7 @@ export interface ResumeImportServiceDeps {
   readonly assistance: AssistanceConfig;
   readonly metering?: UsageMeteringService;
   readonly admission?: QuotaAdmissionService;
+  readonly featureFlags?: FeatureFlagService;
 }
 
 function previewValue(value: unknown, max = 160): string {
@@ -415,6 +417,8 @@ export class ResumeImportService {
               admission: this.deps.admission,
               defaultFeature: 'resume_extraction',
               defaultOperation: 'structured_extraction',
+              featureFlags: this.deps.featureFlags,
+              featureFlagKey: 'resume_ai_analysis',
             })
           : inner;
       const extracted = await runWithAiUsageAttributionAsync(

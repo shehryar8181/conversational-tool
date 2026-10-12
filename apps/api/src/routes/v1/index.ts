@@ -10,6 +10,7 @@ import { registerLanguageBarrierRoutes } from '../../modules/language-barrier/in
 import { registerScreenVisionRoutes } from '../../modules/screen-vision/index.js';
 import { registerSessionRoutes } from '../../modules/sessions/index.js';
 import { registerEntitlementRoutes } from '../../modules/entitlements/index.js';
+import { registerFeatureFlagRoutes } from '../../modules/feature-flags/index.js';
 import {
   registerAdminUsageRoutes,
   registerUsageRoutes,
@@ -62,6 +63,7 @@ export async function registerV1Routes(app: FastifyInstance): Promise<void> {
       await registerResumeImportRoutes(v1);
       await registerUsageRoutes(v1);
       await registerEntitlementRoutes(v1);
+      await registerFeatureFlagRoutes(v1);
       await registerConversationHistoryRoutes(v1);
       await registerScreenVisionRoutes(v1);
       await registerLanguageBarrierRoutes(v1);

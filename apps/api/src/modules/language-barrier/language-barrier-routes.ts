@@ -6,6 +6,8 @@ import { ApiError, isApiError } from '../../errors/api-error.js';
 import { requireAuthenticated } from '../../lib/require-auth.js';
 import { parseRequest } from '../../lib/validate.js';
 import { createQuotaAdmissionService } from '../entitlements/create-quota-admission.js';
+import { createFeatureFlagService } from '../feature-flags/create-feature-flag-service.js';
+import type { FeatureFlagService } from '../feature-flags/feature-flag-service.js';
 import { createUsageMeteringService } from '../usage/create-usage-metering.js';
 import {
   languageBarrierSuggestReplyRequestSchema,
@@ -56,7 +58,11 @@ function mapAssistanceError(error: unknown): never {
   throw error;
 }
 
-function createService(request: { server: FastifyInstance }, userId: string): LanguageBarrierService {
+function createService(
+  request: { server: FastifyInstance },
+  userId: string,
+  featureFlags: FeatureFlagService,
+): LanguageBarrierService {
   const metering = createUsageMeteringService({
     db: request.server.appContext.database.db,
     logger: request.server.appContext.logger,
@@ -70,6 +76,7 @@ function createService(request: { server: FastifyInstance }, userId: string): La
     config: request.server.appContext.config.assistance,
     metering,
     admission,
+    featureFlags,
     userId,
   });
 }
@@ -92,9 +99,11 @@ export async function registerLanguageBarrierRoutes(app: FastifyInstance): Promi
         throw new ApiError('UNAUTHENTICATED');
       }
 
+      const featureFlags = createFeatureFlagService(request.server.appContext.config.featureFlags);
+      featureFlags.requireEnabled('language_barrier', { userId: identity.userId });
       const body = parseRequest(languageBarrierTranslateRequestSchema, request.body);
       try {
-        const data = await createService(request, identity.userId).translate(body);
+        const data = await createService(request, identity.userId, featureFlags).translate(body);
         return { data };
       } catch (error) {
         mapAssistanceError(error);
@@ -119,9 +128,11 @@ export async function registerLanguageBarrierRoutes(app: FastifyInstance): Promi
         throw new ApiError('UNAUTHENTICATED');
       }
 
+      const featureFlags = createFeatureFlagService(request.server.appContext.config.featureFlags);
+      featureFlags.requireEnabled('language_barrier', { userId: identity.userId });
       const body = parseRequest(languageBarrierSuggestReplyRequestSchema, request.body);
       try {
-        const data = await createService(request, identity.userId).suggestReply(body);
+        const data = await createService(request, identity.userId, featureFlags).suggestReply(body);
         return { data };
       } catch (error) {
         mapAssistanceError(error);

@@ -62,6 +62,8 @@ export function toUserFacingApiMessage(error: unknown): string {
         return 'You do not have permission to perform this action.';
       case 'ENTITLEMENT_DENIED':
         return 'Your account is not entitled to use this capability.';
+      case 'FEATURE_DISABLED':
+        return 'This feature is not currently available.';
       case 'NOT_FOUND':
         return 'The requested resource was not found.';
       case 'CONFLICT':

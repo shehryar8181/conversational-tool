@@ -55,6 +55,23 @@ function failureMessage(status: number, bodyText: string, networkError?: boolean
   if (status === 401) {
     return 'Sign in again to analyze a screenshot.';
   }
+  try {
+    const parsed = JSON.parse(bodyText) as { error?: { code?: string; message?: string } };
+    if (parsed.error?.code === 'FEATURE_DISABLED') {
+      return 'Screen analysis is not currently available.';
+    }
+    if (parsed.error?.code === 'ENTITLEMENT_DENIED') {
+      return 'Your account is not entitled to use screen analysis.';
+    }
+    if (parsed.error?.code === 'QUOTA_EXCEEDED') {
+      return 'Your account has reached its usage allowance for this period.';
+    }
+    if (parsed.error?.message) {
+      return parsed.error.message;
+    }
+  } catch {
+    // ignore
+  }
   if (status === 403) {
     return 'Your account is not entitled to use screen analysis.';
   }
@@ -66,14 +83,6 @@ function failureMessage(status: number, bodyText: string, networkError?: boolean
   }
   if (status === 413) {
     return 'Screenshot is too large to analyze. Capture again at a smaller resolution.';
-  }
-  try {
-    const parsed = JSON.parse(bodyText) as { error?: { message?: string } };
-    if (parsed.error?.message) {
-      return parsed.error.message;
-    }
-  } catch {
-    // ignore
   }
   return 'Unable to analyze the screenshot.';
 }

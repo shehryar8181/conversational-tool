@@ -28,3 +28,7 @@ export {
   loadResumeImportConfig,
   type ResumeImportConfig,
 } from './resume-import-config.js';
+export {
+  loadFeatureFlagsConfig,
+  type FeatureFlagsConfig,
+} from './feature-flags-config.js';

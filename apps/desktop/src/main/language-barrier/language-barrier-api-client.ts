@@ -43,6 +43,23 @@ function failureMessage(status: number, bodyText: string, networkError?: boolean
   if (status === 401) {
     return 'Sign in again to use language barrier assistance.';
   }
+  try {
+    const parsed = JSON.parse(bodyText) as { error?: { code?: string; message?: string } };
+    if (parsed.error?.code === 'FEATURE_DISABLED') {
+      return 'Language barrier assistance is not currently available.';
+    }
+    if (parsed.error?.code === 'ENTITLEMENT_DENIED') {
+      return 'Your account is not entitled to use language barrier assistance.';
+    }
+    if (parsed.error?.code === 'QUOTA_EXCEEDED') {
+      return 'Your account has reached its usage allowance for this period.';
+    }
+    if (parsed.error?.message) {
+      return parsed.error.message;
+    }
+  } catch {
+    // ignore parse errors below
+  }
   if (status === 403) {
     return 'Your account is not entitled to use language barrier assistance.';
   }
@@ -51,14 +68,6 @@ function failureMessage(status: number, bodyText: string, networkError?: boolean
   }
   if (status === 400) {
     return 'The selected language pair is not supported by the configured model.';
-  }
-  try {
-    const parsed = JSON.parse(bodyText) as { error?: { message?: string } };
-    if (parsed.error?.message) {
-      return parsed.error.message;
-    }
-  } catch {
-    // ignore
   }
   return 'Unable to complete language barrier assistance.';
 }

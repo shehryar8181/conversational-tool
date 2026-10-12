@@ -11,6 +11,7 @@ import type { AssistanceConfig } from '@project/config';
 
 import { createEntitledTextModelProvider } from '../entitlements/create-entitled-provider.js';
 import type { QuotaAdmissionService } from '../entitlements/quota-admission-service.js';
+import type { FeatureFlagService } from '../feature-flags/feature-flag-service.js';
 import type { UsageMeteringService } from '../usage/usage-metering-service.js';
 import type {
   LanguageBarrierSuggestReplyRequest,
@@ -24,6 +25,7 @@ export interface LanguageBarrierServiceDeps {
   readonly translationEngine?: TranslationEngine;
   readonly metering?: UsageMeteringService;
   readonly admission?: QuotaAdmissionService;
+  readonly featureFlags?: FeatureFlagService;
   readonly userId?: string;
 }
 
@@ -54,6 +56,8 @@ export class LanguageBarrierService {
             admission: deps.admission,
             defaultFeature: 'translation',
             defaultOperation: 'translation',
+            featureFlags: deps.featureFlags,
+            featureFlagKey: 'language_barrier',
           })
         : inner;
     this.translationEngine = createTranslationEngine({

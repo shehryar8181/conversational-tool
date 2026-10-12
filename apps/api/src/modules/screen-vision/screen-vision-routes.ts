@@ -6,6 +6,7 @@ import { ApiError, isApiError } from '../../errors/api-error.js';
 import { requireAuthenticated } from '../../lib/require-auth.js';
 import { parseRequest } from '../../lib/validate.js';
 import { createQuotaAdmissionService } from '../entitlements/create-quota-admission.js';
+import { createFeatureFlagService } from '../feature-flags/create-feature-flag-service.js';
 import { createUsageMeteringService } from '../usage/create-usage-metering.js';
 import { screenVisionUnderstandRequestSchema } from './screen-vision-schemas.js';
 import { ScreenVisionService } from './screen-vision-service.js';
@@ -73,6 +74,8 @@ export async function registerScreenVisionRoutes(app: FastifyInstance): Promise<
         throw new ApiError('UNAUTHENTICATED');
       }
 
+      const featureFlags = createFeatureFlagService(request.server.appContext.config.featureFlags);
+      featureFlags.requireEnabled('screen_vision', { userId: identity.userId });
       const body = parseRequest(screenVisionUnderstandRequestSchema, request.body);
       const config = request.server.appContext.config.assistance;
       const metering = createUsageMeteringService({
@@ -90,6 +93,7 @@ export async function registerScreenVisionRoutes(app: FastifyInstance): Promise<
           config,
           metering,
           admission,
+          featureFlags,
           userId: identity.userId,
         });
         const data = await service.understand(body);

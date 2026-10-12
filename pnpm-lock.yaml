@@ -150,6 +150,9 @@ importers:
       '@project/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@project/feature-flags':
+        specifier: workspace:*
+        version: link:../../packages/feature-flags
       '@project/queue':
         specifier: workspace:*
         version: link:../../packages/queue
@@ -454,6 +457,9 @@ importers:
 
   packages/config:
     dependencies:
+      '@project/feature-flags':
+        specifier: workspace:*
+        version: link:../feature-flags
       '@project/types':
         specifier: workspace:*
         version: link:../types
@@ -495,6 +501,19 @@ importers:
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.19.1)(jiti@2.7.0)(jsdom@30.1.2(@noble/hashes@2.4.0))(lightningcss@1.32.0)(tsx@4.23.15)(yaml@2.9.1)
+
+  packages/feature-flags:
+    dependencies:
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
+    devDependencies:
       typescript:
         specifier: ^5.9.3
         version: 5.9.3

@@ -19,6 +19,7 @@ import type { AssistanceConfig } from '@project/config';
 
 import { createEntitledTextModelProvider } from '../entitlements/create-entitled-provider.js';
 import type { QuotaAdmissionService } from '../entitlements/quota-admission-service.js';
+import type { FeatureFlagService } from '../feature-flags/feature-flag-service.js';
 import type { UsageMeteringService } from '../usage/usage-metering-service.js';
 import type { ScreenVisionUnderstandRequest } from './screen-vision-schemas.js';
 
@@ -27,6 +28,7 @@ export interface ScreenVisionServiceDeps {
   readonly answerEngine?: AnswerEngine;
   readonly metering?: UsageMeteringService;
   readonly admission?: QuotaAdmissionService;
+  readonly featureFlags?: FeatureFlagService;
   readonly userId?: string;
 }
 
@@ -94,6 +96,8 @@ export class ScreenVisionService {
             admission: deps.admission,
             defaultFeature: 'vision_understanding',
             defaultOperation: 'vision',
+            featureFlags: deps.featureFlags,
+            featureFlagKey: 'screen_vision',
           })
         : inner;
     this.answerEngine = createAnswerEngine({

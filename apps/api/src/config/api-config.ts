@@ -3,6 +3,7 @@ import {
   loadAssistanceConfig,
   loadAuthConfig,
   loadDatabaseConfig,
+  loadFeatureFlagsConfig,
   loadQueueConfig,
   loadRealtimeConfig,
   loadRedisConfig,
@@ -13,6 +14,7 @@ import {
   type AssistanceConfig,
   type AuthConfig,
   type DatabaseConfig,
+  type FeatureFlagsConfig,
   type QueueConfig,
   type RealtimeConfig,
   type RedisConfig,
@@ -37,6 +39,7 @@ export interface ApiConfig {
   transcription: TranscriptionConfig;
   assistance: AssistanceConfig;
   resumeImport: ResumeImportConfig;
+  featureFlags: FeatureFlagsConfig;
 }
 
 export function loadApiConfig(): ApiConfig {
@@ -64,5 +67,6 @@ export function loadApiConfig(): ApiConfig {
     transcription: loadTranscriptionConfig(),
     assistance: loadAssistanceConfig(),
     resumeImport: loadResumeImportConfig(),
+    featureFlags: loadFeatureFlagsConfig(),
   };
 }
