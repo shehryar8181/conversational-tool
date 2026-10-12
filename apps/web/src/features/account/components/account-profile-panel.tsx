@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 
 import { Button, Card, CardContent, Stack } from '@project/ui';
@@ -10,6 +11,7 @@ import { FormField } from '../../../components/forms/form-field';
 import { PageHeader } from '../../../components/layout/page-header';
 import { StatusLabel } from '../../../components/layout/status-label';
 import { toUserFacingApiMessage } from '../../../lib/api/api-error';
+import { routes } from '../../../lib/routes/routes';
 import { updateAccountFormSchema } from '../schemas/account-schemas';
 import { accountService } from '../services/account-service';
 import type { AccountProfile } from '../types/account';
@@ -117,9 +119,14 @@ export function AccountProfilePanel() {
   return (
     <Stack gap="md">
       <PageHeader
-        title="Account"
+        title="Account information"
         subtitle="Manage your profile. Email changes require a separate verified workflow."
       />
+      <p className="text-sm">
+        <Link href={routes.account} className="underline">
+          Back to account
+        </Link>
+      </p>
       {error ? <Banner tone="error">{error}</Banner> : null}
       {success ? <Banner tone="success">{success}</Banner> : null}
       <Card>

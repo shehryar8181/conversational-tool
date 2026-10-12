@@ -1,5 +1,5 @@
-import { AccountProfilePanel } from '../../../../features/account/components/account-profile-panel';
+import { AccountOverviewPanel } from '../../../../features/account/components/account-overview-panel';
 
 export default function AccountPage() {
-  return <AccountProfilePanel />;
+  return <AccountOverviewPanel />;
 }

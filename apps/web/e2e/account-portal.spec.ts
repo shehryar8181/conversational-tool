@@ -23,6 +23,8 @@ test.describe('Customer account portal', () => {
 
     await page.getByRole('link', { name: 'Account' }).click();
     await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible();
+    await page.getByRole('link', { name: 'Account information' }).first().click();
+    await expect(page.getByRole('heading', { name: 'Account information' })).toBeVisible();
     await page.getByLabel('Display name').fill('E2E Updated');
     await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByText('Profile updated.')).toBeVisible();

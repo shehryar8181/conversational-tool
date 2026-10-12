@@ -13,6 +13,8 @@ import { routes } from '../../lib/routes/routes';
 const links = [
   { href: routes.app, label: 'Dashboard' },
   { href: routes.account, label: 'Account' },
+  { href: routes.accountSecurity, label: 'Security' },
+  { href: routes.accountUsage, label: 'Usage' },
   { href: routes.workspaces, label: 'Workspaces' },
   { href: routes.devices, label: 'Devices' },
   { href: routes.sessions, label: 'Sessions' },
@@ -70,7 +72,12 @@ export function AppNav({ email }: { email?: string | null }) {
             href={link.href}
             className={cn(
               'rounded-md px-3 py-2 text-sm text-foreground no-underline hover:bg-accent hover:text-accent-foreground',
-              pathname === link.href && 'bg-accent font-medium text-accent-foreground',
+              (pathname === link.href ||
+                (link.href === routes.account &&
+                  pathname?.startsWith(routes.account) &&
+                  pathname !== routes.accountSecurity &&
+                  pathname !== routes.accountUsage)) &&
+                'bg-accent font-medium text-accent-foreground',
             )}
           >
             {link.label}

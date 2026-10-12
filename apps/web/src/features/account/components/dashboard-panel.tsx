@@ -92,6 +92,15 @@ export function DashboardPanel() {
                 <a href={routes.account}>Account</a>
               </Button>
               <Button variant="outline" asChild>
+                <a href={routes.accountSecurity}>Security</a>
+              </Button>
+              <Button variant="outline" asChild>
+                <a href={routes.accountUsage}>Usage</a>
+              </Button>
+              <Button variant="outline" asChild>
+                <a href={routes.accountPreferences}>Preferences</a>
+              </Button>
+              <Button variant="outline" asChild>
                 <a href={routes.workspaces}>Workspaces</a>
               </Button>
               <Button variant="outline" asChild>
