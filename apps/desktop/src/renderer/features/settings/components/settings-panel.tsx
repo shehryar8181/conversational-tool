@@ -35,7 +35,7 @@ const MODE_LABELS: Record<(typeof ASSISTANCE_CONVERSATION_MODES)[number], string
   coding: 'Coding',
   debugging: 'Debugging',
   meeting: 'Meeting',
-  client_call: 'Client call',
+  client_call: 'Client / Business',
   language_support: 'Language support',
 };
 

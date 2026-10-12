@@ -315,6 +315,12 @@ export function AssistantShell() {
         onMeetingActionItems={() => {
           void assistance.requestMeetingActionItems();
         }}
+        onClientClarifyRequirements={() => {
+          void assistance.requestClientClarifyRequirements();
+        }}
+        onClientFollowUpDraft={() => {
+          void assistance.requestClientFollowUpDraft();
+        }}
         onCopySuggestion={() => {
           void assistance.copySuggestion();
         }}

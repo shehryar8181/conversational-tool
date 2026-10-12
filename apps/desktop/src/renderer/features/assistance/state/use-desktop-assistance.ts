@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
+  CLIENT_CLARIFY_REQUIREMENTS_INSTRUCTION,
+  CLIENT_FOLLOW_UP_DRAFT_INSTRUCTION,
   MEETING_ACTION_ITEMS_INSTRUCTION,
   MEETING_SUMMARY_INSTRUCTION,
   type RealtimeClientSnapshot,
@@ -592,6 +594,14 @@ export function useDesktopAssistance({
     await requestAssistance(MEETING_ACTION_ITEMS_INSTRUCTION);
   }, [requestAssistance]);
 
+  const requestClientClarifyRequirements = useCallback(async () => {
+    await requestAssistance(CLIENT_CLARIFY_REQUIREMENTS_INSTRUCTION);
+  }, [requestAssistance]);
+
+  const requestClientFollowUpDraft = useCallback(async () => {
+    await requestAssistance(CLIENT_FOLLOW_UP_DRAFT_INSTRUCTION);
+  }, [requestAssistance]);
+
   const copySuggestion = useCallback(async () => {
     const current = snapshotRef.current;
     const text =
@@ -728,6 +738,8 @@ export function useDesktopAssistance({
     suggestResponse,
     requestMeetingSummary,
     requestMeetingActionItems,
+    requestClientClarifyRequirements,
+    requestClientFollowUpDraft,
     copySuggestion,
     dismissSuggestion,
     clearConversationContext,

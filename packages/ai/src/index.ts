@@ -246,6 +246,17 @@ export {
 } from './answer/meeting-mode-policy.js';
 
 export {
+  buildClientBusinessModeGuidance,
+  classifyClientBusinessRequestShape,
+  isClientRequirementsRequest,
+  isClientPricingSensitiveAsk,
+  isClientBusinessRelevantRequest,
+  CLIENT_CLARIFY_REQUIREMENTS_INSTRUCTION,
+  CLIENT_FOLLOW_UP_DRAFT_INSTRUCTION,
+  type ClientBusinessRequestShape,
+} from './answer/client-business-mode-policy.js';
+
+export {
   classifyAnswerDepth,
   resolveAnswerOutputTokens,
   buildAnswerDepthGuidance,

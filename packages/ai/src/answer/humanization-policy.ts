@@ -149,7 +149,7 @@ export function buildModeHumanizationGuidance(
     case 'meeting':
       return `Mode: meeting — collaborative workplace replies that sound natural in a live discussion; lead with the main point, stay concise unless a summary/notes ask needs more structure, and never invent speakers, decisions, owners, deadlines, or personal progress.${complexNote}`;
     case 'client_call':
-      return `Mode: client_call — clear, polite business replies without stiff corporate filler.${complexNote}`;
+      return `Mode: client_call — clear, polite client/business replies for live conversation; lead with usable wording, stay concise, and never invent prices, discounts, guarantees, testimonials, deadlines, or unsupported commitments.${complexNote}`;
     case 'language_support':
       return 'Mode: language_support — clear wording that helps expression without sounding robotic. Preserve intended meaning; do not force a mechanical rewrite into another language.';
     default:

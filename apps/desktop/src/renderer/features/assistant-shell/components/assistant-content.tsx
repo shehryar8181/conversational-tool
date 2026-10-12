@@ -85,6 +85,8 @@ export interface AssistantContentProps {
   readonly onSuggestResponse: () => void;
   readonly onMeetingSummary?: () => void;
   readonly onMeetingActionItems?: () => void;
+  readonly onClientClarifyRequirements?: () => void;
+  readonly onClientFollowUpDraft?: () => void;
   readonly onCopySuggestion: () => void;
   readonly onDismissSuggestion: () => void;
   readonly onOpenScreenCapture: () => void;
@@ -179,6 +181,8 @@ export function AssistantContent({
   onSuggestResponse,
   onMeetingSummary,
   onMeetingActionItems,
+  onClientClarifyRequirements,
+  onClientFollowUpDraft,
   onCopySuggestion,
   onDismissSuggestion,
   onOpenScreenCapture,
@@ -315,6 +319,8 @@ export function AssistantContent({
                   onSuggest={onSuggestResponse}
                   onMeetingSummary={onMeetingSummary}
                   onMeetingActionItems={onMeetingActionItems}
+                  onClientClarifyRequirements={onClientClarifyRequirements}
+                  onClientFollowUpDraft={onClientFollowUpDraft}
                   onCopy={onCopySuggestion}
                   onOpenScreenCapture={onOpenScreenCapture}
                   onCancelScreenCapturePicker={onCancelScreenCapturePicker}

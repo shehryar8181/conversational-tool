@@ -78,3 +78,11 @@ export const MEETING_SUMMARY_INSTRUCTION =
 /** Explicit M34 action-item extraction instruction (manual request only). */
 export const MEETING_ACTION_ITEMS_INSTRUCTION =
   'From the available current-meeting finalized transcript context, extract explicitly supported action items. For each item include the action, owner (only if clearly stated), and deadline (only if clearly stated). Distinguish committed actions from proposals. If none are clearly supported, say that no explicit action items were identified. Do not invent owners, deadlines, or agreements.';
+
+/** Explicit M35 requirements-discovery instruction (manual request only). */
+export const CLIENT_CLARIFY_REQUIREMENTS_INSTRUCTION =
+  'Based on the available client/business conversation transcript, help clarify requirements. Restate what is explicitly known, separate assumptions from confirmed needs, and suggest at most a few focused clarification questions covering goals, scope, constraints, timeline, and success criteria only where materially missing. Do not invent budget, deadlines, stack, or acceptance criteria. Do not create tickets or project plans.';
+
+/** Explicit M35 follow-up draft instruction (manual request only). */
+export const CLIENT_FOLLOW_UP_DRAFT_INSTRUCTION =
+  'Draft a concise professional follow-up message the user could send after this client/business discussion, using only facts supported by the available transcript. Include next steps only when clearly supported. Clearly treat this as a draft — do not claim it was sent. Do not invent prices, commitments, delivery dates, approvals, or outcomes.';

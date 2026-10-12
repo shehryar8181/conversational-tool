@@ -9,6 +9,10 @@ import {
   isDebuggingQuestion,
 } from './debugging-interview-policy.js';
 import {
+  buildClientBusinessModeGuidance,
+  isClientRequirementsRequest,
+} from './client-business-mode-policy.js';
+import {
   buildMeetingModeGuidance,
   isMeetingNotesRequest,
 } from './meeting-mode-policy.js';
@@ -141,6 +145,14 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
       depth = 'explanatory';
     }
   }
+  // Client requirements / follow-up drafts may need a bit more structure than a one-liner.
+  if (
+    request.conversationMode === 'client_call' &&
+    isClientRequirementsRequest(request.questionText) &&
+    depth === 'simple'
+  ) {
+    depth = 'explanatory';
+  }
 
   const behavioralGuidance =
     request.conversationMode === 'behavioral_interview'
@@ -185,6 +197,13 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
   const meetingGuidance =
     request.conversationMode === 'meeting'
       ? buildMeetingModeGuidance({
+          questionText: request.questionText,
+        })
+      : null;
+
+  const clientBusinessGuidance =
+    request.conversationMode === 'client_call'
+      ? buildClientBusinessModeGuidance({
           questionText: request.questionText,
         })
       : null;
@@ -264,6 +283,15 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
     lines.push(
       '',
       'Meeting mode is active — answer concisely and collaboratively for a live discussion without inventing speakers, decisions, owners, or personal commitments.',
+    );
+  }
+
+  if (clientBusinessGuidance) {
+    lines.push('', clientBusinessGuidance);
+  } else if (request.conversationMode === 'client_call') {
+    lines.push(
+      '',
+      'Client / Business mode is active — answer professionally and concisely without inventing prices, capabilities, commitments, or client outcomes.',
     );
   }
 

@@ -41,6 +41,8 @@ export interface ConversationPanelProps {
   readonly onSuggest: () => void;
   readonly onMeetingSummary?: () => void;
   readonly onMeetingActionItems?: () => void;
+  readonly onClientClarifyRequirements?: () => void;
+  readonly onClientFollowUpDraft?: () => void;
   readonly onCopy: () => void;
   readonly onOpenScreenCapture: () => void;
   readonly onCancelScreenCapturePicker: () => void;
@@ -102,6 +104,8 @@ export function ConversationPanel({
   onSuggest,
   onMeetingSummary,
   onMeetingActionItems,
+  onClientClarifyRequirements,
+  onClientFollowUpDraft,
   onCopy,
   onOpenScreenCapture,
   onCancelScreenCapturePicker,
@@ -410,6 +414,30 @@ export function ConversationPanel({
                 aria-label="Extract meeting action items"
               >
                 Action items
+              </Button>
+            </>
+          ) : null}
+          {assistance.conversationMode === 'client_call' ? (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={onClientClarifyRequirements}
+                disabled={!canSuggest || !onClientClarifyRequirements}
+                aria-label="Clarify client requirements"
+              >
+                Clarify requirements
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={onClientFollowUpDraft}
+                disabled={!canSuggest || !onClientFollowUpDraft}
+                aria-label="Draft client follow-up"
+              >
+                Follow-up draft
               </Button>
             </>
           ) : null}

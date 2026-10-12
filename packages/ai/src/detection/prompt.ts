@@ -59,6 +59,15 @@ export function buildDetectionInput(request: QuestionDetectionRequest): string {
         'Do not claim speaker identity when the transcript lacks reliable attribution.',
       );
     }
+    if (request.conversationMode === 'client_call') {
+      lines.push(
+        '',
+        'Client / Business mode automatic evaluation (M35): suggest only when the finished turn is a client/customer question, concern, objection, or clear request that merits the user’s reply.',
+        'Do not set shouldSuggest=true for ordinary statements that merely inform, rhetorical remarks, or talk with no clear ask of the user.',
+        'When it is unclear whether a reply is needed, prefer not_eligible or shouldSuggest=false rather than inventing a sales pitch or personal commitment.',
+        'Do not invent client identity, pricing, or commercial authority from the transcript alone.',
+      );
+    }
   } else {
     lines.push(
       '',
