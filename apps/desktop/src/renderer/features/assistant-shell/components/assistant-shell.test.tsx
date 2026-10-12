@@ -272,6 +272,11 @@ function createMockApi(overrides?: {
       onStateChanged: vi.fn(() => () => undefined),
       ...overrides?.updater,
     },
+    productAnalytics: {
+      getConsent: vi.fn(async () => ({ ok: true as const, enabled: false })),
+      setConsent: vi.fn(async () => ({ ok: true as const, enabled: false })),
+      track: vi.fn(async () => ({ ok: true })),
+    },
   };
 }
 

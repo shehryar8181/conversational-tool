@@ -10,13 +10,17 @@ import { LoadingState } from '../../../components/feedback/loading-state';
 import { PageHeader } from '../../../components/layout/page-header';
 import { toUserFacingApiMessage } from '../../../lib/api/api-error';
 import { routes } from '../../../lib/routes/routes';
+import { productAnalyticsService } from '../services/product-analytics-service';
 import { professionalProfileService } from '../services/professional-profile-service';
+import { productAnalyticsTracker } from '../../../lib/analytics/product-analytics-tracker';
 
 export function AccountPreferencesPanel() {
   const [enabled, setEnabled] = useState(false);
   const [hasProfile, setHasProfile] = useState(false);
+  const [analyticsEnabled, setAnalyticsEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
+  const [analyticsPending, setAnalyticsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -24,14 +28,20 @@ export function AccountPreferencesPanel() {
     setLoading(true);
     setError(null);
     try {
-      const result = await professionalProfileService.get(signal);
+      const [result, analytics] = await Promise.all([
+        professionalProfileService.get(signal),
+        productAnalyticsService.getConsent(signal),
+      ]);
       setHasProfile(result.profile !== null);
       setEnabled(result.personalizationEnabled);
+      setAnalyticsEnabled(analytics.enabled);
+      productAnalyticsTracker.invalidateConsent(analytics.enabled);
     } catch (err) {
       if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) {
         return;
       }
       setError(toUserFacingApiMessage(err));
+      productAnalyticsTracker.invalidateConsent(false);
     } finally {
       if (!signal?.aborted) {
         setLoading(false);
@@ -65,6 +75,26 @@ export function AccountPreferencesPanel() {
     }
   }
 
+  async function onToggleAnalytics(next: boolean) {
+    setAnalyticsPending(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const consent = await productAnalyticsService.setConsent(next);
+      setAnalyticsEnabled(consent.enabled);
+      productAnalyticsTracker.invalidateConsent(consent.enabled);
+      setSuccess(
+        next
+          ? 'Product analytics enabled. We collect allowlisted adoption events only — never prompts, transcripts, or screenshots.'
+          : 'Product analytics disabled. Future collection has stopped. Previously collected events are removed only if you delete your account.',
+      );
+    } catch (err) {
+      setError(toUserFacingApiMessage(err));
+    } finally {
+      setAnalyticsPending(false);
+    }
+  }
+
   if (loading) {
     return <LoadingState label="Loading preferences…" />;
   }
@@ -73,7 +103,7 @@ export function AccountPreferencesPanel() {
     <Stack gap="md">
       <PageHeader
         title="Preferences"
-        subtitle="Personalization stays off by default. Turning it off does not delete saved profile facts — use Privacy & data to export or delete account data."
+        subtitle="Personalization and product analytics stay off by default. Turning them off does not delete saved data — use Privacy & data to export or delete account data."
       />
       <p className="text-sm">
         <Link href={routes.account} className="underline">
@@ -123,6 +153,41 @@ export function AccountPreferencesPanel() {
             </Button>
             <Button variant="outline" asChild>
               <Link href={routes.accountProfessionalProfile}>Edit professional profile</Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Product analytics</CardTitle>
+          <CardDescription>
+            Optional, first-party product analytics help us understand feature adoption and
+            onboarding — not AI metering, crash reports, or marketing. Collection is off by default.
+            We never store prompts, transcripts, screenshots, resumes, or free-text content in
+            analytics. Disabling stops future collection; it does not delete past events (use account
+            deletion for that).
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          <p>
+            Status: <strong>{analyticsEnabled ? 'On' : 'Off (default)'}</strong>
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              disabled={analyticsPending || analyticsEnabled}
+              onClick={() => void onToggleAnalytics(true)}
+            >
+              Enable product analytics
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={analyticsPending || !analyticsEnabled}
+              onClick={() => void onToggleAnalytics(false)}
+            >
+              Disable product analytics
             </Button>
           </div>
         </CardContent>

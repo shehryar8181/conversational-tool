@@ -4,6 +4,7 @@ export const routes = {
   accessDenied: '/access-denied',
   admin: '/admin',
   analytics: '/admin/analytics',
+  productAnalytics: '/admin/product-analytics',
   audit: '/admin/audit',
   prompts: '/admin/prompts',
   promptDetail: (promptKey: string) => `/admin/prompts/${encodeURIComponent(promptKey)}`,

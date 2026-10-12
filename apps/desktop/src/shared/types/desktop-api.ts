@@ -194,6 +194,14 @@ export interface DesktopUpdaterApi {
   onStateChanged(callback: (snapshot: DesktopUpdaterSnapshot) => void): () => void;
 }
 
+export interface DesktopProductAnalyticsApi {
+  getConsent(): Promise<{ ok: true; enabled: boolean } | { ok: false }>;
+  setConsent(
+    enabled: boolean,
+  ): Promise<{ ok: true; enabled: boolean } | { ok: false; message: string }>;
+  track(payload: { events: readonly Record<string, unknown>[] }): Promise<{ ok: boolean }>;
+}
+
 export interface DesktopAPI {
   getApplicationInfo(): Promise<ApplicationInfo>;
   windowControls: DesktopWindowControls;
@@ -210,6 +218,7 @@ export interface DesktopAPI {
   screenVision: DesktopScreenVisionApi;
   languageBarrier: DesktopLanguageBarrierApi;
   updater: DesktopUpdaterApi;
+  productAnalytics: DesktopProductAnalyticsApi;
 }
 
 declare global {

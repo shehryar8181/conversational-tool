@@ -9,6 +9,7 @@ import { requireAuthenticated } from '../../lib/require-auth.js';
 import { parseRequest } from '../../lib/validate.js';
 import { createQuotaAdmissionService } from '../entitlements/create-quota-admission.js';
 import { createFeatureFlagService } from '../feature-flags/create-feature-flag-service.js';
+import { ProductAnalyticsService } from '../product-analytics/product-analytics-service.js';
 import { createUsageMeteringService } from '../usage/create-usage-metering.js';
 import {
   analyzeResumeImportSchema,
@@ -188,6 +189,10 @@ export async function registerResumeImportRoutes(app: FastifyInstance): Promise<
       }
       const body = parseRequest(confirmResumeImportSchema, request.body);
       const data = await service.confirm(identity.userId, params.importId, body);
+      void new ProductAnalyticsService(
+        request.server.appContext.database.db,
+        request.server.appContext.logger,
+      ).recordFeatureUse(identity.userId, 'resume_profile_assistance', 'desktop');
       return { data };
     },
   );

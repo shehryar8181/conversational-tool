@@ -12,7 +12,7 @@ import {
 } from './device-schemas.js';
 
 export async function registerDeviceRoutes(app: FastifyInstance): Promise<void> {
-  const service = new DeviceService(app.appContext.database.db);
+  const service = new DeviceService(app.appContext.database.db, app.appContext.logger);
 
   app.get(
     '/devices',

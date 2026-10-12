@@ -52,6 +52,9 @@ export const IpcInvokeChannels = {
   updaterCheck: 'desktop:updater:check',
   updaterDownload: 'desktop:updater:download',
   updaterInstall: 'desktop:updater:install',
+  productAnalyticsGetConsent: 'desktop:product-analytics:get-consent',
+  productAnalyticsSetConsent: 'desktop:product-analytics:set-consent',
+  productAnalyticsTrack: 'desktop:product-analytics:track',
 } as const;
 
 export type IpcInvokeChannel = (typeof IpcInvokeChannels)[keyof typeof IpcInvokeChannels];

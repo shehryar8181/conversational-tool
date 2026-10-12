@@ -1,7 +1,9 @@
 import { DevicesRepository, UsersRepository, type AppDatabase, type DeviceRow } from '@project/db';
+import type { Logger } from '@project/telemetry';
 
 import { ApiError } from '../../errors/api-error.js';
 import { mapDatabaseErrorToApi } from '../../lib/map-database-error.js';
+import { ProductAnalyticsService } from '../product-analytics/product-analytics-service.js';
 import type {
   DeviceHeartbeatInput,
   DeviceResponse,
@@ -25,9 +27,14 @@ function toDeviceResponse(row: DeviceRow): DeviceResponse {
 
 export class DeviceService {
   private readonly devices: DevicesRepository;
+  private readonly productAnalytics: ProductAnalyticsService;
 
-  constructor(private readonly db: AppDatabase) {
+  constructor(
+    private readonly db: AppDatabase,
+    logger?: Logger,
+  ) {
     this.devices = new DevicesRepository(db);
+    this.productAnalytics = new ProductAnalyticsService(db, logger);
   }
 
   private async assertActiveUser(userId: string): Promise<void> {
@@ -80,6 +87,9 @@ export class DeviceService {
           platform: input.platform,
           appVersion: input.appVersion ?? null,
         });
+        // Server-authoritative M52 event: only on first successful registration.
+        // Uses device id as event id for idempotency. Never blocks registration.
+        void this.productAnalytics.recordDesktopAppConnected(userId, created.id);
         return toDeviceResponse(created);
       } catch (error) {
         // Concurrent duplicate registration — resolve the winner.

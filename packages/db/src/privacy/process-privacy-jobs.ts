@@ -144,6 +144,7 @@ export async function processPrivacyRetentionPass(db: AppDatabase): Promise<{
   readonly verificationsDeleted: number;
   readonly exportsExpired: number;
   readonly resumeImportsCleared: number;
+  readonly productAnalyticsDeleted: number;
 }> {
   const repo = new PrivacyRequestsRepository(db);
   const exportsExpired = await repo.expireReadyExports();
@@ -152,5 +153,6 @@ export async function processPrivacyRetentionPass(db: AppDatabase): Promise<{
     verificationsDeleted: rest.verificationsDeleted,
     exportsExpired,
     resumeImportsCleared: rest.resumeImportsCleared,
+    productAnalyticsDeleted: rest.productAnalyticsDeleted,
   };
 }

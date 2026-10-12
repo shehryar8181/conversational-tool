@@ -14,6 +14,7 @@ import { createLanguageBarrierHandlers } from '../language-barrier/language-barr
 import { createScreenVisionHandlers } from '../screen-vision/screen-vision-handlers.js';
 import { createUpdaterHandlers } from '../updater/updater-handlers.js';
 import { getDesktopUpdaterService } from '../updater/updater-runtime.js';
+import { createProductAnalyticsHandlers } from '../product-analytics/product-analytics-handlers.js';
 import { mainLogger } from '../lib/logger.js';
 import { IpcInvokeChannels } from './ipc-channels.js';
 import { IpcValidationError } from './ipc-validation.js';
@@ -50,6 +51,7 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
     getUpdater: getDesktopUpdaterService,
     getSenderTrustContext: context.getSenderTrustContext,
   });
+  const productAnalyticsHandlers = createProductAnalyticsHandlers(context);
   screenChangeDispose = () => {
     screenChangeHandlers.dispose();
   };
@@ -139,6 +141,15 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
   ipcMain.handle(IpcInvokeChannels.updaterCheck, wrap(updaterHandlers.check));
   ipcMain.handle(IpcInvokeChannels.updaterDownload, wrap(updaterHandlers.download));
   ipcMain.handle(IpcInvokeChannels.updaterInstall, wrap(updaterHandlers.install));
+  ipcMain.handle(
+    IpcInvokeChannels.productAnalyticsGetConsent,
+    wrap(productAnalyticsHandlers.getConsent),
+  );
+  ipcMain.handle(
+    IpcInvokeChannels.productAnalyticsSetConsent,
+    wrap(productAnalyticsHandlers.setConsent),
+  );
+  ipcMain.handle(IpcInvokeChannels.productAnalyticsTrack, wrap(productAnalyticsHandlers.track));
 
   registered = true;
   mainLogger.info('Registered desktop IPC handlers', {

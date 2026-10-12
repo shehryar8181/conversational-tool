@@ -12,6 +12,7 @@ import { parseRequest } from '../../lib/validate.js';
 import { createQuotaAdmissionService } from '../entitlements/create-quota-admission.js';
 import { createFeatureFlagService } from '../feature-flags/create-feature-flag-service.js';
 import type { FeatureFlagService } from '../feature-flags/feature-flag-service.js';
+import { ProductAnalyticsService } from '../product-analytics/product-analytics-service.js';
 import { createUsageMeteringService } from '../usage/create-usage-metering.js';
 import {
   languageBarrierSuggestReplyRequestSchema,
@@ -114,6 +115,10 @@ export async function registerLanguageBarrierRoutes(app: FastifyInstance): Promi
       const body = parseRequest(languageBarrierTranslateRequestSchema, request.body);
       try {
         const data = await createService(request, identity.userId, featureFlags).translate(body);
+        void new ProductAnalyticsService(
+          request.server.appContext.database.db,
+          request.server.appContext.logger,
+        ).recordFeatureUse(identity.userId, 'language_barrier_assistance', 'desktop');
         return { data };
       } catch (error) {
         mapAssistanceError(error);
@@ -143,6 +148,10 @@ export async function registerLanguageBarrierRoutes(app: FastifyInstance): Promi
       const body = parseRequest(languageBarrierSuggestReplyRequestSchema, request.body);
       try {
         const data = await createService(request, identity.userId, featureFlags).suggestReply(body);
+        void new ProductAnalyticsService(
+          request.server.appContext.database.db,
+          request.server.appContext.logger,
+        ).recordFeatureUse(identity.userId, 'language_barrier_assistance', 'desktop');
         return { data };
       } catch (error) {
         mapAssistanceError(error);

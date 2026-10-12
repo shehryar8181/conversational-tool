@@ -36,6 +36,9 @@ describe('preload surface', () => {
     expect(apiSource).toContain('updaterCheck');
     expect(apiSource).toContain('updaterDownload');
     expect(apiSource).toContain('updaterInstall');
+    expect(apiSource).toContain('productAnalyticsGetConsent');
+    expect(apiSource).toContain('productAnalyticsSetConsent');
+    expect(apiSource).toContain('productAnalyticsTrack');
     expect(eventsSource).toContain('DESKTOP_EVENT_SCREEN_CHANGE_STATE');
     expect(eventsSource).toContain('DESKTOP_EVENT_UPDATER_STATE_CHANGED');
     expect(apiSource).not.toContain('ipcRenderer.invoke(channel');

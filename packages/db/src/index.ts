@@ -174,6 +174,7 @@ export {
   processPrivacyExportRequest,
   processPrivacyRetentionPass,
 } from './privacy/process-privacy-jobs.js';
+export { ProductAnalyticsRepository } from './repositories/product-analytics-repository.js';
 export * from './schema/index.js';
 export {
   ensureMigratedTestDatabase,

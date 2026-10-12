@@ -16,6 +16,8 @@ import { mainLogger } from '../lib/logger.js';
 import { openApprovedExternalUrl } from '../security/external-links.js';
 import type { SenderTrustContext } from '../security/sender-validation.js';
 import { isTrustedIpcSender } from '../security/sender-validation.js';
+import { registerDesktopDevice } from '../devices/device-registration.js';
+import { resetProductAnalyticsConsentCache } from '../product-analytics/product-analytics-handlers.js';
 import { startRealtimeIfAuthenticated, stopRealtime } from '../realtime/realtime-manager.js';
 import { getAuthenticatedProfile, signInWithEmailPassword, signOut } from './auth-api-client.js';
 
@@ -55,12 +57,15 @@ export function createAuthHandlers(context: AuthHandlerContext) {
         errorMessage: null,
       };
       startRealtimeIfAuthenticated(context.getConfig(), context.getPrimaryWindow);
+      void registerDesktopDevice(context.getConfig());
+      resetProductAnalyticsConsentCache();
       emitAuthState(context, snapshot);
       return { ok: true, snapshot };
     },
     signOut: async (event: IpcMainInvokeEvent): Promise<DesktopAuthResult> => {
       assertTrusted(event, context);
       stopRealtime('sign-out');
+      resetProductAnalyticsConsentCache();
       const result = await signOut(context.getConfig());
       const snapshot = signedOutSnapshot(
         result.ok
@@ -119,6 +124,8 @@ export async function restoreSession(context: AuthHandlerContext): Promise<Deskt
     errorMessage: null,
   };
   startRealtimeIfAuthenticated(context.getConfig(), context.getPrimaryWindow);
+  void registerDesktopDevice(context.getConfig());
+  resetProductAnalyticsConsentCache();
   emitAuthState(context, snapshot);
   return { ok: true, snapshot };
 }

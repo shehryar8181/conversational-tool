@@ -17,6 +17,7 @@ import {
   modelRoutingOverrides,
   notificationDeliveries,
   privacyExportRequests,
+  productAnalyticsEvents,
   promptActiveVersions,
   promptVersions,
   resumeImports,
@@ -68,6 +69,9 @@ export async function purgeAccountData(
 
     await tx.delete(aiUsageEvents).where(eq(aiUsageEvents.userId, input.userId));
     phases.ai_usage_events = 'completed';
+
+    await tx.delete(productAnalyticsEvents).where(eq(productAnalyticsEvents.userId, input.userId));
+    phases.product_analytics_events = 'completed';
 
     await tx.delete(entitlementAssignments).where(eq(entitlementAssignments.userId, input.userId));
     phases.entitlement_assignments = 'completed';
@@ -157,6 +161,7 @@ export async function purgeAccountData(
         avatarUrl: null,
         emailVerified: false,
         status: 'DISABLED',
+        productAnalyticsEnabled: false,
         deletedAt: now,
         updatedAt: now,
       })
@@ -171,13 +176,20 @@ export async function purgeAccountData(
   return phases;
 }
 
+const PRODUCT_ANALYTICS_TTL_MS = 365 * 24 * 60 * 60 * 1000;
+
 /**
- * Bounded retention cleanup for expired verifications and stale resume text.
+ * Bounded retention cleanup for expired verifications, stale resume text,
+ * and aged product analytics events.
  */
 export async function runPrivacyRetentionCleanup(
   db: AppDatabase,
   now = utcNow(),
-): Promise<{ verificationsDeleted: number; resumeImportsCleared: number }> {
+): Promise<{
+  verificationsDeleted: number;
+  resumeImportsCleared: number;
+  productAnalyticsDeleted: number;
+}> {
   const expiredVerifications = await db
     .delete(authVerifications)
     .where(lt(authVerifications.expiresAt, now))
@@ -200,8 +212,15 @@ export async function runPrivacyRetentionCleanup(
     )
     .returning({ id: resumeImports.id });
 
+  const analyticsCutoff = new Date(now.getTime() - PRODUCT_ANALYTICS_TTL_MS);
+  const expiredAnalytics = await db
+    .delete(productAnalyticsEvents)
+    .where(lt(productAnalyticsEvents.occurredAt, analyticsCutoff))
+    .returning({ id: productAnalyticsEvents.id });
+
   return {
     verificationsDeleted: expiredVerifications.length,
     resumeImportsCleared: expiredResumes.length,
+    productAnalyticsDeleted: expiredAnalytics.length,
   };
 }

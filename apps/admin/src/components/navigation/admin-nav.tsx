@@ -70,13 +70,23 @@ export function AdminNav({ email, role }: { email?: string | null; role?: string
         </Link>
         <Link
           href={routes.analytics}
-          aria-current={pathname?.startsWith(routes.analytics) ? 'page' : undefined}
+          aria-current={pathname === routes.analytics ? 'page' : undefined}
           className={cn(
             'rounded-md px-3 py-2 text-sm text-foreground no-underline hover:bg-accent',
-            pathname?.startsWith(routes.analytics) && 'bg-accent font-semibold',
+            pathname === routes.analytics && 'bg-accent font-semibold',
           )}
         >
           AI analytics
+        </Link>
+        <Link
+          href={routes.productAnalytics}
+          aria-current={pathname?.startsWith(routes.productAnalytics) ? 'page' : undefined}
+          className={cn(
+            'rounded-md px-3 py-2 text-sm text-foreground no-underline hover:bg-accent',
+            pathname?.startsWith(routes.productAnalytics) && 'bg-accent font-semibold',
+          )}
+        >
+          Product analytics
         </Link>
         <Link
           href={routes.audit}

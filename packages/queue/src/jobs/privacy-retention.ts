@@ -12,6 +12,7 @@ export const privacyRetentionResultSchema = z.object({
   verificationsDeleted: z.number().int().nonnegative(),
   exportsExpired: z.number().int().nonnegative(),
   resumeImportsCleared: z.number().int().nonnegative(),
+  productAnalyticsDeleted: z.number().int().nonnegative(),
 });
 
 export type PrivacyRetentionPayload = z.infer<typeof privacyRetentionPayloadSchema>;

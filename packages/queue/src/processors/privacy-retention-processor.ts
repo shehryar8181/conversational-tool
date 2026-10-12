@@ -9,6 +9,7 @@ export interface PrivacyRetentionDeps {
     readonly verificationsDeleted: number;
     readonly exportsExpired: number;
     readonly resumeImportsCleared: number;
+    readonly productAnalyticsDeleted: number;
   }>;
 }
 

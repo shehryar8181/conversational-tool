@@ -11,6 +11,7 @@ import { requireAuthenticated } from '../../lib/require-auth.js';
 import { parseRequest } from '../../lib/validate.js';
 import { createQuotaAdmissionService } from '../entitlements/create-quota-admission.js';
 import { createFeatureFlagService } from '../feature-flags/create-feature-flag-service.js';
+import { ProductAnalyticsService } from '../product-analytics/product-analytics-service.js';
 import { createUsageMeteringService } from '../usage/create-usage-metering.js';
 import { screenVisionUnderstandRequestSchema } from './screen-vision-schemas.js';
 import { ScreenVisionService } from './screen-vision-service.js';
@@ -106,6 +107,17 @@ export async function registerScreenVisionRoutes(app: FastifyInstance): Promise<
           userId: identity.userId,
         });
         const data = await service.understand(body);
+        const analytics = new ProductAnalyticsService(
+          request.server.appContext.database.db,
+          request.server.appContext.logger,
+        );
+        const feature =
+          body.purpose === 'coding'
+            ? ('coding_assistance' as const)
+            : body.purpose === 'debugging'
+              ? ('debugging_assistance' as const)
+              : ('screen_assistance' as const);
+        void analytics.recordFeatureUse(identity.userId, feature, 'desktop');
         return { data };
       } catch (error) {
         mapAssistanceError(error);

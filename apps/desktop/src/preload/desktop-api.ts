@@ -15,6 +15,7 @@ import type {
   DesktopScreenCaptureApi,
   DesktopScreenChangeApi,
   DesktopLanguageBarrierApi,
+  DesktopProductAnalyticsApi,
   DesktopScreenVisionApi,
   DesktopTranscriptionApi,
   DesktopUpdaterApi,
@@ -249,6 +250,15 @@ function createUpdaterApi(): DesktopUpdaterApi {
   };
 }
 
+function createProductAnalyticsApi(): DesktopProductAnalyticsApi {
+  return {
+    getConsent: () => ipcRenderer.invoke(IpcInvokeChannels.productAnalyticsGetConsent),
+    setConsent: (enabled: boolean) =>
+      ipcRenderer.invoke(IpcInvokeChannels.productAnalyticsSetConsent, { enabled }),
+    track: (payload) => ipcRenderer.invoke(IpcInvokeChannels.productAnalyticsTrack, payload),
+  };
+}
+
 export function createDesktopApi(): DesktopAPI {
   return {
     getApplicationInfo: () =>
@@ -278,5 +288,6 @@ export function createDesktopApi(): DesktopAPI {
     screenVision: createScreenVisionApi(),
     languageBarrier: createLanguageBarrierApi(),
     updater: createUpdaterApi(),
+    productAnalytics: createProductAnalyticsApi(),
   };
 }

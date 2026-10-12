@@ -17,7 +17,10 @@ import {
 } from '@project/realtime';
 import type { Logger } from '@project/telemetry';
 
+import { mapConversationModeToAnalyticsFeature } from '@project/validation';
+
 import { ProfessionalProfileService } from '../professional-profile/professional-profile-service.js';
+import { ProductAnalyticsService } from '../product-analytics/product-analytics-service.js';
 import type { QuotaAdmissionService } from '../entitlements/quota-admission-service.js';
 import type { UsageMeteringService } from '../usage/usage-metering-service.js';
 import type { AssistanceContextRegistry } from './assistance-context.js';
@@ -122,6 +125,7 @@ export async function acceptRealtimeConnection(
   } = deps;
 
   const professionalProfiles = new ProfessionalProfileService(db);
+  const productAnalytics = new ProductAnalyticsService(db, logger);
   const assistanceDeps: AssistanceHandlerDeps = {
     config: assistance,
     logger,
@@ -148,6 +152,19 @@ export async function acceptRealtimeConnection(
         links: row.links,
         personalizationEnabled: row.personalizationEnabled,
       };
+    },
+    recordProductFeatureUse: ({ userId, conversationMode, outputLanguage }) => {
+      const feature = mapConversationModeToAnalyticsFeature(conversationMode);
+      if (feature) {
+        void productAnalytics.recordFeatureUse(userId, feature, 'desktop');
+      }
+      if (
+        outputLanguage &&
+        outputLanguage !== 'same' &&
+        outputLanguage !== 'auto'
+      ) {
+        void productAnalytics.recordFeatureUse(userId, 'multilingual_assistance', 'desktop');
+      }
     },
   };
 

@@ -11,6 +11,10 @@ import { registerAdminSupportRoutes } from '../../modules/admin-support/index.js
 import { registerAdminUserManagementRoutes } from '../../modules/admin-users/index.js';
 import { registerConversationHistoryRoutes } from '../../modules/conversation-history/index.js';
 import { registerDeviceRoutes } from '../../modules/devices/index.js';
+import {
+  registerAdminProductAnalyticsRoutes,
+  registerProductAnalyticsRoutes,
+} from '../../modules/product-analytics/index.js';
 import { registerProfessionalProfileRoutes } from '../../modules/professional-profile/index.js';
 import { registerResumeImportRoutes } from '../../modules/resume-import/index.js';
 import { registerLanguageBarrierRoutes } from '../../modules/language-barrier/index.js';
@@ -69,6 +73,7 @@ export async function registerV1Routes(app: FastifyInstance): Promise<void> {
 
       await registerAccountRoutes(v1);
       await registerPrivacyRoutes(v1);
+      await registerProductAnalyticsRoutes(v1);
       await registerProfessionalProfileRoutes(v1);
       await registerResumeImportRoutes(v1);
       await registerUsageRoutes(v1);
@@ -86,6 +91,7 @@ export async function registerV1Routes(app: FastifyInstance): Promise<void> {
       await registerAdminSupportRoutes(v1);
       await registerAdminUserManagementRoutes(v1);
       await registerAdminUsageRoutes(v1);
+      await registerAdminProductAnalyticsRoutes(v1);
       await registerPromptManagementRoutes(v1);
       await registerModelRoutingRoutes(v1);
     },

@@ -33,7 +33,7 @@ const portalLinks = [
   {
     href: routes.accountPreferences,
     title: 'Preferences',
-    description: 'Personalization consent and related settings.',
+    description: 'Personalization and product analytics consent.',
   },
   {
     href: routes.accountProfessionalProfile,

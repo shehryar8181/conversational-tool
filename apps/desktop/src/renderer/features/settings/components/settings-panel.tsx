@@ -25,6 +25,7 @@ import type {
   DesktopAudioSourceSnapshot,
 } from '../../../../shared/types/audio-source-types.js';
 import type { DesktopLanguageBarrierSnapshot } from '../../../../shared/types/language-barrier-types.js';
+import { ProductAnalyticsSettings } from '../../product-analytics/components/product-analytics-settings.js';
 
 const MODE_LABELS: Record<(typeof ASSISTANCE_CONVERSATION_MODES)[number], string> = {
   general: 'General',
@@ -471,6 +472,8 @@ export function SettingsPanel({
           </Stack>
         </CardContent>
       </Card>
+
+      <ProductAnalyticsSettings />
     </Stack>
   );
 }

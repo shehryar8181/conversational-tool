@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DesktopConversationSessionSnapshot } from '../../../../shared/types/conversation-session-types.js';
 import { INITIAL_CONVERSATION_SESSION_SNAPSHOT } from '../../../../shared/types/conversation-session-types.js';
 import { randomUUID } from '../../../lib/random-uuid.js';
+import { desktopProductAnalytics } from '../../product-analytics/lib/product-analytics-tracker.js';
 import {
   beginTurn,
   canAcceptTurns,
@@ -10,6 +11,13 @@ import {
   endSessionSnapshot,
   isStaleSessionGeneration,
 } from '../lib/conversation-session.js';
+
+function durationBucket(durationMs: number): 'under_1m' | '1_to_5m' | '5_to_15m' | 'over_15m' {
+  if (durationMs < 60_000) return 'under_1m';
+  if (durationMs < 5 * 60_000) return '1_to_5m';
+  if (durationMs < 15 * 60_000) return '5_to_15m';
+  return 'over_15m';
+}
 
 export interface ConversationSessionCleanupHandlers {
   /** Stop transcription so server stream assistance context is cleared. */
@@ -59,6 +67,7 @@ export function useDesktopConversationSession({
 
   useEffect(() => {
     if (!authenticated) {
+      desktopProductAnalytics.invalidateConsent();
       setSnapshot({
         ...INITIAL_CONVERSATION_SESSION_SNAPSHOT,
         conversationSessionId: randomUUID(),
@@ -68,7 +77,9 @@ export function useDesktopConversationSession({
       return;
     }
     if (snapshotRef.current.phase === 'ended' || snapshotRef.current.sessionGeneration === 0) {
-      setSnapshot(createFreshSession(Math.max(1, snapshotRef.current.sessionGeneration + 1)));
+      const next = createFreshSession(Math.max(1, snapshotRef.current.sessionGeneration + 1));
+      setSnapshot(next);
+      void desktopProductAnalytics.track({ name: 'product_session_started', properties: {} });
     }
   }, [authenticated]);
 
@@ -98,14 +109,24 @@ export function useDesktopConversationSession({
       activeTurn: null,
     }));
 
+    const prior = snapshotRef.current;
     try {
       await runCleanup();
     } finally {
+      if (prior.phase === 'active' && prior.startedAtMs) {
+        void desktopProductAnalytics.track({
+          name: 'product_session_completed',
+          properties: {
+            durationBucket: durationBucket(Date.now() - prior.startedAtMs),
+          },
+        });
+      }
       const next = createFreshSession(nextGeneration);
       snapshotRef.current = next;
       setSnapshot(next);
       cleanupRef.current.bindAssistanceSessionGeneration?.(nextGeneration);
       resettingRef.current = false;
+      void desktopProductAnalytics.track({ name: 'product_session_started', properties: {} });
     }
     return snapshotRef.current;
   }, [runCleanup]);
@@ -114,6 +135,7 @@ export function useDesktopConversationSession({
     if (snapshotRef.current.phase === 'ended') {
       return snapshotRef.current;
     }
+    const prior = snapshotRef.current;
     setSnapshot((current) => ({ ...current, phase: 'resetting', activeTurn: null }));
     try {
       await runCleanup();
@@ -126,6 +148,14 @@ export function useDesktopConversationSession({
       };
       snapshotRef.current = ended;
       setSnapshot(ended);
+      if (prior.phase === 'active' && prior.startedAtMs) {
+        void desktopProductAnalytics.track({
+          name: 'product_session_completed',
+          properties: {
+            durationBucket: durationBucket(Date.now() - prior.startedAtMs),
+          },
+        });
+      }
     }
     return snapshotRef.current;
   }, [runCleanup]);

@@ -92,6 +92,11 @@ export {
   type PrivacyExportRequestRow,
 } from './privacy-requests.js';
 export {
+  productAnalyticsEvents,
+  type NewProductAnalyticsEventRow,
+  type ProductAnalyticsEventRow,
+} from './product-analytics-events.js';
+export {
   workspaceMembers,
   type NewWorkspaceMemberRow,
   type WorkspaceMemberRow,

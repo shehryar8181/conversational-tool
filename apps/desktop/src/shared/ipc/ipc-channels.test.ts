@@ -54,6 +54,9 @@ describe('IPC channel registry', () => {
       'desktop:updater:check',
       'desktop:updater:download',
       'desktop:updater:install',
+      'desktop:product-analytics:get-consent',
+      'desktop:product-analytics:set-consent',
+      'desktop:product-analytics:track',
     ]);
   });
 

@@ -12,6 +12,11 @@ export const users = pgTable(
     avatarUrl: varchar('avatar_url', { length: 2048 }),
     emailVerified: boolean('email_verified').notNull().default(false),
     status: userStatusEnum('status').notNull().default('ACTIVE'),
+    /**
+     * M52 — explicit product analytics consent. Defaults OFF.
+     * Distinct from AI personalization (M19) and operational telemetry (M51).
+     */
+    productAnalyticsEnabled: boolean('product_analytics_enabled').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull(),
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'date' }),

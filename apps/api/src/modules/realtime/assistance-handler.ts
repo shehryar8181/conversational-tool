@@ -39,6 +39,15 @@ export interface AssistanceHandlerDeps {
    * Return null when personalization is off/missing. Throw to fail closed (no stale data).
    */
   readonly loadProfileFacts?: (userId: string) => Promise<UserProfileFacts | null>;
+  /**
+   * Optional M52 product analytics hook after a successful suggestion.
+   * Must never throw into the assistance path.
+   */
+  readonly recordProductFeatureUse?: (input: {
+    readonly userId: string;
+    readonly conversationMode: string;
+    readonly outputLanguage?: string;
+  }) => void;
 }
 
 function send(socket: WebSocket, message: Parameters<typeof serializeRealtimeMessage>[0]): void {
@@ -611,6 +620,15 @@ async function runAssistanceGeneration(options: {
     });
 
     ctx.lastAutoCompletedAtMs = Date.now();
+    try {
+      deps.recordProductFeatureUse?.({
+        userId: connection.userId,
+        conversationMode: ctx.settings.conversationMode,
+        outputLanguage: ctx.settings.outputLanguage,
+      });
+    } catch {
+      // Product analytics must never affect assistance delivery.
+    }
     send(
       socket,
       createAssistanceSuggestionMessage({

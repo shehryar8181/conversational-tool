@@ -25,6 +25,7 @@ export const DATA_CATEGORIES = [
   'electron_local_prefs',
   'observability_logs',
   'observability_error_events',
+  'product_analytics_events',
 ] as const;
 
 export type DataCategoryId = (typeof DATA_CATEGORIES)[number];
@@ -263,6 +264,17 @@ export const DATA_CATEGORY_REGISTRY: readonly DataCategoryDefinition[] = [
     notes:
       'Events use correlation IDs and sanitized messages only. Remote delivery disabled by default. Provider-side copies are not erasable via M50 unless a verified mechanism exists.',
   },
+  {
+    id: 'product_analytics_events',
+    description: 'Allowlisted product adoption events (consent-gated)',
+    purpose: 'Aggregate product analytics (M52)',
+    storage: 'product_analytics_events; users.product_analytics_enabled',
+    export: 'exclude',
+    deletion: 'delete',
+    retentionPolicyKey: 'product_analytics_ttl',
+    notes:
+      'Defaults OFF. No prompts/transcripts/PII. Deleted on account purge; expired by retention cleanup (365d).',
+  },
 ] as const;
 
 export const RETENTION_POLICIES = {
@@ -301,5 +313,10 @@ export const RETENTION_POLICIES = {
     description:
       'In-process metric/error buffers are process-lifetime; log sinks follow deployment rotation',
     durationMs: null,
+  },
+  product_analytics_ttl: {
+    key: 'product_analytics_ttl',
+    description: 'Product analytics events expire after 365 days',
+    durationMs: 365 * 24 * 60 * 60 * 1000,
   },
 } as const;

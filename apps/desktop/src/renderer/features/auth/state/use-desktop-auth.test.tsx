@@ -240,6 +240,11 @@ function createAuthApi(overrides?: Partial<DesktopAPI['auth']>): DesktopAPI {
       })),
       onStateChanged: vi.fn(() => () => undefined),
     },
+    productAnalytics: {
+      getConsent: vi.fn(async () => ({ ok: true as const, enabled: false })),
+      setConsent: vi.fn(async () => ({ ok: true as const, enabled: false })),
+      track: vi.fn(async () => ({ ok: true })),
+    },
   };
 }
 
