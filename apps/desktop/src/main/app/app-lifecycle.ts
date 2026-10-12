@@ -11,7 +11,7 @@ import { attachWindowStateEmitters } from '../ipc/window-handlers.js';
 import { loadDesktopConfig } from '../config/desktop-config.js';
 import { disposeRealtimeManager } from '../realtime/realtime-manager.js';
 import { DESKTOP_EVENT_WINDOW_STATE_CHANGED } from '../../shared/types/desktop-events.js';
-import { mainLogger } from '../lib/logger.js';
+import { mainErrorReporter, mainLogger } from '../lib/logger.js';
 import { applyDefaultDenyPermissionPolicy } from '../security/permission-policy.js';
 import { resolveRendererRootDir } from '../security/renderer-path-trust.js';
 import {
@@ -154,5 +154,30 @@ export function registerProcessLifecycleHandlers(): void {
     disposeRealtimeManager();
     disposeDesktopUpdater();
     mainLogger.info('Desktop application shutting down');
+  });
+
+  // Local-only capture — never blocks startup; never includes IPC/user payloads.
+  process.on('uncaughtException', (error) => {
+    mainErrorReporter.captureException({
+      error,
+      category: 'internal',
+      severity: 'unexpected',
+      component: 'desktop-main',
+    });
+    mainLogger.error('uncaught-exception', {
+      errorName: error.name,
+    });
+  });
+
+  process.on('unhandledRejection', (reason) => {
+    mainErrorReporter.captureException({
+      error: reason instanceof Error ? reason : new Error('unhandledRejection'),
+      category: 'internal',
+      severity: 'unexpected',
+      component: 'desktop-main',
+    });
+    mainLogger.error('unhandled-rejection', {
+      errorName: reason instanceof Error ? reason.name : 'unknown',
+    });
   });
 }

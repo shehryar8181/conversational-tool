@@ -37,3 +37,7 @@ export {
   type EmailConfig,
   type EmailTransportKind,
 } from './email-config.js';
+export {
+  loadObservabilityConfig,
+  type ObservabilityConfig,
+} from './observability-config.js';

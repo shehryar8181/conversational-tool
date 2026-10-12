@@ -103,6 +103,21 @@ export function registerErrorHandler(app: FastifyInstance): void {
         },
         'request-error',
       );
+      try {
+        app.appContext.errorReporter.captureException({
+          error,
+          category: 'internal',
+          severity: 'unexpected',
+          component: 'http',
+          tags: { code: apiError.code },
+        });
+        app.appContext.metrics.incrementCounter('http.errors', {
+          outcome: '5xx',
+          code: apiError.code,
+        });
+      } catch {
+        // Observability must not mask the original failure.
+      }
     } else if (apiError.statusCode >= 400) {
       request.log.warn(
         {
@@ -111,6 +126,14 @@ export function registerErrorHandler(app: FastifyInstance): void {
         },
         'client-error',
       );
+      try {
+        app.appContext.metrics.incrementCounter('http.errors', {
+          outcome: '4xx',
+          code: apiError.code,
+        });
+      } catch {
+        // ignore
+      }
     }
 
     // Never expose stack traces or raw messages for unexpected failures in production.

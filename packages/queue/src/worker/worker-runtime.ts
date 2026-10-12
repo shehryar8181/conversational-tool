@@ -5,7 +5,15 @@ import {
   createRedisHandle,
   type RedisClientHandle,
 } from '@project/redis';
-import { createConsoleLogger, emitQueueTelemetry, type Logger } from '@project/telemetry';
+import {
+  bindObservabilityContext,
+  createConsoleLogger,
+  createErrorReporter,
+  emitQueueTelemetry,
+  enterObservabilityContext,
+  type ErrorReporter,
+  type Logger,
+} from '@project/telemetry';
 
 import { loadQueueRuntimeConfig, type QueueRuntimeConfig } from '../config/queue-runtime-config.js';
 import { isQueueError, QueueError } from '../errors/queue-error.js';
@@ -20,6 +28,7 @@ import { assertWorkerTransition, type WorkerReadinessState } from './readiness.j
 export interface WorkerRuntimeOptions {
   runtime?: QueueRuntimeConfig;
   logger?: Logger;
+  errorReporter?: ErrorReporter;
   enableTestJobs?: boolean;
   /** Inject domain processors (e.g. usage.persist with DB). */
   additionalProcessors?: ReadonlyMap<string, JobProcessor> | Record<string, JobProcessor>;
@@ -32,6 +41,7 @@ export interface WorkerRuntimeOptions {
 export class WorkerRuntime {
   private readonly runtime: QueueRuntimeConfig;
   private readonly logger: Logger;
+  private readonly errorReporter: ErrorReporter;
   private readonly verifyHandle: RedisClientHandle;
   private readonly processors: ReturnType<typeof createProcessorRegistry>;
   private readonly jobTimeoutMs: Map<string, number>;
@@ -46,7 +56,16 @@ export class WorkerRuntime {
         enableTestJobs: options.enableTestJobs,
         test: options.enableTestJobs,
       });
-    this.logger = options.logger ?? createConsoleLogger('worker');
+    this.logger =
+      options.logger ??
+      createConsoleLogger({ serviceName: 'worker', component: 'runtime' });
+    this.errorReporter =
+      options.errorReporter ??
+      createErrorReporter({
+        serviceName: 'worker',
+        logger: this.logger,
+        remote: { enabled: false },
+      });
     this.verifyHandle = createRedisHandle('GENERAL', this.runtime.redis);
     this.processors = createProcessorRegistry({
       enableTestJobs: this.runtime.enableTestJobs || options.enableTestJobs === true,
@@ -92,11 +111,16 @@ export class WorkerRuntime {
       });
 
       this.worker.on('completed', (job) => {
+        const durationMs =
+          job.finishedOn && job.processedOn
+            ? Math.max(0, job.finishedOn - job.processedOn)
+            : undefined;
         emitQueueTelemetry({
           queueName: SYSTEM_QUEUE_NAME,
           jobName: job.name,
           jobId: job.id ?? 'unknown',
           attempt: job.attemptsMade,
+          durationMs,
           finalState: 'completed',
         });
         this.logger.info('job-completed', {
@@ -104,16 +128,22 @@ export class WorkerRuntime {
           jobName: job.name,
           jobId: job.id ?? 'unknown',
           attempt: job.attemptsMade,
+          ...(durationMs !== undefined ? { durationMs } : {}),
         });
       });
 
       this.worker.on('failed', (job, error) => {
         const category = isQueueError(error) ? error.code : 'UNKNOWN';
+        const durationMs =
+          job?.finishedOn && job.processedOn
+            ? Math.max(0, job.finishedOn - job.processedOn)
+            : undefined;
         emitQueueTelemetry({
           queueName: SYSTEM_QUEUE_NAME,
           jobName: job?.name ?? 'unknown',
           jobId: job?.id ?? 'unknown',
           attempt: job?.attemptsMade ?? 0,
+          durationMs,
           finalState: 'failed',
         });
         this.logger.error('job-failed', {
@@ -146,6 +176,22 @@ export class WorkerRuntime {
   private async processJob(job: Job): Promise<unknown> {
     const started = Date.now();
     const timeoutMs = this.jobTimeoutMs.get(job.name) ?? this.runtime.queue.systemPingTimeoutMs;
+    const correlationId =
+      typeof job.data === 'object' &&
+      job.data &&
+      'correlationId' in job.data &&
+      typeof (job.data as { correlationId?: unknown }).correlationId === 'string'
+        ? String((job.data as { correlationId: string }).correlationId).slice(0, 128)
+        : (job.id ?? `job-${job.name}`);
+
+    enterObservabilityContext(
+      bindObservabilityContext({
+        correlationId,
+        service: 'worker',
+        jobName: job.name,
+        jobId: job.id ?? 'unknown',
+      }),
+    );
 
     try {
       const processor = resolveProcessor(this.processors, job.name);
@@ -174,6 +220,14 @@ export class WorkerRuntime {
 
       return result;
     } catch (error) {
+      this.errorReporter.captureException({
+        error,
+        category: 'job',
+        severity:
+          isQueueError(error) && error.retryable ? 'operational' : 'unexpected',
+        component: 'worker',
+        tags: { jobName: job.name },
+      });
       if (isQueueError(error) && !error.retryable) {
         throw new UnrecoverableError(error.message);
       }

@@ -6,7 +6,13 @@ import {
   type AuthEmailSender,
   type AuthInstance,
 } from '@project/auth';
-import { createConsoleLogger, type Logger } from '@project/telemetry';
+import {
+  createConsoleLogger,
+  createErrorReporter,
+  getSharedMetrics,
+  type ErrorReporter,
+  type Logger,
+} from '@project/telemetry';
 import type { DatabaseHandle } from '@project/db';
 
 import type { ConversationAssistanceService, LiveTranscriptionProvider } from '@project/ai';
@@ -31,8 +37,14 @@ const REDACT_PATHS = [
   '*.token',
   '*.access_token',
   '*.refresh_token',
+  '*.id_token',
   '*.apiKey',
   '*.api_key',
+  '*.prompt',
+  '*.answer',
+  '*.transcript',
+  '*.extractedText',
+  '*.artifactJson',
   '*.DATABASE_URL',
   '*.REDIS_URL',
   '*.BETTER_AUTH_SECRET',
@@ -40,6 +52,7 @@ const REDACT_PATHS = [
   '*.GEMINI_API_KEY',
   '*.STRIPE_SECRET_KEY',
   '*.STRIPE_WEBHOOK_SECRET',
+  '*.OBSERVABILITY_ERROR_REPORT_URL',
 ];
 
 export interface BuildAppOptions {
@@ -48,6 +61,7 @@ export interface BuildAppOptions {
   redisService: ApiRedisService;
   queueService: ApiQueueService;
   logger?: Logger;
+  errorReporter?: ErrorReporter;
   /** When false, disable Fastify's Pino logger (useful for quiet unit tests). */
   enableHttpLogger?: boolean;
   /** Injectable auth email sender (tests use FakeEmailSender). */
@@ -65,7 +79,26 @@ export interface BuildAppOptions {
  */
 export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
   const { config, database, redisService, queueService } = options;
-  const logger = options.logger ?? createConsoleLogger(config.serviceName);
+  const logger =
+    options.logger ??
+    createConsoleLogger({
+      serviceName: config.serviceName,
+      environment: config.environment,
+      minLevel: config.observability?.logLevel ?? config.logLevel,
+    });
+  const metrics = getSharedMetrics();
+  const errorReporter =
+    options.errorReporter ??
+    createErrorReporter({
+      serviceName: config.serviceName,
+      environment: config.environment,
+      logger,
+      remote: {
+        enabled: Boolean(config.observability?.errorReportEnabled),
+        endpointUrl: config.observability?.errorReportUrl ?? undefined,
+        timeoutMs: config.observability?.errorReportTimeoutMs,
+      },
+    });
   const enableHttpLogger = options.enableHttpLogger ?? config.environment !== 'test';
 
   const notificationRuntime =
@@ -132,6 +165,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     queueService,
     healthService,
     auth,
+    errorReporter,
+    metrics,
     transcriptionProviderFactory: options.transcriptionProviderFactory,
     assistanceServiceFactory: options.assistanceServiceFactory,
     modelRouting,

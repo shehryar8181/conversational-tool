@@ -5,6 +5,7 @@ import {
   loadDatabaseConfig,
   loadEmailConfig,
   loadFeatureFlagsConfig,
+  loadObservabilityConfig,
   loadQueueConfig,
   loadRealtimeConfig,
   loadRedisConfig,
@@ -17,6 +18,7 @@ import {
   type DatabaseConfig,
   type EmailConfig,
   type FeatureFlagsConfig,
+  type ObservabilityConfig,
   type QueueConfig,
   type RealtimeConfig,
   type RedisConfig,
@@ -43,6 +45,7 @@ export interface ApiConfig {
   assistance: AssistanceConfig;
   resumeImport: ResumeImportConfig;
   featureFlags: FeatureFlagsConfig;
+  observability: ObservabilityConfig;
 }
 
 export function loadApiConfig(): ApiConfig {
@@ -72,5 +75,6 @@ export function loadApiConfig(): ApiConfig {
     assistance: loadAssistanceConfig(),
     resumeImport: loadResumeImportConfig(),
     featureFlags: loadFeatureFlagsConfig(),
+    observability: loadObservabilityConfig(),
   };
 }

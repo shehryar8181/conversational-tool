@@ -23,6 +23,8 @@ export const DATA_CATEGORIES = [
   'model_routing_actor_metadata',
   'privacy_export_artifacts',
   'electron_local_prefs',
+  'observability_logs',
+  'observability_error_events',
 ] as const;
 
 export type DataCategoryId = (typeof DATA_CATEGORIES)[number];
@@ -239,6 +241,28 @@ export const DATA_CATEGORY_REGISTRY: readonly DataCategoryDefinition[] = [
     retentionPolicyKey: 'local_device',
     notes: 'Server cannot erase offline devices; app clears account cookies on next sign-out/deletion observation',
   },
+  {
+    id: 'observability_logs',
+    description: 'Structured process logs (stdout/stderr JSON lines)',
+    purpose: 'Operational diagnosis (M51)',
+    storage: 'Process stdout/stderr; deployment log sinks if configured externally',
+    export: 'exclude',
+    deletion: 'external_boundary',
+    retentionPolicyKey: 'observability_ephemeral',
+    notes:
+      'Logs are redacted and must not contain prompts/transcripts/secrets. Not included in user exports. External log sink retention is outside application control.',
+  },
+  {
+    id: 'observability_error_events',
+    description: 'Captured unexpected error events (local buffer; optional remote webhook)',
+    purpose: 'Unexpected failure diagnosis (M51)',
+    storage: 'In-process buffer; optional OBSERVABILITY_ERROR_REPORT_URL',
+    export: 'exclude',
+    deletion: 'external_boundary',
+    retentionPolicyKey: 'observability_ephemeral',
+    notes:
+      'Events use correlation IDs and sanitized messages only. Remote delivery disabled by default. Provider-side copies are not erasable via M50 unless a verified mechanism exists.',
+  },
 ] as const;
 
 export const RETENTION_POLICIES = {
@@ -270,6 +294,12 @@ export const RETENTION_POLICIES = {
   local_device: {
     key: 'local_device',
     description: 'Local Electron data cleared only when the device observes deletion',
+    durationMs: null,
+  },
+  observability_ephemeral: {
+    key: 'observability_ephemeral',
+    description:
+      'In-process metric/error buffers are process-lifetime; log sinks follow deployment rotation',
     durationMs: null,
   },
 } as const;

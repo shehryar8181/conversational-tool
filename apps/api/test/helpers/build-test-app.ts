@@ -73,6 +73,10 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
       ...base.transcription,
       ...options.config?.transcription,
     },
+    observability: {
+      ...base.observability,
+      ...options.config?.observability,
+    },
   };
 
   const database = options.database ?? createDatabase(config.database);

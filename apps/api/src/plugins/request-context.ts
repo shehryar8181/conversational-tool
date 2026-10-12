@@ -1,6 +1,12 @@
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import fp from 'fastify-plugin';
 
+import {
+  bindObservabilityContext,
+  enterObservabilityContext,
+  sanitizeCorrelationId,
+} from '@project/telemetry';
+
 import { createRequestId, sanitizeIncomingRequestId } from '../lib/request-id.js';
 
 const REQUEST_ID_HEADER = 'x-request-id';
@@ -12,8 +18,21 @@ const requestContextPlugin: FastifyPluginAsync = async (app) => {
       request.id = incoming;
     }
     reply.header(REQUEST_ID_HEADER, request.id);
-    // Discourage stale caching of operational endpoints.
     reply.header('cache-control', 'no-store');
+
+    const correlationId = sanitizeCorrelationId(request.id) ?? createRequestId();
+    const routeTemplate =
+      typeof request.routeOptions?.url === 'string'
+        ? `${request.method} ${request.routeOptions.url}`
+        : undefined;
+
+    enterObservabilityContext(
+      bindObservabilityContext({
+        correlationId,
+        service: app.appContext?.config?.serviceName ?? 'api',
+        routeTemplate,
+      }),
+    );
   });
 };
 

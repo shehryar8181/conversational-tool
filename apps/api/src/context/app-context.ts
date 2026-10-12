@@ -1,6 +1,6 @@
 import type { ConversationAssistanceService, LiveTranscriptionProvider } from '@project/ai';
 import type { AuthInstance } from '@project/auth';
-import type { Logger } from '@project/telemetry';
+import type { ErrorReporter, Logger, OperationalMetrics } from '@project/telemetry';
 import type { DatabaseHandle } from '@project/db';
 
 import type { ApiConfig } from '../config/api-config.js';
@@ -21,6 +21,10 @@ export interface AppContext {
   queueService: ApiQueueService;
   healthService: HealthService;
   auth: AuthInstance;
+  /** M51 — local-first error capture (optional remote webhook when configured). */
+  errorReporter: ErrorReporter;
+  /** M51 — in-process operational metrics (not product analytics). */
+  metrics: OperationalMetrics;
   /** Optional test override for live transcription providers. */
   transcriptionProviderFactory?: () => LiveTranscriptionProvider | null;
   /** Optional test override for conversation assistance. */

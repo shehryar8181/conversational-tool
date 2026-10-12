@@ -1,7 +1,9 @@
 /**
- * Lightweight queue telemetry hooks for future observability backends.
- * M4 does not implement Sentry/PostHog — only metadata contracts.
+ * Lightweight queue telemetry hooks (M51).
+ * Metadata contracts only — never job payloads.
  */
+
+import { getSharedMetrics } from './metrics.js';
 
 export type QueueJobFinalState = 'completed' | 'failed' | 'stalled';
 
@@ -29,6 +31,22 @@ export function registerQueueTelemetryHook(hook: QueueTelemetryHook): () => void
 }
 
 export function emitQueueTelemetry(event: QueueTelemetryEvent): void {
+  try {
+    const metrics = getSharedMetrics();
+    const jobType = event.jobName.slice(0, 64).replace(/[^a-zA-Z0-9._-]/g, '_');
+    metrics.incrementCounter('queue.jobs', {
+      job: jobType,
+      outcome: event.finalState,
+    });
+    if (typeof event.durationMs === 'number') {
+      metrics.observeDurationMs('queue.job.duration_ms', event.durationMs, {
+        job: jobType,
+      });
+    }
+  } catch {
+    // Metrics must never break job processing.
+  }
+
   for (const hook of hooks) {
     try {
       hook(event);

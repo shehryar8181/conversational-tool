@@ -1,39 +1,75 @@
-export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
-
-export interface LogFields {
-  readonly [key: string]: string | number | boolean | null | undefined;
-}
-
-export interface Logger {
-  debug(message: string, fields?: LogFields): void;
-  info(message: string, fields?: LogFields): void;
-  warn(message: string, fields?: LogFields): void;
-  error(message: string, fields?: LogFields): void;
-}
-
 /**
- * Lightweight console logger for local foundation use.
- * Production observability integrations arrive in later milestones.
+ * @project/telemetry — application observability foundation (M51).
+ *
+ * Provides structured logging, privacy-aware redaction, local error capture,
+ * in-process operational metrics, lightweight local tracing, and queue hooks.
+ * Remote error reporting is optional and disabled by default.
+ *
+ * Serialization format: one JSON object per line on stdout/stderr via console.
+ * Safe fields: level, service, message, ts, environment, correlationId, jobName,
+ * jobId, routeTemplate, traceId, spanId, plus allowlisted scalar fields after redaction.
  */
-export function createConsoleLogger(serviceName: string): Logger {
-  const write = (level: LogLevel, message: string, fields?: LogFields): void => {
-    const payload = {
-      level,
-      service: serviceName,
-      message,
-      ...fields,
-    };
-    // eslint-disable-next-line no-console -- intentional diagnostic logging boundary
-    console[level === 'debug' ? 'log' : level](JSON.stringify(payload));
-  };
 
-  return {
-    debug: (message, fields) => write('debug', message, fields),
-    info: (message, fields) => write('info', message, fields),
-    warn: (message, fields) => write('warn', message, fields),
-    error: (message, fields) => write('error', message, fields),
-  };
-}
+export type { LogLevel, LogFields, Logger, CreateLoggerOptions } from './logger.js';
+export { createConsoleLogger, toSafeErrorFields } from './logger.js';
+
+export {
+  createCorrelationId,
+  sanitizeCorrelationId,
+  getObservabilityContext,
+  getCorrelationId,
+  runWithObservabilityContext,
+  runWithObservabilityContextAsync,
+  enterObservabilityContext,
+  bindObservabilityContext,
+  type ObservabilityContext,
+} from './context.js';
+
+export {
+  redactValue,
+  redactString,
+  redactUrl,
+  redactFields,
+  sanitizeErrorMessage,
+  isSensitiveKey,
+  REDACTION_PLACEHOLDER,
+  type JsonLike,
+} from './redact.js';
+
+export {
+  createErrorReporter,
+  type ErrorReporter,
+  type ErrorReporterOptions,
+  type CapturedErrorEvent,
+  type CaptureErrorInput,
+  type ErrorCategory,
+  type ErrorSeverity,
+} from './error-reporter.js';
+
+export {
+  createOperationalMetrics,
+  getSharedMetrics,
+  resetSharedMetricsForTests,
+  type OperationalMetrics,
+  type MetricsSnapshot,
+  type MetricLabels,
+  type CounterSnapshot,
+  type HistogramSnapshot,
+  type GaugeSnapshot,
+} from './metrics.js';
+
+export {
+  startSpan,
+  withSpan,
+  registerSpanExporter,
+  getLocalSpans,
+  clearLocalSpans,
+  type ActiveSpan,
+  type SpanRecord,
+  type SpanStatus,
+  type SpanAttributes,
+  type SpanExporter,
+} from './tracing.js';
 
 export {
   emitQueueTelemetry,
