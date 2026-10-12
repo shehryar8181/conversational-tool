@@ -80,6 +80,7 @@ export interface AssistantContentProps {
   readonly onAssistanceModeChange: (mode: DesktopAssistanceSnapshot['conversationMode']) => void;
   readonly onAssistanceStyleChange: (style: DesktopAssistanceSnapshot['responseStyle']) => void;
   readonly onAssistanceLanguageChange: (language: string) => void;
+  readonly onAssistanceInputLanguageChange: (language: string) => void;
   readonly onSuggestResponse: () => void;
   readonly onCopySuggestion: () => void;
   readonly onDismissSuggestion: () => void;
@@ -158,6 +159,7 @@ export function AssistantContent({
   onAssistanceModeChange,
   onAssistanceStyleChange,
   onAssistanceLanguageChange,
+  onAssistanceInputLanguageChange,
   onSuggestResponse,
   onCopySuggestion,
   onDismissSuggestion,
@@ -339,6 +341,7 @@ export function AssistantContent({
                     onModeChange={onAssistanceModeChange}
                     onStyleChange={onAssistanceStyleChange}
                     onLanguageChange={onAssistanceLanguageChange}
+                    onInputLanguageChange={onAssistanceInputLanguageChange}
                   />
                 </div>
               )}

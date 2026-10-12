@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
+import { resolveResponseLanguagePolicy } from '@project/realtime';
+
 import { createAnswerEngine } from '../answer/answer-service.js';
 import { selectProfileContext } from '../answer/profile-context.js';
 import type { AnswerEngine } from '../answer/types.js';
@@ -199,12 +201,18 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
       }
 
       const questionId = randomUUID();
-      const languageHint =
+      const detectedInputLanguage =
         detection.responseLanguage ??
         answerSegments
           .slice()
           .reverse()
           .find((segment) => segment.language)?.language;
+      // M32: explicit instruction > saved preference > detected input > default.
+      const languagePolicy = resolveResponseLanguagePolicy({
+        questionText,
+        outputLanguagePreference: request.outputLanguage,
+        detectedInputLanguage,
+      });
 
       // Resolve profile context once per answer request from the immutable snapshot.
       const profileContext = selectProfileContext(request.profileFacts ?? null, questionText);
@@ -217,8 +225,8 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
         triggerType,
         conversationMode: request.conversationMode,
         responseStyle: request.responseStyle,
-        outputLanguage: request.outputLanguage,
-        languageHint,
+        outputLanguage: languagePolicy.outputLanguage,
+        languageHint: languagePolicy.languageHint ?? undefined,
         segments: answerSegments,
         profileContext,
         abortSignal: request.abortSignal,
@@ -229,7 +237,11 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
         shouldSuggest: true,
         triggerType,
         suggestedReply: answer.answerText,
-        responseLanguage: answer.responseLanguage ?? detection.responseLanguage,
+        responseLanguage:
+          answer.responseLanguage ??
+          (languagePolicy.outputLanguage === 'same'
+            ? (languagePolicy.languageHint ?? detection.responseLanguage)
+            : languagePolicy.outputLanguage),
         requiresPersonalization: answer.requiresPersonalization,
         questionId: answer.questionId,
         sourceQuestionText: questionText,

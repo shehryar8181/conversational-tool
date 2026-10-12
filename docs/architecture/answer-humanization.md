@@ -42,7 +42,7 @@ Style selection cannot bypass validation, privacy, personal-fact rules, or the M
 
 ## Multilingual behavior
 
-Preserves the existing reply-language setting (`same` / presets) via `buildLanguageHumanizationGuidance`. Does not claim new language detection, a translation service, or M32/M33 multilingual engine work. Mixed-language names/terms should be preserved when present in context.
+Preserves reply-language guidance via `buildLanguageHumanizationGuidance` (M32 multilingual engine). Does not claim perfect translation or implement M33 language-barrier workflows. Mixed-language names/terms should be preserved when present in context.
 
 ## Latency
 

@@ -217,6 +217,7 @@ export function ConversationPanel({
           >
             {transcriptText ? (
               <p
+                dir="auto"
                 className={
                   isLive
                     ? 'whitespace-pre-wrap break-words text-sm italic text-muted-foreground'
@@ -257,13 +258,14 @@ export function ConversationPanel({
               <div className="space-y-2">
                 {answer.sourceQuestionText ? (
                   <p
+                    dir="auto"
                     className="whitespace-pre-wrap break-words text-xs text-muted-foreground"
                     data-testid="answer-source-question"
                   >
                     Q: {answer.sourceQuestionText}
                   </p>
                 ) : null}
-                <p className="whitespace-pre-wrap break-words text-sm text-foreground">
+                <p dir="auto" className="whitespace-pre-wrap break-words text-sm text-foreground">
                   {answer.suggestedReply}
                 </p>
               </div>

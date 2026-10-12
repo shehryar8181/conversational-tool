@@ -1,5 +1,6 @@
 import {
   ASSISTANCE_CONVERSATION_MODES,
+  ASSISTANCE_INPUT_LANGUAGE_PRESETS,
   ASSISTANCE_LANGUAGE_PRESETS,
   ASSISTANCE_RESPONSE_STYLES,
 } from '@project/realtime/browser';
@@ -45,6 +46,7 @@ const STYLE_LABELS: Record<(typeof ASSISTANCE_RESPONSE_STYLES)[number], string> 
 
 const LANGUAGE_LABELS: Record<string, string> = {
   same: 'Same as conversation',
+  auto: 'Automatic (provider-supported)',
   en: 'English',
   ur: 'Urdu',
   es: 'Spanish',
@@ -75,6 +77,7 @@ export interface SettingsPanelProps {
   readonly onModeChange: (mode: DesktopAssistanceSnapshot['conversationMode']) => void;
   readonly onStyleChange: (style: DesktopAssistanceSnapshot['responseStyle']) => void;
   readonly onLanguageChange: (language: string) => void;
+  readonly onInputLanguageChange: (language: string) => void;
 }
 
 export function SettingsPanel({
@@ -97,6 +100,7 @@ export function SettingsPanel({
   onModeChange,
   onStyleChange,
   onLanguageChange,
+  onInputLanguageChange,
 }: SettingsPanelProps) {
   return (
     <Stack gap="md">
@@ -342,6 +346,25 @@ export function SettingsPanel({
                 </select>
               </label>
               <label className="flex flex-col gap-1 text-xs">
+                <span className="font-medium text-foreground">Transcription language</span>
+                <select
+                  className="rounded-md border bg-background px-2 py-1.5 text-sm"
+                  value={assistance.inputLanguage}
+                  onChange={(event) => onInputLanguageChange(event.target.value)}
+                  aria-label="Transcription language"
+                >
+                  {ASSISTANCE_INPUT_LANGUAGE_PRESETS.map((language) => (
+                    <option key={language} value={language}>
+                      {LANGUAGE_LABELS[language] ?? language}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-[11px] text-muted-foreground">
+                  Applies on the next listen session. Automatic uses provider detection when
+                  available; it does not translate your speech.
+                </span>
+              </label>
+              <label className="flex flex-col gap-1 text-xs">
                 <span className="font-medium text-foreground">Reply language</span>
                 <select
                   className="rounded-md border bg-background px-2 py-1.5 text-sm"
@@ -355,6 +378,10 @@ export function SettingsPanel({
                     </option>
                   ))}
                 </select>
+                <span className="text-[11px] text-muted-foreground">
+                  Independent of transcription language. Per-turn instructions like “answer in
+                  English” override this for that reply only.
+                </span>
               </label>
             </div>
           </Stack>

@@ -37,6 +37,7 @@ describe('SettingsPanel', () => {
         onModeChange={vi.fn()}
         onStyleChange={vi.fn()}
         onLanguageChange={vi.fn()}
+        onInputLanguageChange={vi.fn()}
       />,
     );
 
@@ -48,7 +49,8 @@ describe('SettingsPanel', () => {
     expect(screen.getByLabelText(/use my profile to personalize answers/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/conversation mode/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/response style/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/response language/i)).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Transcription language' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Response language' })).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: /automatic answers/i })).toBeChecked();
     expect(screen.getByRole('option', { name: /behavioral interview/i })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /technical interview/i })).toBeInTheDocument();
@@ -85,6 +87,7 @@ describe('SettingsPanel', () => {
         onModeChange={onModeChange}
         onStyleChange={vi.fn()}
         onLanguageChange={vi.fn()}
+        onInputLanguageChange={vi.fn()}
       />,
     );
 
@@ -117,6 +120,7 @@ describe('SettingsPanel', () => {
         onModeChange={onModeChange}
         onStyleChange={vi.fn()}
         onLanguageChange={vi.fn()}
+        onInputLanguageChange={vi.fn()}
       />,
     );
 
@@ -149,6 +153,7 @@ describe('SettingsPanel', () => {
         onModeChange={onModeChange}
         onStyleChange={vi.fn()}
         onLanguageChange={vi.fn()}
+        onInputLanguageChange={vi.fn()}
       />,
     );
 
@@ -181,6 +186,7 @@ describe('SettingsPanel', () => {
         onModeChange={onModeChange}
         onStyleChange={vi.fn()}
         onLanguageChange={vi.fn()}
+        onInputLanguageChange={vi.fn()}
       />,
     );
 
@@ -213,6 +219,7 @@ describe('SettingsPanel', () => {
         onModeChange={onModeChange}
         onStyleChange={vi.fn()}
         onLanguageChange={vi.fn()}
+        onInputLanguageChange={vi.fn()}
       />,
     );
 
@@ -245,6 +252,7 @@ describe('SettingsPanel', () => {
         onModeChange={vi.fn()}
         onStyleChange={vi.fn()}
         onLanguageChange={vi.fn()}
+        onInputLanguageChange={vi.fn()}
       />,
     );
 

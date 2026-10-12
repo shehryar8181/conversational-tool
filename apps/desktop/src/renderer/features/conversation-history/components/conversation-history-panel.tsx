@@ -137,7 +137,9 @@ function HistoryDetail({
                   <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     You
                   </p>
-                  <p className="whitespace-pre-wrap text-sm text-foreground">{turn.questionText}</p>
+                  <p dir="auto" className="whitespace-pre-wrap text-sm text-foreground">
+                    {turn.questionText}
+                  </p>
                 </div>
                 <Separator />
                 <div>
@@ -145,7 +147,9 @@ function HistoryDetail({
                     Assistant
                   </p>
                   {turn.answerText ? (
-                    <p className="whitespace-pre-wrap text-sm text-foreground">{turn.answerText}</p>
+                    <p dir="auto" className="whitespace-pre-wrap text-sm text-foreground">
+                      {turn.answerText}
+                    </p>
                   ) : (
                     <p className="text-sm italic text-muted-foreground">No saved answer.</p>
                   )}

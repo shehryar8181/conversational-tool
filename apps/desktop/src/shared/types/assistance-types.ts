@@ -26,6 +26,8 @@ export interface DesktopAssistanceSnapshot {
   readonly conversationMode: AssistanceConversationMode;
   readonly responseStyle: AssistanceResponseStyle;
   readonly outputLanguage: string;
+  /** M32: transcription input language (`auto` or concrete tag). Independent of reply language. */
+  readonly inputLanguage: string;
   readonly phase: AssistanceStatusPhase;
   /** Current in-flight or latest suggestion (may be streaming). */
   readonly suggestion: DesktopAssistanceSuggestion | null;
@@ -43,6 +45,7 @@ export const INITIAL_ASSISTANCE_SNAPSHOT: DesktopAssistanceSnapshot = {
   conversationMode: 'general',
   responseStyle: 'concise',
   outputLanguage: 'same',
+  inputLanguage: 'auto',
   phase: 'idle',
   suggestion: null,
   answerHistory: [],

@@ -64,3 +64,21 @@ export {
   safeAssistanceErrorMessage,
   type AssistanceErrorCode,
 } from './assistance-error-codes.js';
+
+export {
+  ASSISTANCE_INPUT_LANGUAGE_PRESETS,
+  canonicalizeLanguageTag,
+  extractExplicitResponseLanguageInstruction,
+  isAssistanceInputLanguagePreset,
+  isAssistanceLanguagePreset,
+  isRtlLanguageTag,
+  isValidInputLanguagePreference,
+  isValidOutputLanguagePreference,
+  normalizeLanguageTag,
+  resolveResponseLanguagePolicy,
+  toTranscriptionLanguageHint,
+  type AssistanceInputLanguagePreset,
+  type LanguageResolutionInput,
+  type LanguageResolutionResult,
+  type LanguageResolutionSource,
+} from './language.js';

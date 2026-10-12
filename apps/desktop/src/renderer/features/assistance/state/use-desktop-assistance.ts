@@ -50,6 +50,7 @@ function createSnapshotFromPrefs(): DesktopAssistanceSnapshot {
     conversationMode: prefs.conversationMode,
     responseStyle: prefs.responseStyle,
     outputLanguage: prefs.outputLanguage,
+    inputLanguage: prefs.inputLanguage,
     suggestion: null,
     answerHistory: [],
     phase: 'idle',
@@ -66,6 +67,7 @@ function persistPreferences(snapshot: DesktopAssistanceSnapshot): void {
     conversationMode: snapshot.conversationMode,
     responseStyle: snapshot.responseStyle,
     outputLanguage: snapshot.outputLanguage,
+    inputLanguage: snapshot.inputLanguage,
   });
 }
 
@@ -457,6 +459,13 @@ export function useDesktopAssistance({
     [publish, syncConfigure],
   );
 
+  /** M32: transcription language preference — does not change reply language or configure payload. */
+  const setInputLanguage = useCallback((inputLanguage: string) => {
+    const next = { ...snapshotRef.current, inputLanguage };
+    publish({ inputLanguage });
+    persistPreferences(next);
+  }, [publish]);
+
   const requestEnableAutomatic = useCallback(() => {
     if (!snapshotRef.current.disclosureAcknowledged) {
       setShowDisclosure(true);
@@ -691,6 +700,7 @@ export function useDesktopAssistance({
     setConversationMode,
     setResponseStyle,
     setOutputLanguage,
+    setInputLanguage,
     requestEnableAutomatic,
     acknowledgeDisclosureAndEnable,
     cancelDisclosure,

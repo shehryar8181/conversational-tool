@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   TRANSCRIPTION_MAX_VISIBLE_SEGMENTS,
   bytesToBase64,
+  toTranscriptionLanguageHint,
   type RealtimeClientSnapshot,
 } from '@project/realtime/browser';
 
@@ -22,6 +23,11 @@ export interface UseDesktopTranscriptionOptions {
   readonly authenticated: boolean;
   readonly realtimeSnapshot: RealtimeClientSnapshot;
   readonly audioSource: DesktopAudioSourceSnapshot;
+  /**
+   * Optional M32 input-language preference (`auto` or a concrete tag).
+   * Mapped to provider languageHint only when a concrete language is selected.
+   */
+  readonly getInputLanguagePreference?: () => string;
 }
 
 /** Keep accepting transcript events briefly after stop so finals are not dropped. */
@@ -69,7 +75,10 @@ export function useDesktopTranscription({
   authenticated,
   realtimeSnapshot,
   audioSource,
+  getInputLanguagePreference,
 }: UseDesktopTranscriptionOptions) {
+  const getInputLanguagePreferenceRef = useRef(getInputLanguagePreference);
+  getInputLanguagePreferenceRef.current = getInputLanguagePreference;
   const [snapshot, setSnapshot] = useState<DesktopTranscriptionSnapshot>(
     INITIAL_TRANSCRIPTION_SNAPSHOT,
   );
@@ -508,7 +517,13 @@ export function useDesktopTranscription({
       errorMessage: null,
     });
 
-    const result = await api.transcription.start({ streamId });
+    const languageHint = toTranscriptionLanguageHint(
+      getInputLanguagePreferenceRef.current?.() ?? 'auto',
+    );
+    const result = await api.transcription.start({
+      streamId,
+      ...(languageHint ? { languageHint } : {}),
+    });
     if (!result.ok) {
       streamIdRef.current = null;
       acceptingStreamIdRef.current = null;

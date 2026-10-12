@@ -158,7 +158,8 @@ export function buildModeHumanizationGuidance(
 }
 
 /**
- * Reply-language humanization guidance within existing M14/M17 capabilities (not M32).
+ * Reply-language guidance for M32 multilingual engine (shared across modes).
+ * Does not implement continuous translation or M33 language-barrier workflows.
  */
 export function buildLanguageHumanizationGuidance(
   outputLanguage: string,
@@ -170,13 +171,19 @@ export function buildLanguageHumanizationGuidance(
       languageHint
         ? `Conversation language hint: ${languageHint}.`
         : 'Conversation language hint: (none).',
-      'Do not invent detected-language metadata. Preserve names, technical terms, numbers, and mixed-language phrases.',
+      'Do not invent detected-language metadata. Preserve names, technical terms, numbers, code identifiers, URLs, and mixed-language phrases.',
+      'Do not silently transliterate scripts (for example Urdu script ↔ Roman Urdu) unless the user asked for that.',
+      'Do not translate this entire conversation; only write this answer in the resolved language.',
     ].join(' ');
   }
   return [
     `Reply language preference: ${outputLanguage}.`,
-    'Write a natural answer in that language when possible; preserve names, technical terms, quoted phrases, and identifiers rather than forcing awkward translation of every token.',
-    'Do not claim perfect translation.',
+    'Write a natural answer in that language when possible; preserve names, technical terms, quoted phrases, code, stack traces, and identifiers rather than forcing awkward translation of every token.',
+    languageHint
+      ? `Input/conversation language hint (for context only): ${languageHint}.`
+      : 'Input/conversation language hint: (none).',
+    'Keep Latin-script code blocks, URLs, and identifiers readable even when the surrounding prose uses another script.',
+    'Do not claim perfect translation or continuous interpreter behavior.',
   ].join(' ');
 }
 

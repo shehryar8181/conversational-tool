@@ -31,11 +31,13 @@ export function AssistantShell() {
   const authenticated =
     Boolean(api) && (snapshot.phase === 'authenticated' || snapshot.phase === 'signing-out');
   const audioSource = useDesktopAudioSource({ api, authenticated });
+  const inputLanguagePreferenceRef = useRef('auto');
   const transcription = useDesktopTranscription({
     api,
     authenticated,
     realtimeSnapshot,
     audioSource: audioSource.snapshot,
+    getInputLanguagePreference: () => inputLanguagePreferenceRef.current,
   });
 
   const conversationSessionGenerationRef = useRef(1);
@@ -70,6 +72,7 @@ export function AssistantShell() {
       });
     },
   });
+  inputLanguagePreferenceRef.current = assistance.snapshot.inputLanguage;
   const professionalProfile = useDesktopProfessionalProfile({ api, authenticated });
   const screenCapture = useDesktopScreenCapture({ api, authenticated });
   const screenChange = useDesktopScreenChange({
@@ -283,6 +286,9 @@ export function AssistantShell() {
         }}
         onAssistanceLanguageChange={(language) => {
           void assistance.setOutputLanguage(language);
+        }}
+        onAssistanceInputLanguageChange={(language) => {
+          assistance.setInputLanguage(language);
         }}
         onSuggestResponse={() => {
           void assistance.suggestResponse();
