@@ -119,6 +119,62 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
       );
 
       request.onPhase?.('evaluating');
+      const explicitInstruction = !request.automatic
+        ? request.instruction?.trim() || null
+        : null;
+
+      // Explicit meeting-notes / manual instructions skip detection for the question text
+      // when provided; transcript context still feeds the answer engine.
+      if (explicitInstruction) {
+        if (request.abortSignal?.aborted) {
+          throw createAssistanceError('ASSISTANCE_CANCELLED', 'cancelled');
+        }
+        const questionId = randomUUID();
+        const detectedInputLanguage = answerSegments
+          .slice()
+          .reverse()
+          .find((segment) => segment.language)?.language;
+        const languagePolicy = resolveResponseLanguagePolicy({
+          questionText: explicitInstruction,
+          outputLanguagePreference: request.outputLanguage,
+          detectedInputLanguage,
+        });
+        const profileContext = selectProfileContext(
+          request.profileFacts ?? null,
+          explicitInstruction,
+        );
+        request.onPhase?.('generating');
+        const answer = await this.answerEngine.generate({
+          requestId: request.requestId,
+          questionId,
+          questionText: explicitInstruction,
+          triggerType: 'conversation_response',
+          conversationMode: request.conversationMode,
+          responseStyle: request.responseStyle,
+          outputLanguage: languagePolicy.outputLanguage,
+          languageHint: languagePolicy.languageHint ?? undefined,
+          segments: answerSegments,
+          profileContext,
+          abortSignal: request.abortSignal,
+          onDelta: request.onAnswerDelta,
+        });
+        return {
+          shouldSuggest: true,
+          triggerType: 'conversation_response',
+          suggestedReply: answer.answerText,
+          responseLanguage:
+            answer.responseLanguage ??
+            (languagePolicy.outputLanguage === 'same'
+              ? (languagePolicy.languageHint ?? undefined)
+              : languagePolicy.outputLanguage),
+          requiresPersonalization: answer.requiresPersonalization,
+          questionId: answer.questionId,
+          sourceQuestionText: explicitInstruction,
+          answerId: answer.answerId,
+          utteranceCompleteness: 'complete',
+        };
+      }
+
       const detection = await this.detectionService.detect({
         requestId: request.requestId,
         automatic: request.automatic,
@@ -126,6 +182,7 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
         responseStyle: request.responseStyle,
         outputLanguage: request.outputLanguage,
         segments: detectionSegments,
+        instruction: request.instruction,
         abortSignal: request.abortSignal,
       });
 

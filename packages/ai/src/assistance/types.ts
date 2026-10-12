@@ -28,6 +28,11 @@ export interface AssistanceGenerationRequest {
    */
   readonly currentTurnSegmentIds?: readonly string[];
   /**
+   * Optional explicit manual instruction (M34 meeting summary / action items).
+   * When set on a non-automatic request, used as the question text with transcript context.
+   */
+  readonly instruction?: string | null;
+  /**
    * Optional M19 professional profile snapshot for this request.
    * Built server-side from the authenticated user; omitted when personalization is off.
    */

@@ -9,6 +9,10 @@ import {
   isDebuggingQuestion,
 } from './debugging-interview-policy.js';
 import {
+  buildMeetingModeGuidance,
+  isMeetingNotesRequest,
+} from './meeting-mode-policy.js';
+import {
   HUMANIZATION_POLICY,
   buildLanguageHumanizationGuidance,
   buildModeHumanizationGuidance,
@@ -131,6 +135,12 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
       depth = 'complex';
     }
   }
+  // Meeting notes need room for structured recap; routine meeting replies stay brief.
+  if (request.conversationMode === 'meeting' && isMeetingNotesRequest(request.questionText)) {
+    if (depth === 'simple') {
+      depth = 'explanatory';
+    }
+  }
 
   const behavioralGuidance =
     request.conversationMode === 'behavioral_interview'
@@ -169,6 +179,13 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
       ? buildDebuggingInterviewGuidance({
           questionText: request.questionText,
           profileContext: request.profileContext,
+        })
+      : null;
+
+  const meetingGuidance =
+    request.conversationMode === 'meeting'
+      ? buildMeetingModeGuidance({
+          questionText: request.questionText,
         })
       : null;
 
@@ -238,6 +255,15 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
     lines.push(
       '',
       'Debugging mode is active, but this question is not a diagnostic/debugging prompt — answer the actual question concisely without inventing a bug, stack trace, or full root-cause template.',
+    );
+  }
+
+  if (meetingGuidance) {
+    lines.push('', meetingGuidance);
+  } else if (request.conversationMode === 'meeting') {
+    lines.push(
+      '',
+      'Meeting mode is active — answer concisely and collaboratively for a live discussion without inventing speakers, decisions, owners, or personal commitments.',
     );
   }
 

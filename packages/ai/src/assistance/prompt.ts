@@ -23,7 +23,7 @@ function modeGuidance(mode: AssistanceGenerationRequest['conversationMode']): st
     case 'interview':
       return 'Mode: interview — professional, honest, concise interview answers.';
     case 'meeting':
-      return 'Mode: meeting — collaborative workplace discussion replies.';
+      return 'Mode: meeting — collaborative workplace replies; concise, context-aware, no invented speakers/decisions/commitments.';
     case 'client_call':
       return 'Mode: client_call — polite, clear business/client-facing replies.';
     case 'language_support':

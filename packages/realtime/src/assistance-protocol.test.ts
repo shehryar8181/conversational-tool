@@ -29,10 +29,16 @@ describe('assistance protocol', () => {
       streamId: STREAM_ID,
       requestId: REQUEST_ID,
     });
-    for (const message of [configure, request]) {
+    const meetingNotesRequest = createAssistanceRequestMessage({
+      streamId: STREAM_ID,
+      requestId: REQUEST_ID,
+      instruction: 'Summarize the available current-meeting discussion.',
+    });
+    for (const message of [configure, request, meetingNotesRequest]) {
       const parsed = parseClientToServerMessage(serializeRealtimeMessage(message));
       expect(parsed.ok).toBe(true);
     }
+    expect(meetingNotesRequest.payload.instruction).toMatch(/Summarize/i);
   });
 
   it('round-trips status, suggestion, skipped, and error messages', () => {

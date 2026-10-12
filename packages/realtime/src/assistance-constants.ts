@@ -70,3 +70,11 @@ export const ASSISTANCE_MAX_SUGGESTION_LENGTH = 4_000;
 export const ASSISTANCE_MAX_SOURCE_SEGMENT_IDS = 16;
 /** Aligned with M15/M17 question bounds so long logical questions are not UI-truncated. */
 export const ASSISTANCE_MAX_SOURCE_QUESTION_LENGTH = 1_500;
+
+/** Explicit M34 meeting-notes instruction (manual request only). */
+export const MEETING_SUMMARY_INSTRUCTION =
+  'Summarize the available current-meeting discussion from the finalized transcript context. Distinguish confirmed decisions from proposals and open questions. List explicitly stated action items with owners and deadlines only when the transcript supports them; mark unspecified owners/deadlines honestly. If context is incomplete, say so. Do not invent facts, agreements, or participant identities.';
+
+/** Explicit M34 action-item extraction instruction (manual request only). */
+export const MEETING_ACTION_ITEMS_INSTRUCTION =
+  'From the available current-meeting finalized transcript context, extract explicitly supported action items. For each item include the action, owner (only if clearly stated), and deadline (only if clearly stated). Distinguish committed actions from proposals. If none are clearly supported, say that no explicit action items were identified. Do not invent owners, deadlines, or agreements.';

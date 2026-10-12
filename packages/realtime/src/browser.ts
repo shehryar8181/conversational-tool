@@ -53,6 +53,8 @@ export {
   ASSISTANCE_RESPONSE_STYLES,
   ASSISTANCE_STATUS_PHASES,
   ASSISTANCE_TRIGGER_TYPES,
+  MEETING_ACTION_ITEMS_INSTRUCTION,
+  MEETING_SUMMARY_INSTRUCTION,
   type AssistanceConversationMode,
   type AssistanceResponseStyle,
   type AssistanceStatusPhase,

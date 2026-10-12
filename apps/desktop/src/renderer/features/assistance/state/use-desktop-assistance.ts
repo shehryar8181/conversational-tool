@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import type { RealtimeClientSnapshot } from '@project/realtime/browser';
+import {
+  MEETING_ACTION_ITEMS_INSTRUCTION,
+  MEETING_SUMMARY_INSTRUCTION,
+  type RealtimeClientSnapshot,
+} from '@project/realtime/browser';
 
 import type { DesktopAPI } from '../../../../shared/types/desktop-api.js';
 import {
@@ -508,69 +512,85 @@ export function useDesktopAssistance({
     }
   }, [publish, syncConfigure]);
 
+  const requestAssistance = useCallback(
+    async (instruction?: string) => {
+      if (!api || !transcriptionSnapshot.streamId || transcriptionSnapshot.streamPhase !== 'ready') {
+        publish({
+          phase: 'error',
+          errorCode: 'ASSISTANCE_STREAM_NOT_FOUND',
+          errorMessage:
+            'Start listening and let the app capture a question before requesting an answer.',
+        });
+        return;
+      }
+      if (transcriptionSnapshot.segments.length === 0) {
+        publish({
+          phase: 'error',
+          errorCode: 'ASSISTANCE_INSUFFICIENT_CONTEXT',
+          errorMessage: 'Not enough finalized conversation context for a suggestion.',
+        });
+        return;
+      }
+      if (snapshotRef.current.pendingRequestId) {
+        return;
+      }
+      const requestId = randomUUID();
+      generationRef.current += 1;
+      publish({
+        pendingRequestId: requestId,
+        phase: 'generating',
+        errorCode: null,
+        errorMessage: null,
+      });
+      await syncConfigure(snapshotRef.current);
+      if (
+        transcriptionRef.current.streamId !== transcriptionSnapshot.streamId ||
+        transcriptionRef.current.streamPhase !== 'ready'
+      ) {
+        publish({
+          phase: 'error',
+          pendingRequestId: null,
+          errorCode: 'ASSISTANCE_STREAM_NOT_FOUND',
+          errorMessage:
+            'Start listening and let the app capture a question before requesting an answer.',
+        });
+        return;
+      }
+      const result = await api.assistance.request({
+        streamId: transcriptionSnapshot.streamId,
+        requestId,
+        instruction,
+      });
+      if (!result.ok) {
+        publish({
+          phase: 'error',
+          pendingRequestId: null,
+          errorCode: 'ASSISTANCE_INTERNAL_ERROR',
+          errorMessage: result.message ?? 'Unable to request a suggestion.',
+        });
+      }
+    },
+    [
+      api,
+      publish,
+      syncConfigure,
+      transcriptionSnapshot.segments.length,
+      transcriptionSnapshot.streamId,
+      transcriptionSnapshot.streamPhase,
+    ],
+  );
+
   const suggestResponse = useCallback(async () => {
-    if (!api || !transcriptionSnapshot.streamId || transcriptionSnapshot.streamPhase !== 'ready') {
-      publish({
-        phase: 'error',
-        errorCode: 'ASSISTANCE_STREAM_NOT_FOUND',
-        errorMessage:
-          'Start listening and let the app capture a question before requesting an answer.',
-      });
-      return;
-    }
-    if (transcriptionSnapshot.segments.length === 0) {
-      publish({
-        phase: 'error',
-        errorCode: 'ASSISTANCE_INSUFFICIENT_CONTEXT',
-        errorMessage: 'Not enough finalized conversation context for a suggestion.',
-      });
-      return;
-    }
-    if (snapshotRef.current.pendingRequestId) {
-      return;
-    }
-    const requestId = randomUUID();
-    generationRef.current += 1;
-    publish({
-      pendingRequestId: requestId,
-      phase: 'generating',
-      errorCode: null,
-      errorMessage: null,
-    });
-    await syncConfigure(snapshotRef.current);
-    if (
-      transcriptionRef.current.streamId !== transcriptionSnapshot.streamId ||
-      transcriptionRef.current.streamPhase !== 'ready'
-    ) {
-      publish({
-        phase: 'error',
-        pendingRequestId: null,
-        errorCode: 'ASSISTANCE_STREAM_NOT_FOUND',
-        errorMessage:
-          'Start listening and let the app capture a question before requesting an answer.',
-      });
-      return;
-    }
-    const result = await api.assistance.request({
-      streamId: transcriptionSnapshot.streamId,
-      requestId,
-    });
-    if (!result.ok) {
-      publish({
-        phase: 'error',
-        pendingRequestId: null,
-        errorCode: 'ASSISTANCE_INTERNAL_ERROR',
-        errorMessage: result.message ?? 'Unable to request a suggestion.',
-      });
-    }
-  }, [
-    api,
-    publish,
-    syncConfigure,
-    transcriptionSnapshot.segments.length,
-    transcriptionSnapshot.streamId,
-    transcriptionSnapshot.streamPhase,
-  ]);
+    await requestAssistance();
+  }, [requestAssistance]);
+
+  const requestMeetingSummary = useCallback(async () => {
+    await requestAssistance(MEETING_SUMMARY_INSTRUCTION);
+  }, [requestAssistance]);
+
+  const requestMeetingActionItems = useCallback(async () => {
+    await requestAssistance(MEETING_ACTION_ITEMS_INSTRUCTION);
+  }, [requestAssistance]);
 
   const copySuggestion = useCallback(async () => {
     const current = snapshotRef.current;
@@ -706,6 +726,8 @@ export function useDesktopAssistance({
     cancelDisclosure,
     disableAutomatic,
     suggestResponse,
+    requestMeetingSummary,
+    requestMeetingActionItems,
     copySuggestion,
     dismissSuggestion,
     clearConversationContext,

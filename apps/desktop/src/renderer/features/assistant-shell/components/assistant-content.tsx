@@ -83,6 +83,8 @@ export interface AssistantContentProps {
   readonly onAssistanceLanguageChange: (language: string) => void;
   readonly onAssistanceInputLanguageChange: (language: string) => void;
   readonly onSuggestResponse: () => void;
+  readonly onMeetingSummary?: () => void;
+  readonly onMeetingActionItems?: () => void;
   readonly onCopySuggestion: () => void;
   readonly onDismissSuggestion: () => void;
   readonly onOpenScreenCapture: () => void;
@@ -175,6 +177,8 @@ export function AssistantContent({
   onAssistanceLanguageChange,
   onAssistanceInputLanguageChange,
   onSuggestResponse,
+  onMeetingSummary,
+  onMeetingActionItems,
   onCopySuggestion,
   onDismissSuggestion,
   onOpenScreenCapture,
@@ -309,6 +313,8 @@ export function AssistantContent({
                   }}
                   onNewSession={onNewSession}
                   onSuggest={onSuggestResponse}
+                  onMeetingSummary={onMeetingSummary}
+                  onMeetingActionItems={onMeetingActionItems}
                   onCopy={onCopySuggestion}
                   onOpenScreenCapture={onOpenScreenCapture}
                   onCancelScreenCapturePicker={onCancelScreenCapturePicker}

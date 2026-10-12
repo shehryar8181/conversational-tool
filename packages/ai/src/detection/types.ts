@@ -14,6 +14,8 @@ export interface QuestionDetectionRequest {
   readonly responseStyle: AssistanceResponseStyle;
   readonly outputLanguage: string;
   readonly segments: readonly AssistanceTranscriptSegment[];
+  /** Optional explicit manual instruction (e.g. M34 meeting notes). */
+  readonly instruction?: string | null;
   readonly abortSignal?: AbortSignal;
 }
 

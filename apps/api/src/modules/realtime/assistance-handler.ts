@@ -103,6 +103,7 @@ export function handleAssistanceRequest(
     streamId: message.payload.streamId,
     requestId: message.payload.requestId,
     automatic: false,
+    instruction: message.payload.instruction,
     deps,
   });
 }
@@ -263,9 +264,12 @@ async function runAssistanceGeneration(options: {
   requestId: string;
   automatic: boolean;
   focusSegmentId?: string;
+  /** Manual-only explicit instruction (M34 meeting notes). */
+  instruction?: string;
   deps: AssistanceHandlerDeps;
 }): Promise<void> {
-  const { socket, connection, streamId, requestId, automatic, focusSegmentId, deps } = options;
+  const { socket, connection, streamId, requestId, automatic, focusSegmentId, instruction, deps } =
+    options;
   const { config, assistance, streams, logger, assistanceServiceFactory } = deps;
 
   const stream = streams.get(streamId);
@@ -390,6 +394,7 @@ async function runAssistanceGeneration(options: {
       outputLanguage: ctx.settings.outputLanguage,
       segments: [...ctx.segments],
       currentTurnSegmentIds,
+      instruction: automatic ? undefined : instruction,
       profileFacts,
       abortSignal: controller.signal,
       onPhase: (phase) => {

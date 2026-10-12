@@ -236,6 +236,16 @@ export {
 } from './answer/debugging-interview-policy.js';
 
 export {
+  buildMeetingModeGuidance,
+  classifyMeetingRequestShape,
+  isMeetingNotesRequest,
+  isMeetingRelevantRequest,
+  MEETING_SUMMARY_INSTRUCTION,
+  MEETING_ACTION_ITEMS_INSTRUCTION,
+  type MeetingRequestShape,
+} from './answer/meeting-mode-policy.js';
+
+export {
   classifyAnswerDepth,
   resolveAnswerOutputTokens,
   buildAnswerDepthGuidance,

@@ -309,6 +309,12 @@ export function AssistantShell() {
         onSuggestResponse={() => {
           void assistance.suggestResponse();
         }}
+        onMeetingSummary={() => {
+          void assistance.requestMeetingSummary();
+        }}
+        onMeetingActionItems={() => {
+          void assistance.requestMeetingActionItems();
+        }}
         onCopySuggestion={() => {
           void assistance.copySuggestion();
         }}

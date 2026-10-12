@@ -420,6 +420,39 @@ describe('ConversationAssistanceService orchestration (M15 + M17)', () => {
     expect(answerEngine.lastRequest?.questionText).toContain('summarize');
   });
 
+  it('uses an explicit meeting instruction as the question text without detection', async () => {
+    const detection = new FakeQuestionDetectionService();
+    const answerEngine = new FakeAnswerEngine();
+    const service = createConversationAssistanceService({
+      textProvider: new FakeTextModelProvider(),
+      maxOutputTokens: 200,
+      detectionService: detection,
+      answerEngine,
+    });
+
+    const instruction = 'Summarize the available current-meeting discussion.';
+    const result = await service.generate({
+      requestId: '00000000-0000-4000-8000-000000000042',
+      automatic: false,
+      conversationMode: 'meeting',
+      responseStyle: 'concise',
+      outputLanguage: 'en',
+      instruction,
+      segments: [
+        {
+          segmentId: 's1',
+          text: 'We agreed to ship Tuesday and Ada will own the docs by Friday.',
+          finalizedAtMs: 1,
+        },
+      ],
+    });
+    expect(result.shouldSuggest).toBe(true);
+    expect(result.sourceQuestionText).toBe(instruction);
+    expect(answerEngine.lastRequest?.questionText).toBe(instruction);
+    expect(answerEngine.lastRequest?.conversationMode).toBe('meeting');
+    expect(detection.lastRequest).toBeNull();
+  });
+
   it('maps provider rate limits from the answer engine', async () => {
     const detection = new FakeQuestionDetectionService();
     const answerEngine = new FakeAnswerEngine();

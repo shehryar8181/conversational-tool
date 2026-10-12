@@ -42,6 +42,7 @@ const requestSchema = z
   .object({
     streamId: z.string().uuid(),
     requestId: z.string().uuid(),
+    instruction: z.string().trim().min(1).max(1_500).optional(),
   })
   .strict();
 

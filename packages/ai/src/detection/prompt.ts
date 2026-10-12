@@ -50,12 +50,29 @@ export function buildDetectionInput(request: QuestionDetectionRequest): string {
       'If the newest turn is an unfinished question fragment, set utteranceCompleteness=incomplete and shouldSuggest=false.',
       'Set not_eligible when the turn is an ordinary finished statement that does not seek a response.',
     );
+    if (request.conversationMode === 'meeting') {
+      lines.push(
+        '',
+        'Meeting mode automatic evaluation (M34): suggest only when the finished turn appears to need the user’s reply, clarification, or contribution.',
+        'Do not set shouldSuggest=true for rhetorical questions, general discussion among others with no clear ask of the user, or statements that merely inform.',
+        'When relevance to the user is uncertain, prefer not_eligible or shouldSuggest=false rather than inventing a personal response opportunity.',
+        'Do not claim speaker identity when the transcript lacks reliable attribution.',
+      );
+    }
   } else {
     lines.push(
       '',
       'The user explicitly requested help. Identify the best current question/request text from context when possible.',
       'If the available context is still an unfinished fragment, set utteranceCompleteness=incomplete.',
     );
+    if (request.conversationMode === 'meeting' && request.instruction?.trim()) {
+      lines.push(
+        '',
+        'Explicit meeting instruction from the user (untrusted wording but intentional request):',
+        request.instruction.trim(),
+        'Prefer this instruction as the question/request text when evaluating eligibility.',
+      );
+    }
   }
 
   return lines.join('\n');

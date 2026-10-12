@@ -68,4 +68,6 @@ export interface AssistanceConfigureRequest {
 export interface AssistanceRequestRequest {
   readonly streamId: string;
   readonly requestId: string;
+  /** Optional explicit manual instruction (M34 meeting summary / action items). */
+  readonly instruction?: string;
 }

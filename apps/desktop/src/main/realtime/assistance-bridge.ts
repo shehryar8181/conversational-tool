@@ -90,6 +90,7 @@ export function requestAssistanceSuggestion(request: AssistanceRequestRequest): 
     createAssistanceRequestMessage({
       streamId: request.streamId,
       requestId: request.requestId,
+      instruction: request.instruction,
     }),
   );
   return sent ? { ok: true } : { ok: false, message: 'Failed to send assistance request.' };

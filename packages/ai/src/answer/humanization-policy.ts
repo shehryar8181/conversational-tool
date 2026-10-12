@@ -147,7 +147,7 @@ export function buildModeHumanizationGuidance(
     case 'debugging':
       return `Mode: debugging — evidence-based diagnosis of unexpected software behavior; separate symptoms from root causes, propose a minimal targeted fix, and suggest focused verification without inventing logs, execution results, or personal incident experience.${complexNote}`;
     case 'meeting':
-      return `Mode: meeting — collaborative workplace replies that sound natural in discussion.${complexNote}`;
+      return `Mode: meeting — collaborative workplace replies that sound natural in a live discussion; lead with the main point, stay concise unless a summary/notes ask needs more structure, and never invent speakers, decisions, owners, deadlines, or personal progress.${complexNote}`;
     case 'client_call':
       return `Mode: client_call — clear, polite business replies without stiff corporate filler.${complexNote}`;
     case 'language_support':

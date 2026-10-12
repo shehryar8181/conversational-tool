@@ -147,6 +147,8 @@ export {
   ASSISTANCE_STATUS_PHASES,
   ASSISTANCE_TRIGGER_TYPES,
   ASSISTANCE_UTTERANCE_COMPLETENESS,
+  MEETING_ACTION_ITEMS_INSTRUCTION,
+  MEETING_SUMMARY_INSTRUCTION,
   type AssistanceConversationMode,
   type AssistanceLanguagePreset,
   type AssistanceResponseStyle,

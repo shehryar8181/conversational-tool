@@ -48,6 +48,12 @@ export const assistanceRequestPayloadSchema = z
   .object({
     streamId: streamIdSchema,
     requestId: messageIdSchema,
+    /**
+     * Optional explicit user instruction for a manual request (M34 meeting notes, etc.).
+     * When present, the server uses this as the question/request text with transcript context.
+     * Ignored for automatic evaluations.
+     */
+    instruction: z.string().trim().min(1).max(ASSISTANCE_MAX_SOURCE_QUESTION_LENGTH).optional(),
   })
   .strict();
 

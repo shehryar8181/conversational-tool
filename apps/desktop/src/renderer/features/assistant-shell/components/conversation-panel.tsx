@@ -39,6 +39,8 @@ export interface ConversationPanelProps {
   readonly onClear: () => void;
   readonly onNewSession: () => void;
   readonly onSuggest: () => void;
+  readonly onMeetingSummary?: () => void;
+  readonly onMeetingActionItems?: () => void;
   readonly onCopy: () => void;
   readonly onOpenScreenCapture: () => void;
   readonly onCancelScreenCapturePicker: () => void;
@@ -98,6 +100,8 @@ export function ConversationPanel({
   onClear,
   onNewSession,
   onSuggest,
+  onMeetingSummary,
+  onMeetingActionItems,
   onCopy,
   onOpenScreenCapture,
   onCancelScreenCapturePicker,
@@ -385,6 +389,30 @@ export function ConversationPanel({
           <Button type="button" size="sm" onClick={onSuggest} disabled={!canSuggest}>
             Suggest answer
           </Button>
+          {assistance.conversationMode === 'meeting' ? (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={onMeetingSummary}
+                disabled={!canSuggest || !onMeetingSummary}
+                aria-label="Summarize meeting discussion"
+              >
+                Summarize meeting
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={onMeetingActionItems}
+                disabled={!canSuggest || !onMeetingActionItems}
+                aria-label="Extract meeting action items"
+              >
+                Action items
+              </Button>
+            </>
+          ) : null}
           <Button
             type="button"
             size="sm"
