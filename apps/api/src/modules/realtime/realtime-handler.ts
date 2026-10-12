@@ -17,6 +17,7 @@ import {
 import type { Logger } from '@project/telemetry';
 
 import { ProfessionalProfileService } from '../professional-profile/professional-profile-service.js';
+import type { QuotaAdmissionService } from '../entitlements/quota-admission-service.js';
 import type { UsageMeteringService } from '../usage/usage-metering-service.js';
 import type { AssistanceContextRegistry } from './assistance-context.js';
 import {
@@ -55,6 +56,7 @@ export interface RealtimeHandlerDeps {
   readonly transcriptionProviderFactory?: () => LiveTranscriptionProvider | null;
   readonly assistanceServiceFactory: () => ConversationAssistanceService | null;
   readonly usageMetering?: UsageMeteringService;
+  readonly quotaAdmission?: QuotaAdmissionService;
 }
 
 function safeClose(socket: WebSocket, code: number, reason: string): void {
@@ -152,6 +154,7 @@ export async function acceptRealtimeConnection(
     streams,
     providerFactory: deps.transcriptionProviderFactory,
     usageMetering: deps.usageMetering,
+    quotaAdmission: deps.quotaAdmission,
     onFinalTranscript: (socket, connection, final) => {
       onAssistanceTranscriptFinal(socket, connection, final, assistanceDeps);
     },

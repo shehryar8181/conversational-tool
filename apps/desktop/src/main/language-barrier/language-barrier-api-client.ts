@@ -18,6 +18,9 @@ function toErrorCode(status: number, networkError?: boolean): LanguageBarrierErr
   if (status === 401) {
     return 'unauthorized';
   }
+  if (status === 403) {
+    return 'unauthorized';
+  }
   if (status === 429) {
     return 'quota_exceeded';
   }
@@ -40,8 +43,11 @@ function failureMessage(status: number, bodyText: string, networkError?: boolean
   if (status === 401) {
     return 'Sign in again to use language barrier assistance.';
   }
+  if (status === 403) {
+    return 'Your account is not entitled to use language barrier assistance.';
+  }
   if (status === 429) {
-    return 'AI provider rate limit or quota reached. Try again later.';
+    return 'Your account has reached its usage allowance, or the AI provider rate-limited the request. Try again later.';
   }
   if (status === 400) {
     return 'The selected language pair is not supported by the configured model.';

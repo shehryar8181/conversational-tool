@@ -18,6 +18,8 @@ export interface TranscriptionStreamEntry {
   providerSession: LiveTranscriptionSession | null;
   durationTimer: NodeJS.Timeout | null;
   cleanedUp: boolean;
+  /** M38 session-level quota reservation attempt id (one per provider session). */
+  quotaAttemptId?: string;
 }
 
 export class TranscriptionStreamRegistry {

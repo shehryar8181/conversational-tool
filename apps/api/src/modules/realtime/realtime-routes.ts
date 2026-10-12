@@ -3,14 +3,17 @@ import websocket from '@fastify/websocket';
 
 import {
   createConversationAssistanceService,
-  createMeteredTextModelProvider,
   createTextModelProvider,
   type ConversationAssistanceService,
   type TextProviderId,
 } from '@project/ai';
 import { REALTIME_PATH } from '@project/realtime';
 
+import { createEntitledTextModelProvider } from '../entitlements/create-entitled-provider.js';
+import { createQuotaAdmissionService } from '../entitlements/create-quota-admission.js';
+import type { QuotaAdmissionService } from '../entitlements/quota-admission-service.js';
 import { createUsageMeteringService } from '../usage/create-usage-metering.js';
+import type { UsageMeteringService } from '../usage/usage-metering-service.js';
 import { AssistanceContextRegistry } from './assistance-context.js';
 import { RealtimeConnectionRegistry } from './connection-registry.js';
 import { acceptRealtimeConnection, shutdownRealtimeConnections } from './realtime-handler.js';
@@ -23,7 +26,8 @@ function defaultAssistanceFactory(
   model: string,
   requestTimeoutMs: number,
   maxOutputTokens: number,
-  metering: ReturnType<typeof createUsageMeteringService>,
+  metering: UsageMeteringService,
+  admission: QuotaAdmissionService,
 ): () => ConversationAssistanceService | null {
   return () => {
     if (!enabled || !apiKey) {
@@ -35,13 +39,12 @@ function defaultAssistanceFactory(
       model,
       requestTimeoutMs,
     });
-    const provider = createMeteredTextModelProvider({
+    const provider = createEntitledTextModelProvider({
       provider: inner,
-      recordUsage: metering.createRecorder(),
-      defaultAttribution: {
-        feature: 'answer_generation',
-        operation: 'text_generation',
-      },
+      metering,
+      admission,
+      defaultFeature: 'answer_generation',
+      defaultOperation: 'text_generation',
     });
     return createConversationAssistanceService({
       textProvider: provider,
@@ -65,6 +68,10 @@ export async function registerRealtimeRoutes(app: FastifyInstance): Promise<void
     db: database.db,
     logger,
     queueService,
+  });
+  const quotaAdmission = createQuotaAdmissionService({
+    db: database.db,
+    logger,
   });
   const registry = new RealtimeConnectionRegistry(config.realtime);
   const streams = new TranscriptionStreamRegistry(config.transcription);
@@ -98,6 +105,7 @@ export async function registerRealtimeRoutes(app: FastifyInstance): Promise<void
         assistanceContexts: assistance,
         transcriptionProviderFactory,
         usageMetering,
+        quotaAdmission,
         assistanceServiceFactory:
           assistanceServiceFactory ??
           defaultAssistanceFactory(
@@ -108,6 +116,7 @@ export async function registerRealtimeRoutes(app: FastifyInstance): Promise<void
             config.assistance.requestTimeoutMs,
             config.assistance.maxOutputTokens,
             usageMetering,
+            quotaAdmission,
           ),
       });
     },

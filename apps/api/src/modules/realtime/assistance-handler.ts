@@ -22,6 +22,8 @@ import {
 import type { Logger } from '@project/telemetry';
 import type { WebSocket } from 'ws';
 
+import { isApiError } from '../../errors/api-error.js';
+
 import type { AssistanceContextRegistry } from './assistance-context.js';
 import type { RegisteredRealtimeConnection } from './connection-registry.js';
 import type { TranscriptionStreamRegistry } from './transcription-stream-registry.js';
@@ -647,7 +649,13 @@ async function runAssistanceGeneration(options: {
     }
     const code: AssistanceErrorCode = isAssistanceServiceError(error)
       ? error.code
-      : 'ASSISTANCE_INTERNAL_ERROR';
+      : isApiError(error)
+        ? error.code === 'QUOTA_EXCEEDED'
+          ? 'ASSISTANCE_QUOTA_EXCEEDED'
+          : error.code === 'ENTITLEMENT_DENIED'
+            ? 'ASSISTANCE_FORBIDDEN'
+            : 'ASSISTANCE_INTERNAL_ERROR'
+        : 'ASSISTANCE_INTERNAL_ERROR';
     const providerCause =
       error && typeof error === 'object' && 'cause' in error
         ? (error as { cause?: unknown }).cause

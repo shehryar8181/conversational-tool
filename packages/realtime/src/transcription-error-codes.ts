@@ -13,6 +13,7 @@ export const TRANSCRIPTION_ERROR_CODES = [
   'TRANSCRIPTION_INVALID_SEQUENCE',
   'TRANSCRIPTION_AUDIO_TOO_LARGE',
   'TRANSCRIPTION_RATE_LIMITED',
+  'TRANSCRIPTION_QUOTA_EXCEEDED',
   'TRANSCRIPTION_DURATION_EXCEEDED',
   'TRANSCRIPTION_CONCURRENCY_LIMIT',
   'TRANSCRIPTION_BACKPRESSURE',
@@ -38,6 +39,7 @@ export const TERMINAL_TRANSCRIPTION_ERROR_CODES: ReadonlySet<TranscriptionErrorC
   'TRANSCRIPTION_INVALID_SEQUENCE',
   'TRANSCRIPTION_AUDIO_TOO_LARGE',
   'TRANSCRIPTION_RATE_LIMITED',
+  'TRANSCRIPTION_QUOTA_EXCEEDED',
   'TRANSCRIPTION_DURATION_EXCEEDED',
   'TRANSCRIPTION_CONCURRENCY_LIMIT',
   'TRANSCRIPTION_BACKPRESSURE',
@@ -71,7 +73,7 @@ export function safeTranscriptionErrorMessage(code: TranscriptionErrorCode): str
     case 'TRANSCRIPTION_UNAUTHORIZED':
       return 'Authentication is required for transcription.';
     case 'TRANSCRIPTION_FORBIDDEN':
-      return 'This account cannot use transcription.';
+      return 'Your account is not entitled to use transcription.';
     case 'TRANSCRIPTION_NOT_READY':
       return 'The transcription stream is not ready for audio.';
     case 'TRANSCRIPTION_ALREADY_ACTIVE':
@@ -88,6 +90,8 @@ export function safeTranscriptionErrorMessage(code: TranscriptionErrorCode): str
       return 'An audio chunk exceeded the allowed size.';
     case 'TRANSCRIPTION_RATE_LIMITED':
       return 'Audio is being sent too quickly.';
+    case 'TRANSCRIPTION_QUOTA_EXCEEDED':
+      return 'Your account has reached its transcription usage allowance for this period.';
     case 'TRANSCRIPTION_DURATION_EXCEEDED':
       return 'The maximum transcription duration was reached.';
     case 'TRANSCRIPTION_CONCURRENCY_LIMIT':

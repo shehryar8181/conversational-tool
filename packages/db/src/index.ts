@@ -65,6 +65,16 @@ export {
   type InsertAiUsageEventInput,
 } from './repositories/ai-usage-events-repository.js';
 export {
+  EntitlementAssignmentsRepository,
+  acquireUserQuotaLock,
+  advisoryLockKeyForUser,
+} from './repositories/entitlement-assignments-repository.js';
+export {
+  AiQuotaReservationsRepository,
+  type InsertQuotaReservationInput,
+  type QuotaReservationStatus,
+} from './repositories/ai-quota-reservations-repository.js';
+export {
   ConversationHistoryRepository,
   type EnsureConversationSessionInput,
   type ListConversationSessionsInput,

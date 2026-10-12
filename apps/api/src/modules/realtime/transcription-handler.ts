@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 import type { WebSocket } from 'ws';
 
@@ -27,6 +27,8 @@ import {
 } from '@project/realtime';
 import type { Logger } from '@project/telemetry';
 
+import { isApiError } from '../../errors/api-error.js';
+import type { QuotaAdmissionService } from '../entitlements/quota-admission-service.js';
 import type { UsageMeteringService } from '../usage/usage-metering-service.js';
 import type { RegisteredRealtimeConnection } from './connection-registry.js';
 import {
@@ -40,6 +42,7 @@ export interface TranscriptionHandlerDeps {
   readonly streams: TranscriptionStreamRegistry;
   readonly providerFactory?: () => LiveTranscriptionProvider | null;
   readonly usageMetering?: UsageMeteringService;
+  readonly quotaAdmission?: QuotaAdmissionService;
   readonly onFinalTranscript?: (
     socket: WebSocket,
     connection: RegisteredRealtimeConnection,
@@ -59,31 +62,32 @@ export function transcriptionUsageAttemptId(streamId: string, segmentId: string)
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
-function recordTranscriptionSegmentUsage(options: {
-  readonly metering: UsageMeteringService;
+function buildTranscriptionUsageEvent(options: {
   readonly userId: string;
   readonly streamId: string;
   readonly segmentId: string;
   readonly model: string;
   readonly usage: Parameters<typeof normalizeTranscriptionProviderUsage>[0];
   readonly outcome: 'succeeded' | 'incomplete';
-}): void {
+  readonly attemptId?: string;
+}) {
   const completedAt = new Date();
   const startedAt = new Date(completedAt.getTime() - 1);
-  void options.metering.record({
-    attemptId: transcriptionUsageAttemptId(options.streamId, options.segmentId),
+  return {
+    attemptId:
+      options.attemptId ?? transcriptionUsageAttemptId(options.streamId, options.segmentId),
     correlationId: options.streamId.slice(0, 128),
     userId: options.userId,
-    feature: 'realtime_transcription',
-    operation: 'transcription',
-    provider: 'openai-realtime',
+    feature: 'realtime_transcription' as const,
+    operation: 'transcription' as const,
+    provider: 'openai-realtime' as const,
     model: options.model,
     providerRequestId: options.segmentId.slice(0, 191),
     outcome: options.outcome,
     usage: normalizeTranscriptionProviderUsage(options.usage),
     startedAt,
     completedAt,
-  });
+  };
 }
 
 function sendJson(
@@ -247,6 +251,39 @@ export async function handleTranscriptionStart(
   }, config.maxStreamDurationMs);
 
   try {
+    const sessionAttemptId = randomUUID();
+    entry.quotaAttemptId = sessionAttemptId;
+    if (deps.quotaAdmission) {
+      try {
+        await deps.quotaAdmission.admit({
+          userId: connection.userId,
+          feature: 'realtime_transcription',
+          operation: 'transcription',
+          attemptId: sessionAttemptId,
+        });
+      } catch (error) {
+        if (isApiError(error)) {
+          const code =
+            error.code === 'QUOTA_EXCEEDED'
+              ? 'TRANSCRIPTION_QUOTA_EXCEEDED'
+              : error.code === 'ENTITLEMENT_DENIED'
+                ? 'TRANSCRIPTION_FORBIDDEN'
+                : 'TRANSCRIPTION_INTERNAL_ERROR';
+          sendJson(
+            socket,
+            createTranscriptionErrorMessage(code, {
+              streamId: entry.streamId,
+              message: error.message,
+              recoverable: false,
+            }),
+          );
+          await streams.cleanup(entry.streamId);
+          return;
+        }
+        throw error;
+      }
+    }
+
     const providerSession = await provider.createSession({
       model: config.model,
       languageHint: message.payload.languageHint,
@@ -291,8 +328,8 @@ export async function handleTranscriptionStart(
             });
           }
           if (deps.usageMetering) {
-            recordTranscriptionSegmentUsage({
-              metering: deps.usageMetering,
+            // Per-segment measurement (M37). Session request quota uses entry.quotaAttemptId.
+            const usageEvent = buildTranscriptionUsageEvent({
               userId: connection.userId,
               streamId: entry.streamId,
               segmentId: event.segmentId,
@@ -300,6 +337,7 @@ export async function handleTranscriptionStart(
               usage: event.usage,
               outcome: 'succeeded',
             });
+            void deps.usageMetering.record(usageEvent);
           }
           sendJson(
             socket,
@@ -585,6 +623,23 @@ export async function handleTranscriptionStop(
     audioBytesReceived: entry.audioBytesReceived,
     incomplete,
   });
+
+  if (deps.quotaAdmission && entry.quotaAttemptId) {
+    void deps.quotaAdmission.finalizeFromUsageEvent({
+      attemptId: entry.quotaAttemptId,
+      correlationId: entry.streamId.slice(0, 128),
+      userId: entry.userId,
+      feature: 'realtime_transcription',
+      operation: 'transcription',
+      provider: 'openai-realtime',
+      model: config.model,
+      outcome: incomplete ? 'incomplete' : 'succeeded',
+      // Session request quota is request-attempt based; segment events carry token/duration detail.
+      usage: { measurementSource: 'unavailable' },
+      startedAt: entry.startedAt,
+      completedAt: new Date(),
+    });
+  }
 
   sendJson(
     socket,

@@ -9,6 +9,7 @@ import { registerResumeImportRoutes } from '../../modules/resume-import/index.js
 import { registerLanguageBarrierRoutes } from '../../modules/language-barrier/index.js';
 import { registerScreenVisionRoutes } from '../../modules/screen-vision/index.js';
 import { registerSessionRoutes } from '../../modules/sessions/index.js';
+import { registerEntitlementRoutes } from '../../modules/entitlements/index.js';
 import {
   registerAdminUsageRoutes,
   registerUsageRoutes,
@@ -60,6 +61,7 @@ export async function registerV1Routes(app: FastifyInstance): Promise<void> {
       await registerProfessionalProfileRoutes(v1);
       await registerResumeImportRoutes(v1);
       await registerUsageRoutes(v1);
+      await registerEntitlementRoutes(v1);
       await registerConversationHistoryRoutes(v1);
       await registerScreenVisionRoutes(v1);
       await registerLanguageBarrierRoutes(v1);

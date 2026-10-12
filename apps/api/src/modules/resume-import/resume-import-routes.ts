@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { ApiError } from '../../errors/api-error.js';
 import { requireAuthenticated } from '../../lib/require-auth.js';
 import { parseRequest } from '../../lib/validate.js';
+import { createQuotaAdmissionService } from '../entitlements/create-quota-admission.js';
 import { createUsageMeteringService } from '../usage/create-usage-metering.js';
 import {
   analyzeResumeImportSchema,
@@ -21,11 +22,16 @@ export async function registerResumeImportRoutes(app: FastifyInstance): Promise<
     logger: app.appContext.logger,
     queueService: app.appContext.queueService,
   });
+  const admission = createQuotaAdmissionService({
+    db: app.appContext.database.db,
+    logger: app.appContext.logger,
+  });
   const service = new ResumeImportService({
     db: app.appContext.database.db,
     resumeConfig: app.appContext.config.resumeImport,
     assistance: app.appContext.config.assistance,
-    recordUsage: metering.createRecorder(),
+    metering,
+    admission,
   });
 
   app.post(

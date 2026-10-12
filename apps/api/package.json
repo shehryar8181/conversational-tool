@@ -20,6 +20,7 @@
     "@fastify/websocket": "^11.2.0",
     "@project/ai": "workspace:*",
     "@project/auth": "workspace:*",
+    "@project/billing": "workspace:*",
     "@project/config": "workspace:*",
     "@project/db": "workspace:*",
     "@project/queue": "workspace:*",

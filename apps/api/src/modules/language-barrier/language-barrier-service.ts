@@ -1,16 +1,17 @@
 import {
   createAssistanceError,
-  createMeteredTextModelProvider,
   createTextModelProvider,
   createTranslationEngine,
   isAiProviderError,
   isAssistanceServiceError,
   runWithAiUsageAttributionAsync,
-  type AiUsageRecorder,
   type TranslationEngine,
 } from '@project/ai';
 import type { AssistanceConfig } from '@project/config';
 
+import { createEntitledTextModelProvider } from '../entitlements/create-entitled-provider.js';
+import type { QuotaAdmissionService } from '../entitlements/quota-admission-service.js';
+import type { UsageMeteringService } from '../usage/usage-metering-service.js';
 import type {
   LanguageBarrierSuggestReplyRequest,
   LanguageBarrierSuggestReplyResponse,
@@ -21,7 +22,8 @@ import type {
 export interface LanguageBarrierServiceDeps {
   readonly config: AssistanceConfig;
   readonly translationEngine?: TranslationEngine;
-  readonly recordUsage?: AiUsageRecorder;
+  readonly metering?: UsageMeteringService;
+  readonly admission?: QuotaAdmissionService;
   readonly userId?: string;
 }
 
@@ -44,17 +46,16 @@ export class LanguageBarrierService {
       model: deps.config.model,
       requestTimeoutMs: deps.config.requestTimeoutMs,
     });
-    const textProvider = deps.recordUsage
-      ? createMeteredTextModelProvider({
-          provider: inner,
-          recordUsage: deps.recordUsage,
-          defaultAttribution: {
-            feature: 'translation',
-            operation: 'translation',
-            userId: deps.userId,
-          },
-        })
-      : inner;
+    const textProvider =
+      deps.metering && deps.admission
+        ? createEntitledTextModelProvider({
+            provider: inner,
+            metering: deps.metering,
+            admission: deps.admission,
+            defaultFeature: 'translation',
+            defaultOperation: 'translation',
+          })
+        : inner;
     this.translationEngine = createTranslationEngine({
       textProvider,
       maxOutputTokens: Math.min(deps.config.maxOutputTokens, 1_024),

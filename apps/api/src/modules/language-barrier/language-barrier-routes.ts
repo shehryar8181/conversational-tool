@@ -2,9 +2,10 @@ import type { FastifyInstance } from 'fastify';
 
 import { isAssistanceServiceError } from '@project/ai';
 
-import { ApiError } from '../../errors/api-error.js';
+import { ApiError, isApiError } from '../../errors/api-error.js';
 import { requireAuthenticated } from '../../lib/require-auth.js';
 import { parseRequest } from '../../lib/validate.js';
+import { createQuotaAdmissionService } from '../entitlements/create-quota-admission.js';
 import { createUsageMeteringService } from '../usage/create-usage-metering.js';
 import {
   languageBarrierSuggestReplyRequestSchema,
@@ -13,6 +14,9 @@ import {
 import { LanguageBarrierService } from './language-barrier-service.js';
 
 function mapAssistanceError(error: unknown): never {
+  if (isApiError(error)) {
+    throw error;
+  }
   if (isAssistanceServiceError(error)) {
     switch (error.code) {
       case 'ASSISTANCE_NOT_CONFIGURED':
@@ -25,6 +29,10 @@ function mapAssistanceError(error: unknown): never {
           'RATE_LIMITED',
           'AI provider rate limit or quota reached. Try again later.',
         );
+      case 'ASSISTANCE_QUOTA_EXCEEDED':
+        throw new ApiError('QUOTA_EXCEEDED');
+      case 'ASSISTANCE_FORBIDDEN':
+        throw new ApiError('ENTITLEMENT_DENIED');
       case 'ASSISTANCE_PROVIDER_TIMEOUT':
         throw new ApiError('DEPENDENCY_UNAVAILABLE', 'Translation timed out. Try again.');
       case 'ASSISTANCE_CANCELLED':
@@ -48,6 +56,24 @@ function mapAssistanceError(error: unknown): never {
   throw error;
 }
 
+function createService(request: { server: FastifyInstance }, userId: string): LanguageBarrierService {
+  const metering = createUsageMeteringService({
+    db: request.server.appContext.database.db,
+    logger: request.server.appContext.logger,
+    queueService: request.server.appContext.queueService,
+  });
+  const admission = createQuotaAdmissionService({
+    db: request.server.appContext.database.db,
+    logger: request.server.appContext.logger,
+  });
+  return new LanguageBarrierService({
+    config: request.server.appContext.config.assistance,
+    metering,
+    admission,
+    userId,
+  });
+}
+
 export async function registerLanguageBarrierRoutes(app: FastifyInstance): Promise<void> {
   app.post(
     '/me/language-barrier/translate',
@@ -67,20 +93,8 @@ export async function registerLanguageBarrierRoutes(app: FastifyInstance): Promi
       }
 
       const body = parseRequest(languageBarrierTranslateRequestSchema, request.body);
-      const config = request.server.appContext.config.assistance;
-      const metering = createUsageMeteringService({
-        db: request.server.appContext.database.db,
-        logger: request.server.appContext.logger,
-        queueService: request.server.appContext.queueService,
-      });
-
       try {
-        const service = new LanguageBarrierService({
-          config,
-          recordUsage: metering.createRecorder(),
-          userId: identity.userId,
-        });
-        const data = await service.translate(body);
+        const data = await createService(request, identity.userId).translate(body);
         return { data };
       } catch (error) {
         mapAssistanceError(error);
@@ -106,20 +120,8 @@ export async function registerLanguageBarrierRoutes(app: FastifyInstance): Promi
       }
 
       const body = parseRequest(languageBarrierSuggestReplyRequestSchema, request.body);
-      const config = request.server.appContext.config.assistance;
-      const metering = createUsageMeteringService({
-        db: request.server.appContext.database.db,
-        logger: request.server.appContext.logger,
-        queueService: request.server.appContext.queueService,
-      });
-
       try {
-        const service = new LanguageBarrierService({
-          config,
-          recordUsage: metering.createRecorder(),
-          userId: identity.userId,
-        });
-        const data = await service.suggestReply(body);
+        const data = await createService(request, identity.userId).suggestReply(body);
         return { data };
       } catch (error) {
         mapAssistanceError(error);

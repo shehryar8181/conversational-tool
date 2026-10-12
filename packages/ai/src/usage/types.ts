@@ -107,6 +107,12 @@ export function isAiUsageOperation(value: string): value is AiUsageOperation {
   return (AI_USAGE_OPERATIONS as readonly string[]).includes(value);
 }
 
+const VISION_FEATURES: ReadonlySet<AiUsageFeature> = new Set([
+  'vision_understanding',
+  'screen_coding',
+  'screen_debugging',
+]);
+
 /** Infer finer feature from operationId conventions used by M15/M17. */
 export function inferFeatureFromOperationId(
   operationId: string | undefined,
@@ -118,8 +124,9 @@ export function inferFeatureFromOperationId(
   if (operationId.includes(':detect')) {
     return 'question_detection';
   }
+  // Screen/vision paths reuse the answer engine (`:answer`); keep ALS vision feature.
   if (operationId.includes(':answer')) {
-    return 'answer_generation';
+    return VISION_FEATURES.has(fallback) ? fallback : 'answer_generation';
   }
   if (operationId.includes(':translate')) {
     return 'translation';

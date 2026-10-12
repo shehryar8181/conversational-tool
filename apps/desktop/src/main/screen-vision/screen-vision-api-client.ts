@@ -33,6 +33,9 @@ function toErrorCode(status: number, networkError?: boolean): ScreenVisionErrorC
   if (status === 413) {
     return 'image_too_large';
   }
+  if (status === 403) {
+    return 'unauthorized';
+  }
   if (status === 429) {
     return 'quota_exceeded';
   }
@@ -52,8 +55,11 @@ function failureMessage(status: number, bodyText: string, networkError?: boolean
   if (status === 401) {
     return 'Sign in again to analyze a screenshot.';
   }
+  if (status === 403) {
+    return 'Your account is not entitled to use screen analysis.';
+  }
   if (status === 429) {
-    return 'AI provider rate limit or quota reached. Try again later.';
+    return 'Your account has reached its usage allowance, or the AI provider rate-limited the request. Try again later.';
   }
   if (status === 400) {
     return 'The configured AI model could not analyze this image. Set OPENAI_VISION_MODEL to a vision-capable model.';

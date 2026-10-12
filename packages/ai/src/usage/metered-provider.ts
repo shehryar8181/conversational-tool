@@ -20,6 +20,14 @@ import {
   type AiUsageRecorder,
 } from './types.js';
 
+export interface MeteredAttemptContext {
+  readonly attemptId: string;
+  readonly userId: string;
+  readonly feature: AiUsageFeature;
+  readonly operation: AiUsageOperation;
+  readonly request: TextGenerationRequest;
+}
+
 export interface MeteredTextModelProviderOptions {
   readonly provider: TextModelProvider;
   readonly recordUsage: AiUsageRecorder;
@@ -31,6 +39,15 @@ export interface MeteredTextModelProviderOptions {
     readonly feature?: AiUsageFeature;
     readonly operation?: AiUsageOperation;
   };
+  /**
+   * M38 admission hook: runs after attemptId is assigned and before provider I/O.
+   * Throwing prevents provider submission. Must not call the provider itself.
+   */
+  readonly beforeAttempt?: (context: MeteredAttemptContext) => void | Promise<void>;
+  /**
+   * Optional post-attempt hook (e.g. reservation finalization). Failures are swallowed.
+   */
+  readonly afterAttempt?: (event: AiUsageEventDraft) => void | Promise<void>;
 }
 
 /**
@@ -48,12 +65,16 @@ class MeteredTextModelProvider implements TextModelProvider {
   private readonly inner: TextModelProvider;
   private readonly recordUsage: AiUsageRecorder;
   private readonly defaults: MeteredTextModelProviderOptions['defaultAttribution'];
+  private readonly beforeAttempt?: MeteredTextModelProviderOptions['beforeAttempt'];
+  private readonly afterAttempt?: MeteredTextModelProviderOptions['afterAttempt'];
 
   constructor(options: MeteredTextModelProviderOptions) {
     this.inner = options.provider;
     this.id = options.provider.id;
     this.recordUsage = options.recordUsage;
     this.defaults = options.defaultAttribution;
+    this.beforeAttempt = options.beforeAttempt;
+    this.afterAttempt = options.afterAttempt;
   }
 
   async generate(request: TextGenerationRequest): Promise<TextGenerationResponse> {
@@ -80,7 +101,6 @@ class MeteredTextModelProvider implements TextModelProvider {
     const als = getAiUsageAttribution();
     const fallbackFeature = als?.feature ?? this.defaults?.feature ?? 'unknown';
     const feature = inferFeatureFromOperationId(request.operationId, fallbackFeature);
-    // When operationId refines the feature (e.g. :detect), derive operation from it.
     const operation =
       feature !== fallbackFeature
         ? inferOperationFromFeature(feature)
@@ -105,11 +125,21 @@ class MeteredTextModelProvider implements TextModelProvider {
       startedAt,
     };
 
+    if (userId && this.beforeAttempt) {
+      await this.beforeAttempt({
+        attemptId,
+        userId,
+        feature,
+        operation,
+        request,
+      });
+    }
+
     try {
       const response = await invoke(request);
       const completedAt = new Date();
       if (userId) {
-        void this.safeRecord({
+        const event: AiUsageEventDraft = {
           ...baseMeta,
           userId,
           model: response.model,
@@ -117,14 +147,15 @@ class MeteredTextModelProvider implements TextModelProvider {
           outcome: mapStatusToOutcome(response.status),
           usage: normalizeProviderTokenUsage(response.usage),
           completedAt,
-        });
+        };
+        void this.safeRecord(event);
       }
       return response;
     } catch (error) {
       const completedAt = new Date();
       if (userId) {
         const outcome: AiUsageOutcome = resolveErrorOutcome(error, request);
-        void this.safeRecord({
+        const event: AiUsageEventDraft = {
           ...baseMeta,
           userId,
           model: 'unknown',
@@ -132,7 +163,8 @@ class MeteredTextModelProvider implements TextModelProvider {
           outcome,
           usage: { measurementSource: 'unavailable' },
           completedAt,
-        });
+        };
+        void this.safeRecord(event);
       }
       throw error;
     }
@@ -142,7 +174,14 @@ class MeteredTextModelProvider implements TextModelProvider {
     try {
       await this.recordUsage(event);
     } catch {
-      // Metering must not break AI responses. Persistence errors are handled by the recorder.
+      // Metering must not break AI responses.
+    }
+    if (this.afterAttempt) {
+      try {
+        await this.afterAttempt(event);
+      } catch {
+        // Reservation finalization must not break AI responses.
+      }
     }
   }
 }

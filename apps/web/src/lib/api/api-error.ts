@@ -60,10 +60,14 @@ export function toUserFacingApiMessage(error: unknown): string {
         return 'Your session has expired. Please sign in again.';
       case 'FORBIDDEN':
         return 'You do not have permission to perform this action.';
+      case 'ENTITLEMENT_DENIED':
+        return 'Your account is not entitled to use this capability.';
       case 'NOT_FOUND':
         return 'The requested resource was not found.';
       case 'CONFLICT':
         return error.message || 'This action conflicts with the current state.';
+      case 'QUOTA_EXCEEDED':
+        return 'Your account has reached its usage allowance for this period.';
       case 'RATE_LIMITED':
         return 'Too many requests. Please try again later.';
       case 'DEPENDENCY_UNAVAILABLE':

@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import {
   createAnswerEngine,
   createAssistanceError,
-  createMeteredTextModelProvider,
   createTextModelProvider,
   DEFAULT_SCREEN_CODING_INSTRUCTION,
   DEFAULT_SCREEN_DEBUGGING_INSTRUCTION,
@@ -15,16 +14,19 @@ import {
   type AnswerEngine,
   type AnswerGenerationResult,
   type AnswerScreenTask,
-  type AiUsageRecorder,
 } from '@project/ai';
 import type { AssistanceConfig } from '@project/config';
 
+import { createEntitledTextModelProvider } from '../entitlements/create-entitled-provider.js';
+import type { QuotaAdmissionService } from '../entitlements/quota-admission-service.js';
+import type { UsageMeteringService } from '../usage/usage-metering-service.js';
 import type { ScreenVisionUnderstandRequest } from './screen-vision-schemas.js';
 
 export interface ScreenVisionServiceDeps {
   readonly config: AssistanceConfig;
   readonly answerEngine?: AnswerEngine;
-  readonly recordUsage?: AiUsageRecorder;
+  readonly metering?: UsageMeteringService;
+  readonly admission?: QuotaAdmissionService;
   readonly userId?: string;
 }
 
@@ -84,17 +86,16 @@ export class ScreenVisionService {
       model: deps.config.visionModel,
       requestTimeoutMs: Math.max(deps.config.requestTimeoutMs, 45_000),
     });
-    const textProvider = deps.recordUsage
-      ? createMeteredTextModelProvider({
-          provider: inner,
-          recordUsage: deps.recordUsage,
-          defaultAttribution: {
-            feature: 'vision_understanding',
-            operation: 'vision',
-            userId: deps.userId,
-          },
-        })
-      : inner;
+    const textProvider =
+      deps.metering && deps.admission
+        ? createEntitledTextModelProvider({
+            provider: inner,
+            metering: deps.metering,
+            admission: deps.admission,
+            defaultFeature: 'vision_understanding',
+            defaultOperation: 'vision',
+          })
+        : inner;
     this.answerEngine = createAnswerEngine({
       textProvider,
       maxOutputTokens: deps.config.maxOutputTokens,

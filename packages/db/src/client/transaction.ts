@@ -1,5 +1,5 @@
 import type { AppDatabase } from './connection.js';
-import { DatabaseError, mapDatabaseError } from '../errors/database-error.js';
+import { DatabaseError } from '../errors/database-error.js';
 
 export type TransactionClient = Parameters<Parameters<AppDatabase['transaction']>[0]>[0];
 
@@ -17,10 +17,7 @@ export async function withTransaction<T>(
     if (error instanceof DatabaseError) {
       throw error;
     }
-    throw new DatabaseError(
-      'TRANSACTION_FAILURE',
-      'Database transaction failed.',
-      mapDatabaseError(error),
-    );
+    // Keep the original callback error as cause so domain/API errors remain recoverable.
+    throw new DatabaseError('TRANSACTION_FAILURE', 'Database transaction failed.', error);
   }
 }

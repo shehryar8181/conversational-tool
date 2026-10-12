@@ -1,12 +1,10 @@
 import { randomUUID } from 'node:crypto';
 
 import {
-  createMeteredTextModelProvider,
   createTextModelProvider,
   extractResumeFactsWithProvider,
   isAiProviderError,
   runWithAiUsageAttributionAsync,
-  type AiUsageRecorder,
   type ExtractedResumeDraft,
 } from '@project/ai';
 import type { AssistanceConfig, ResumeImportConfig } from '@project/config';
@@ -21,6 +19,9 @@ import {
 
 import { ApiError } from '../../errors/api-error.js';
 import { mapDatabaseErrorToApi } from '../../lib/map-database-error.js';
+import { createEntitledTextModelProvider } from '../entitlements/create-entitled-provider.js';
+import type { QuotaAdmissionService } from '../entitlements/quota-admission-service.js';
+import type { UsageMeteringService } from '../usage/usage-metering-service.js';
 import { DocumentExtractError, extractResumeDocumentText } from './document-extract.js';
 import type {
   ConfirmResumeImportBody,
@@ -35,7 +36,8 @@ export interface ResumeImportServiceDeps {
   readonly db: AppDatabase;
   readonly resumeConfig: ResumeImportConfig;
   readonly assistance: AssistanceConfig;
-  readonly recordUsage?: AiUsageRecorder;
+  readonly metering?: UsageMeteringService;
+  readonly admission?: QuotaAdmissionService;
 }
 
 function previewValue(value: unknown, max = 160): string {
@@ -405,17 +407,16 @@ export class ResumeImportService {
         model: this.deps.assistance.model,
         requestTimeoutMs: Math.max(this.deps.assistance.requestTimeoutMs, 45_000),
       });
-      const provider = this.deps.recordUsage
-        ? createMeteredTextModelProvider({
-            provider: inner,
-            recordUsage: this.deps.recordUsage,
-            defaultAttribution: {
-              feature: 'resume_extraction',
-              operation: 'structured_extraction',
-              userId,
-            },
-          })
-        : inner;
+      const provider =
+        this.deps.metering && this.deps.admission
+          ? createEntitledTextModelProvider({
+              provider: inner,
+              metering: this.deps.metering,
+              admission: this.deps.admission,
+              defaultFeature: 'resume_extraction',
+              defaultOperation: 'structured_extraction',
+            })
+          : inner;
       const extracted = await runWithAiUsageAttributionAsync(
         {
           userId,
@@ -447,6 +448,7 @@ export class ResumeImportService {
       };
     } catch (error) {
       if (error instanceof ApiError) {
+        // Preserve M38 entitlement/quota denials (and other ApiErrors) as-is.
         throw error;
       }
       const message = isAiProviderError(error)

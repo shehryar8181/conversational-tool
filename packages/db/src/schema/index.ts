@@ -57,6 +57,16 @@ export {
   type NewAiUsageEventRow,
 } from './ai-usage-events.js';
 export {
+  entitlementAssignments,
+  type EntitlementAssignmentRow,
+  type NewEntitlementAssignmentRow,
+} from './entitlement-assignments.js';
+export {
+  aiQuotaReservations,
+  type AiQuotaReservationRow,
+  type NewAiQuotaReservationRow,
+} from './ai-quota-reservations.js';
+export {
   workspaceMembers,
   type NewWorkspaceMemberRow,
   type WorkspaceMemberRow,

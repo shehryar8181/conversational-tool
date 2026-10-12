@@ -6,6 +6,7 @@ export const ASSISTANCE_ERROR_CODES = [
   'ASSISTANCE_PROVIDER_UNAVAILABLE',
   'ASSISTANCE_PROVIDER_TIMEOUT',
   'ASSISTANCE_RATE_LIMITED',
+  'ASSISTANCE_QUOTA_EXCEEDED',
   'ASSISTANCE_CONCURRENCY_LIMIT',
   'ASSISTANCE_INVALID_SETTINGS',
   'ASSISTANCE_INSUFFICIENT_CONTEXT',
@@ -36,7 +37,7 @@ export function safeAssistanceErrorMessage(code: AssistanceErrorCode): string {
     case 'ASSISTANCE_UNAUTHORIZED':
       return 'Authentication is required for assistance.';
     case 'ASSISTANCE_FORBIDDEN':
-      return 'This account cannot use assistance.';
+      return 'Your account is not entitled to use assistance.';
     case 'ASSISTANCE_NOT_CONFIGURED':
       return 'Conversation assistance is not configured on the server.';
     case 'ASSISTANCE_PROVIDER_REJECTED':
@@ -47,6 +48,8 @@ export function safeAssistanceErrorMessage(code: AssistanceErrorCode): string {
       return 'The assistance request timed out.';
     case 'ASSISTANCE_RATE_LIMITED':
       return 'Too many assistance requests. Please wait a moment.';
+    case 'ASSISTANCE_QUOTA_EXCEEDED':
+      return 'Your account has reached its assistance usage allowance for this period.';
     case 'ASSISTANCE_CONCURRENCY_LIMIT':
       return 'An assistance request is already in progress.';
     case 'ASSISTANCE_INVALID_SETTINGS':
