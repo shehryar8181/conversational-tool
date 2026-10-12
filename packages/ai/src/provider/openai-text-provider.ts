@@ -32,6 +32,7 @@ export function createOpenAiTextProvider(config: OpenAiTextProviderConfig): Text
  */
 export class OpenAiTextProvider implements TextModelProvider {
   readonly id = 'openai' as const;
+  readonly defaultModel: string;
   private readonly client: OpenAI;
   private readonly model: string;
   private readonly defaultTimeoutMs: number;
@@ -41,12 +42,18 @@ export class OpenAiTextProvider implements TextModelProvider {
       throw createAiProviderError('missing_configuration');
     }
     this.model = config.model.trim();
+    this.defaultModel = this.model;
     this.defaultTimeoutMs = config.requestTimeoutMs;
     this.client = createOpenAiSdkClient({
       apiKey: config.apiKey,
       requestTimeoutMs: config.requestTimeoutMs,
       client: config.client,
     });
+  }
+
+  private resolveModel(request: TextGenerationRequest): string {
+    const override = request.model?.trim();
+    return override && override.length > 0 ? override : this.model;
   }
 
   async generate(request: TextGenerationRequest): Promise<TextGenerationResponse> {
@@ -56,19 +63,20 @@ export class OpenAiTextProvider implements TextModelProvider {
       throw createAiProviderError('cancelled');
     }
 
+    const model = this.resolveModel(request);
     const timeoutMs = request.timeoutMs ?? this.defaultTimeoutMs;
     const outputFormat = request.outputFormat ?? { type: 'text' as const };
 
     try {
       const response = await this.client.responses.create(
-        buildResponsesCreateParams(this.model, request, outputFormat),
+        buildResponsesCreateParams(model, request, outputFormat),
         {
           signal: request.abortSignal,
           timeout: timeoutMs,
         },
       );
 
-      return finalizeResponse(this.id, this.model, response);
+      return finalizeResponse(this.id, model, response);
     } catch (error) {
       if (request.abortSignal?.aborted) {
         throw createAiProviderError('cancelled');
@@ -87,13 +95,14 @@ export class OpenAiTextProvider implements TextModelProvider {
       throw createAiProviderError('cancelled');
     }
 
+    const model = this.resolveModel(request);
     const timeoutMs = request.timeoutMs ?? this.defaultTimeoutMs;
     const outputFormat = request.outputFormat ?? { type: 'text' as const };
 
     try {
       const created = await this.client.responses.create(
         {
-          ...buildResponsesCreateParams(this.model, request, outputFormat),
+          ...buildResponsesCreateParams(model, request, outputFormat),
           stream: true,
         },
         {
@@ -126,7 +135,7 @@ export class OpenAiTextProvider implements TextModelProvider {
 
       let accumulated = '';
       let emittedVisible = '';
-      let model = this.model;
+      let responseModel = model;
       let providerRequestId: string | undefined;
       let usage: TextGenerationResponse['usage'];
 
@@ -168,7 +177,7 @@ export class OpenAiTextProvider implements TextModelProvider {
               accumulated = response.output_text;
             }
             if (typeof response.model === 'string' && response.model) {
-              model = response.model;
+              responseModel = response.model;
             }
             if (typeof response.id === 'string') {
               providerRequestId = response.id;
@@ -190,7 +199,7 @@ export class OpenAiTextProvider implements TextModelProvider {
       }
       return {
         provider: this.id,
-        model,
+        model: responseModel,
         status: 'completed',
         text,
         usage,

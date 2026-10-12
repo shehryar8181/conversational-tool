@@ -77,6 +77,7 @@ function createService(
     metering,
     admission,
     featureFlags,
+    modelRouter: request.server.appContext.modelRouting?.router,
     userId,
   });
 }

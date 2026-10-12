@@ -73,6 +73,11 @@ export interface TextGenerationRequest {
   /** Safe correlation id for diagnostics (no conversation content). */
   readonly operationId?: string;
   readonly abortSignal?: AbortSignal;
+  /**
+   * Trusted provider-facing model id from M41 routing (never client-supplied).
+   * When set, adapters must use this value instead of the factory default.
+   */
+  readonly model?: string;
 }
 
 export interface TextTokenUsage {
@@ -107,6 +112,8 @@ export interface TextGenerationStreamHandlers {
  */
 export interface TextModelProvider {
   readonly id: TextProviderId;
+  /** Factory-configured default model when request.model is omitted (M41). */
+  readonly defaultModel?: string;
   generate(request: TextGenerationRequest): Promise<TextGenerationResponse>;
   /**
    * Optional streaming generation. Adapters that do not support streaming may

@@ -86,6 +86,12 @@ export {
   type MeteredTextModelProviderOptions,
 } from './usage/metered-provider.js';
 
+export {
+  createRoutedTextModelProvider,
+  type RoutedTextModelProviderOptions,
+} from './routing/routed-text-provider.js';
+export { isModelRoutingOperationFromFeature } from './routing/operation-map.js';
+
 export type {
   LiveTranscriptionFinalEvent,
   LiveTranscriptionPartialEvent,

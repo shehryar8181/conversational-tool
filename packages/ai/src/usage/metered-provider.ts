@@ -123,9 +123,13 @@ class MeteredTextModelProvider implements TextModelProvider {
       operation,
       promptKey: als?.promptKey ?? this.defaults?.promptKey ?? null,
       promptVersion: als?.promptVersion ?? this.defaults?.promptVersion ?? null,
+      routingPolicyId: als?.routingPolicyId ?? this.defaults?.routingPolicyId ?? null,
+      routingRevision: als?.routingRevision ?? this.defaults?.routingRevision ?? null,
       provider: this.inner.id,
       startedAt,
     };
+    const selectedModel =
+      request.model?.trim() || this.inner.defaultModel?.trim() || 'unknown';
 
     if (userId && this.beforeAttempt) {
       await this.beforeAttempt({
@@ -160,7 +164,7 @@ class MeteredTextModelProvider implements TextModelProvider {
         const event: AiUsageEventDraft = {
           ...baseMeta,
           userId,
-          model: 'unknown',
+          model: selectedModel,
           providerRequestId: null,
           outcome,
           usage: { measurementSource: 'unavailable' },

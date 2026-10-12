@@ -20,6 +20,8 @@ export interface TranscriptionStreamEntry {
   cleanedUp: boolean;
   /** M38 session-level quota reservation attempt id (one per provider session). */
   quotaAttemptId?: string;
+  /** M41 provider-facing model used for this session. */
+  selectedModel?: string;
 }
 
 export class TranscriptionStreamRegistry {

@@ -15,6 +15,8 @@ export const ADMIN_PERMISSIONS = [
   'analytics:read',
   'prompts:read',
   'prompts:manage',
+  'models:read',
+  'models:manage',
   'features:read',
   'features:manage',
   'audit:read',
@@ -41,6 +43,8 @@ const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'billing:read',
     'prompts:read',
     'prompts:manage',
+    'models:read',
+    'models:manage',
     'features:read',
     'features:manage',
     'audit:read',
@@ -48,7 +52,14 @@ const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'support:read',
   ],
   SUPPORT: ['admin:access', 'users:read', 'devices:read', 'support:read', 'audit:read'],
-  ANALYST: ['admin:access', 'analytics:read', 'users:read', 'billing:read', 'audit:read'],
+  ANALYST: [
+    'admin:access',
+    'analytics:read',
+    'users:read',
+    'billing:read',
+    'models:read',
+    'audit:read',
+  ],
 };
 
 export function permissionsForRole(role: AdminRole): readonly AdminPermission[] {

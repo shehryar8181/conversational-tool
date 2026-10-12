@@ -19,6 +19,7 @@
     "clean": "rimraf dist"
   },
   "dependencies": {
+    "@project/models": "workspace:*",
     "@project/prompts": "workspace:*",
     "@project/realtime": "workspace:*",
     "openai": "^7.32.0",

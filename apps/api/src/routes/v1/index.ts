@@ -11,6 +11,7 @@ import { registerScreenVisionRoutes } from '../../modules/screen-vision/index.js
 import { registerSessionRoutes } from '../../modules/sessions/index.js';
 import { registerEntitlementRoutes } from '../../modules/entitlements/index.js';
 import { registerFeatureFlagRoutes } from '../../modules/feature-flags/index.js';
+import { registerModelRoutingRoutes } from '../../modules/model-routing/index.js';
 import { registerPromptManagementRoutes } from '../../modules/prompts/index.js';
 import {
   registerAdminUsageRoutes,
@@ -74,6 +75,7 @@ export async function registerV1Routes(app: FastifyInstance): Promise<void> {
       await registerAdminRoutes(v1);
       await registerAdminUsageRoutes(v1);
       await registerPromptManagementRoutes(v1);
+      await registerModelRoutingRoutes(v1);
     },
     { prefix: API_V1_PREFIX },
   );

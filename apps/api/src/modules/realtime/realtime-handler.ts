@@ -4,6 +4,7 @@ import type { ConversationAssistanceService, LiveTranscriptionProvider } from '@
 import { getAuthSession, isAuthSessionActive, type AuthInstance } from '@project/auth';
 import type { AssistanceConfig, RealtimeConfig, TranscriptionConfig } from '@project/config';
 import type { AppDatabase } from '@project/db';
+import type { ModelRouter } from '@project/models';
 import {
   REALTIME_CLOSE_CODES,
   REALTIME_PROTOCOL_VERSION,
@@ -57,6 +58,8 @@ export interface RealtimeHandlerDeps {
   readonly assistanceServiceFactory: () => ConversationAssistanceService | null;
   readonly usageMetering?: UsageMeteringService;
   readonly quotaAdmission?: QuotaAdmissionService;
+  /** M41 router for realtime transcription model selection. */
+  readonly modelRouter?: ModelRouter;
 }
 
 function safeClose(socket: WebSocket, code: number, reason: string): void {
@@ -155,6 +158,7 @@ export async function acceptRealtimeConnection(
     providerFactory: deps.transcriptionProviderFactory,
     usageMetering: deps.usageMetering,
     quotaAdmission: deps.quotaAdmission,
+    modelRouter: deps.modelRouter,
     onFinalTranscript: (socket, connection, final) => {
       onAssistanceTranscriptFinal(socket, connection, final, assistanceDeps);
     },

@@ -32,6 +32,10 @@ export const aiUsageEvents = pgTable(
     promptKey: varchar('prompt_key', { length: 96 }),
     /** Optional M40 version label: "default" or published version number as string. */
     promptVersion: varchar('prompt_version', { length: 32 }),
+    /** Optional M41 routing policy operation id. */
+    routingPolicyId: varchar('routing_policy_id', { length: 96 }),
+    /** Optional M41 routing policy revision (null for source defaults). */
+    routingRevision: integer('routing_revision'),
     provider: varchar('provider', { length: 64 }).notNull(),
     model: varchar('model', { length: 128 }).notNull(),
     providerRequestId: varchar('provider_request_id', { length: 191 }),

@@ -23,6 +23,7 @@
     "@project/billing": "workspace:*",
     "@project/config": "workspace:*",
     "@project/feature-flags": "workspace:*",
+    "@project/models": "workspace:*",
     "@project/prompts": "workspace:*",
     "@project/db": "workspace:*",
     "@project/queue": "workspace:*",

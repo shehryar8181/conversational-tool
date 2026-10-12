@@ -74,6 +74,11 @@ export {
   type PromptVersionRow,
 } from './prompt-versions.js';
 export {
+  modelRoutingOverrides,
+  type ModelRoutingOverrideRow,
+  type NewModelRoutingOverrideRow,
+} from './model-routing-overrides.js';
+export {
   workspaceMembers,
   type NewWorkspaceMemberRow,
   type WorkspaceMemberRow,

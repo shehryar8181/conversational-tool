@@ -3,15 +3,15 @@ import websocket from '@fastify/websocket';
 
 import {
   createConversationAssistanceService,
-  createTextModelProvider,
   type ConversationAssistanceService,
   type TextProviderId,
 } from '@project/ai';
 import { REALTIME_PATH } from '@project/realtime';
 
-import { createEntitledTextModelProvider } from '../entitlements/create-entitled-provider.js';
 import { createQuotaAdmissionService } from '../entitlements/create-quota-admission.js';
 import type { QuotaAdmissionService } from '../entitlements/quota-admission-service.js';
+import { createRoutedEntitledTextProvider } from '../model-routing/create-routed-entitled-provider.js';
+import type { ModelRoutingService } from '../model-routing/model-routing-service.js';
 import { createUsageMeteringService } from '../usage/create-usage-metering.js';
 import type { UsageMeteringService } from '../usage/usage-metering-service.js';
 import { AssistanceContextRegistry } from './assistance-context.js';
@@ -28,19 +28,19 @@ function defaultAssistanceFactory(
   maxOutputTokens: number,
   metering: UsageMeteringService,
   admission: QuotaAdmissionService,
+  modelRouting: ModelRoutingService | undefined,
 ): () => ConversationAssistanceService | null {
   return () => {
-    if (!enabled || !apiKey) {
+    if (!enabled || !apiKey || !modelRouting) {
       return null;
     }
-    const inner = createTextModelProvider({
+    const provider = createRoutedEntitledTextProvider({
+      router: modelRouting.router,
+      routingOperation: 'answer_generation',
       provider: textProvider,
       apiKey,
-      model,
+      fallbackModel: model,
       requestTimeoutMs,
-    });
-    const provider = createEntitledTextModelProvider({
-      provider: inner,
       metering,
       admission,
       defaultFeature: 'answer_generation',
@@ -63,6 +63,7 @@ export async function registerRealtimeRoutes(app: FastifyInstance): Promise<void
     queueService,
     transcriptionProviderFactory,
     assistanceServiceFactory,
+    modelRouting,
   } = app.appContext;
   const usageMetering = createUsageMeteringService({
     db: database.db,
@@ -106,6 +107,7 @@ export async function registerRealtimeRoutes(app: FastifyInstance): Promise<void
         transcriptionProviderFactory,
         usageMetering,
         quotaAdmission,
+        modelRouter: modelRouting?.router,
         assistanceServiceFactory:
           assistanceServiceFactory ??
           defaultAssistanceFactory(
@@ -117,6 +119,7 @@ export async function registerRealtimeRoutes(app: FastifyInstance): Promise<void
             config.assistance.maxOutputTokens,
             usageMetering,
             quotaAdmission,
+            modelRouting,
           ),
       });
     },

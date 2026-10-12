@@ -79,6 +79,11 @@ export {
   type CreatePromptDraftInput,
 } from './repositories/prompt-versions-repository.js';
 export {
+  ModelRoutingOverridesRepository,
+  RoutingRevisionConflictError,
+  type UpsertModelRoutingOverrideInput,
+} from './repositories/model-routing-overrides-repository.js';
+export {
   ConversationHistoryRepository,
   type EnsureConversationSessionInput,
   type ListConversationSessionsInput,

@@ -83,6 +83,8 @@ export function createApiClient(options: ApiClientOptions = {}) {
       request<T>(path, { ...options, method: 'POST' }),
     put: <T>(path: string, options?: Omit<ApiRequestOptions, 'method'>) =>
       request<T>(path, { ...options, method: 'PUT' }),
+    delete: <T>(path: string, options?: Omit<ApiRequestOptions, 'method' | 'body'>) =>
+      request<T>(path, { ...options, method: 'DELETE' }),
   };
 }
 

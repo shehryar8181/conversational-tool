@@ -8,9 +8,10 @@ import {
   type TranslationEngine,
 } from '@project/ai';
 import type { AssistanceConfig } from '@project/config';
+import type { ModelRouter } from '@project/models';
 
-import { createEntitledTextModelProvider } from '../entitlements/create-entitled-provider.js';
 import type { QuotaAdmissionService } from '../entitlements/quota-admission-service.js';
+import { createRoutedEntitledTextProvider } from '../model-routing/create-routed-entitled-provider.js';
 import type { FeatureFlagService } from '../feature-flags/feature-flag-service.js';
 import type { UsageMeteringService } from '../usage/usage-metering-service.js';
 import type {
@@ -26,6 +27,7 @@ export interface LanguageBarrierServiceDeps {
   readonly metering?: UsageMeteringService;
   readonly admission?: QuotaAdmissionService;
   readonly featureFlags?: FeatureFlagService;
+  readonly modelRouter?: ModelRouter;
   readonly userId?: string;
 }
 
@@ -42,16 +44,15 @@ export class LanguageBarrierService {
     if (!deps.config.enabled || !deps.config.openaiApiKey) {
       throw createAssistanceError('ASSISTANCE_NOT_CONFIGURED', 'missing_configuration');
     }
-    const inner = createTextModelProvider({
-      provider: deps.config.textProvider,
-      apiKey: deps.config.openaiApiKey,
-      model: deps.config.model,
-      requestTimeoutMs: deps.config.requestTimeoutMs,
-    });
     const textProvider =
-      deps.metering && deps.admission
-        ? createEntitledTextModelProvider({
-            provider: inner,
+      deps.metering && deps.admission && deps.modelRouter
+        ? createRoutedEntitledTextProvider({
+            router: deps.modelRouter,
+            routingOperation: 'translation',
+            provider: deps.config.textProvider,
+            apiKey: deps.config.openaiApiKey,
+            fallbackModel: deps.config.model,
+            requestTimeoutMs: deps.config.requestTimeoutMs,
             metering: deps.metering,
             admission: deps.admission,
             defaultFeature: 'translation',
@@ -59,7 +60,12 @@ export class LanguageBarrierService {
             featureFlags: deps.featureFlags,
             featureFlagKey: 'language_barrier',
           })
-        : inner;
+        : createTextModelProvider({
+            provider: deps.config.textProvider,
+            apiKey: deps.config.openaiApiKey,
+            model: deps.config.model,
+            requestTimeoutMs: deps.config.requestTimeoutMs,
+          });
     this.translationEngine = createTranslationEngine({
       textProvider,
       maxOutputTokens: Math.min(deps.config.maxOutputTokens, 1_024),

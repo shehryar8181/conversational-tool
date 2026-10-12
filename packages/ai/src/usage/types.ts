@@ -79,6 +79,10 @@ export interface AiUsageAttribution {
   readonly promptKey?: string | null;
   /** Optional M40 version label: "default" or published version number. */
   readonly promptVersion?: string | null;
+  /** Optional M41 routing policy operation id. */
+  readonly routingPolicyId?: string | null;
+  /** Optional M41 routing policy revision (null for source defaults). */
+  readonly routingRevision?: number | null;
 }
 
 /**
@@ -94,6 +98,8 @@ export interface AiUsageEventDraft {
   readonly operation: AiUsageOperation;
   readonly promptKey?: string | null;
   readonly promptVersion?: string | null;
+  readonly routingPolicyId?: string | null;
+  readonly routingRevision?: number | null;
   readonly provider: AiUsageProviderId;
   readonly model: string;
   readonly providerRequestId?: string | null;

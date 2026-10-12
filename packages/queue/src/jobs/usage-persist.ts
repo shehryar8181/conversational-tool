@@ -19,6 +19,8 @@ export const usagePersistPayloadSchema = z
     operation: z.string().min(1).max(64),
     promptKey: z.string().min(1).max(96).nullable().optional(),
     promptVersion: z.string().min(1).max(32).nullable().optional(),
+    routingPolicyId: z.string().min(1).max(96).nullable().optional(),
+    routingRevision: z.number().int().positive().nullable().optional(),
     provider: z.string().min(1).max(64),
     model: z.string().min(1).max(128),
     providerRequestId: z.string().max(191).nullable().optional(),

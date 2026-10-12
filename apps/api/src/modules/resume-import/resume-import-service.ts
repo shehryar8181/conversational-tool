@@ -16,11 +16,12 @@ import {
   type ResumeStructuredDraft,
   type UserProfessionalProfileRow,
 } from '@project/db';
+import type { ModelRouter } from '@project/models';
 
 import { ApiError } from '../../errors/api-error.js';
 import { mapDatabaseErrorToApi } from '../../lib/map-database-error.js';
-import { createEntitledTextModelProvider } from '../entitlements/create-entitled-provider.js';
 import type { QuotaAdmissionService } from '../entitlements/quota-admission-service.js';
+import { createRoutedEntitledTextProvider } from '../model-routing/create-routed-entitled-provider.js';
 import type { FeatureFlagService } from '../feature-flags/feature-flag-service.js';
 import type { UsageMeteringService } from '../usage/usage-metering-service.js';
 import { DocumentExtractError, extractResumeDocumentText } from './document-extract.js';
@@ -40,6 +41,7 @@ export interface ResumeImportServiceDeps {
   readonly metering?: UsageMeteringService;
   readonly admission?: QuotaAdmissionService;
   readonly featureFlags?: FeatureFlagService;
+  readonly modelRouter?: ModelRouter;
 }
 
 function previewValue(value: unknown, max = 160): string {
@@ -403,16 +405,16 @@ export class ResumeImportService {
     const operationId = randomUUID();
 
     try {
-      const inner = createTextModelProvider({
-        provider: this.deps.assistance.textProvider,
-        apiKey: this.deps.assistance.openaiApiKey,
-        model: this.deps.assistance.model,
-        requestTimeoutMs: Math.max(this.deps.assistance.requestTimeoutMs, 45_000),
-      });
+      const requestTimeoutMs = Math.max(this.deps.assistance.requestTimeoutMs, 45_000);
       const provider =
-        this.deps.metering && this.deps.admission
-          ? createEntitledTextModelProvider({
-              provider: inner,
+        this.deps.metering && this.deps.admission && this.deps.modelRouter
+          ? createRoutedEntitledTextProvider({
+              router: this.deps.modelRouter,
+              routingOperation: 'resume_extraction',
+              provider: this.deps.assistance.textProvider,
+              apiKey: this.deps.assistance.openaiApiKey!,
+              fallbackModel: this.deps.assistance.model,
+              requestTimeoutMs,
               metering: this.deps.metering,
               admission: this.deps.admission,
               defaultFeature: 'resume_extraction',
@@ -420,7 +422,12 @@ export class ResumeImportService {
               featureFlags: this.deps.featureFlags,
               featureFlagKey: 'resume_ai_analysis',
             })
-          : inner;
+          : createTextModelProvider({
+              provider: this.deps.assistance.textProvider,
+              apiKey: this.deps.assistance.openaiApiKey!,
+              model: this.deps.assistance.model,
+              requestTimeoutMs,
+            });
       const extracted = await runWithAiUsageAttributionAsync(
         {
           userId,

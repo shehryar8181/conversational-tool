@@ -68,6 +68,16 @@ export function AdminNav({ email, role }: { email?: string | null; role?: string
         >
           Prompts
         </Link>
+        <Link
+          href={routes.models}
+          aria-current={pathname?.startsWith(routes.models) ? 'page' : undefined}
+          className={cn(
+            'rounded-md px-3 py-2 text-sm text-foreground no-underline hover:bg-accent',
+            pathname?.startsWith(routes.models) && 'bg-accent font-semibold',
+          )}
+        >
+          Models
+        </Link>
       </nav>
       <div className="mt-auto flex flex-col gap-2">
         {error ? <Banner tone="error">{error}</Banner> : null}

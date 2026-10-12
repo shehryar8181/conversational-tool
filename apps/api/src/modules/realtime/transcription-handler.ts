@@ -9,6 +9,7 @@ import {
   type LiveTranscriptionSession,
 } from '@project/ai';
 import type { TranscriptionConfig } from '@project/config';
+import type { ModelRouter } from '@project/models';
 import {
   TRANSCRIPTION_AUDIO_ENCODING,
   TRANSCRIPTION_CHANNEL_COUNT,
@@ -43,6 +44,8 @@ export interface TranscriptionHandlerDeps {
   readonly providerFactory?: () => LiveTranscriptionProvider | null;
   readonly usageMetering?: UsageMeteringService;
   readonly quotaAdmission?: QuotaAdmissionService;
+  /** M41 — resolve realtime transcription model before session start. */
+  readonly modelRouter?: ModelRouter;
   readonly onFinalTranscript?: (
     socket: WebSocket,
     connection: RegisteredRealtimeConnection,
@@ -118,6 +121,19 @@ function createProvider(deps: TranscriptionHandlerDeps): LiveTranscriptionProvid
     maxPendingBytes: deps.config.maxPendingProviderBytes,
     commitSilenceMs: deps.config.commitSilenceMs,
   });
+}
+
+/** Resolve M41 transcription model; fall back to env config when router is absent. */
+function resolveTranscriptionModel(deps: TranscriptionHandlerDeps): string {
+  if (!deps.modelRouter) {
+    return deps.config.model;
+  }
+  try {
+    return deps.modelRouter.resolve({ operation: 'realtime_transcription' }).selected
+      .providerFacingId;
+  } catch {
+    return deps.config.model;
+  }
 }
 
 export async function handleTranscriptionStart(
@@ -284,8 +300,10 @@ export async function handleTranscriptionStart(
       }
     }
 
+    const transcriptionModel = resolveTranscriptionModel(deps);
+    entry.selectedModel = transcriptionModel;
     const providerSession = await provider.createSession({
-      model: config.model,
+      model: transcriptionModel,
       languageHint: message.payload.languageHint,
       onEvent: (event) => {
         const current = streams.get(entry.streamId);
@@ -333,7 +351,7 @@ export async function handleTranscriptionStart(
               userId: connection.userId,
               streamId: entry.streamId,
               segmentId: event.segmentId,
-              model: config.model,
+              model: current.selectedModel ?? transcriptionModel,
               usage: event.usage,
               outcome: 'succeeded',
             });
@@ -632,7 +650,7 @@ export async function handleTranscriptionStop(
       feature: 'realtime_transcription',
       operation: 'transcription',
       provider: 'openai-realtime',
-      model: config.model,
+      model: entry.selectedModel ?? config.model,
       outcome: incomplete ? 'incomplete' : 'succeeded',
       // Session request quota is request-attempt based; segment events carry token/duration detail.
       usage: { measurementSource: 'unavailable' },

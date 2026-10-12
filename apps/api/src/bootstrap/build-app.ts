@@ -14,6 +14,7 @@ import type { ConversationAssistanceService, LiveTranscriptionProvider } from '@
 
 import type { ApiConfig } from '../config/api-config.js';
 import type { AppContext } from '../context/app-context.js';
+import { createModelRoutingService } from '../modules/model-routing/model-routing-service.js';
 import { createGenReqId } from '../plugins/request-context.js';
 import { createHealthService } from '../services/health-service.js';
 import type { ApiQueueService } from '../services/queue-service.js';
@@ -105,6 +106,15 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   const healthService = createHealthService(config, database, redisService);
 
+  const modelRouting = createModelRoutingService({
+    db: database.db,
+    logger,
+    textModel: config.assistance.model,
+    visionModel: config.assistance.visionModel,
+    transcriptionModel: config.transcription.model,
+  });
+  await modelRouting.hydrate();
+
   const context: AppContext = {
     config,
     logger,
@@ -115,6 +125,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     auth,
     transcriptionProviderFactory: options.transcriptionProviderFactory,
     assistanceServiceFactory: options.assistanceServiceFactory,
+    modelRouting,
   };
 
   app.decorate('appContext', context);

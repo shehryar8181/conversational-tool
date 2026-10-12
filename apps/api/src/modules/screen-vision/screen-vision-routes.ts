@@ -94,6 +94,7 @@ export async function registerScreenVisionRoutes(app: FastifyInstance): Promise<
           metering,
           admission,
           featureFlags,
+          modelRouter: request.server.appContext.modelRouting?.router,
           userId: identity.userId,
         });
         const data = await service.understand(body);

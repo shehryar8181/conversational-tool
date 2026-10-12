@@ -16,6 +16,8 @@ export interface UsagePersistDeps {
     readonly operation: string;
     readonly promptKey?: string | null;
     readonly promptVersion?: string | null;
+    readonly routingPolicyId?: string | null;
+    readonly routingRevision?: number | null;
     readonly provider: string;
     readonly model: string;
     readonly providerRequestId?: string | null;
@@ -58,6 +60,8 @@ export async function processUsagePersist(
       operation: data.operation,
       promptKey: data.promptKey ?? null,
       promptVersion: data.promptVersion ?? null,
+      routingPolicyId: data.routingPolicyId ?? null,
+      routingRevision: data.routingRevision ?? null,
       provider: data.provider,
       model: data.model,
       providerRequestId: data.providerRequestId,

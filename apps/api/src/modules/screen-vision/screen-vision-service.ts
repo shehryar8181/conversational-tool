@@ -16,9 +16,10 @@ import {
   type AnswerScreenTask,
 } from '@project/ai';
 import type { AssistanceConfig } from '@project/config';
+import type { ModelRouter } from '@project/models';
 
-import { createEntitledTextModelProvider } from '../entitlements/create-entitled-provider.js';
 import type { QuotaAdmissionService } from '../entitlements/quota-admission-service.js';
+import { createRoutedEntitledTextProvider } from '../model-routing/create-routed-entitled-provider.js';
 import type { FeatureFlagService } from '../feature-flags/feature-flag-service.js';
 import type { UsageMeteringService } from '../usage/usage-metering-service.js';
 import type { ScreenVisionUnderstandRequest } from './screen-vision-schemas.js';
@@ -29,6 +30,7 @@ export interface ScreenVisionServiceDeps {
   readonly metering?: UsageMeteringService;
   readonly admission?: QuotaAdmissionService;
   readonly featureFlags?: FeatureFlagService;
+  readonly modelRouter?: ModelRouter;
   readonly userId?: string;
 }
 
@@ -82,16 +84,16 @@ export class ScreenVisionService {
     if (!deps.config.enabled || !deps.config.openaiApiKey) {
       throw createAssistanceError('ASSISTANCE_NOT_CONFIGURED', 'missing_configuration');
     }
-    const inner = createTextModelProvider({
-      provider: deps.config.textProvider,
-      apiKey: deps.config.openaiApiKey,
-      model: deps.config.visionModel,
-      requestTimeoutMs: Math.max(deps.config.requestTimeoutMs, 45_000),
-    });
+    const requestTimeoutMs = Math.max(deps.config.requestTimeoutMs, 45_000);
     const textProvider =
-      deps.metering && deps.admission
-        ? createEntitledTextModelProvider({
-            provider: inner,
+      deps.metering && deps.admission && deps.modelRouter
+        ? createRoutedEntitledTextProvider({
+            router: deps.modelRouter,
+            routingOperation: 'vision_understanding',
+            provider: deps.config.textProvider,
+            apiKey: deps.config.openaiApiKey,
+            fallbackModel: deps.config.visionModel,
+            requestTimeoutMs,
             metering: deps.metering,
             admission: deps.admission,
             defaultFeature: 'vision_understanding',
@@ -99,7 +101,12 @@ export class ScreenVisionService {
             featureFlags: deps.featureFlags,
             featureFlagKey: 'screen_vision',
           })
-        : inner;
+        : createTextModelProvider({
+            provider: deps.config.textProvider,
+            apiKey: deps.config.openaiApiKey,
+            model: deps.config.visionModel,
+            requestTimeoutMs,
+          });
     this.answerEngine = createAnswerEngine({
       textProvider,
       maxOutputTokens: deps.config.maxOutputTokens,

@@ -35,6 +35,7 @@ export async function registerResumeImportRoutes(app: FastifyInstance): Promise<
     metering,
     admission,
     featureFlags,
+    modelRouter: app.appContext.modelRouting?.router,
   });
 
   app.post(
