@@ -1,8 +1,20 @@
-import { AiUsageEventsRepository, createDatabase } from '@project/db';
+import { loadEmailConfig } from '@project/config';
 import {
+  AiUsageEventsRepository,
+  NotificationDeliveriesRepository,
+  createDatabase,
+} from '@project/db';
+import {
+  createEmailTransport,
+  createNotificationService,
+  type NotificationDeliveryStore,
+} from '@project/notifications';
+import {
+  NOTIFICATION_EMAIL_DELIVER_JOB,
   USAGE_PERSIST_JOB,
   createWorkerRuntime,
   loadQueueRuntimeConfig,
+  processNotificationEmailDeliver,
   processUsagePersist,
   type WorkerRuntime,
 } from '@project/queue';
@@ -22,6 +34,14 @@ export async function startWorkerProcess(): Promise<StartedWorker> {
   const runtimeConfig = loadQueueRuntimeConfig();
   const database = createDatabase();
   const usageRepo = new AiUsageEventsRepository(database.db);
+  const emailConfig = loadEmailConfig({ environment: config.environment });
+  const notificationService = createNotificationService({
+    store: new NotificationDeliveriesRepository(
+      database.db,
+    ) as unknown as NotificationDeliveryStore,
+    transport: createEmailTransport(emailConfig),
+    config: emailConfig,
+  });
 
   const runtime = createWorkerRuntime({
     runtime: runtimeConfig,
@@ -30,6 +50,13 @@ export async function startWorkerProcess(): Promise<StartedWorker> {
       [USAGE_PERSIST_JOB]: async (payload) =>
         processUsagePersist(payload, {
           insertIdempotent: (input) => usageRepo.insertIdempotent(input),
+        }),
+      [NOTIFICATION_EMAIL_DELIVER_JOB]: async (payload) =>
+        processNotificationEmailDeliver(payload, {
+          processDeliveryById: async (deliveryId) => {
+            const result = await notificationService.processDeliveryById(deliveryId);
+            return { status: result.status };
+          },
         }),
     },
   });
@@ -49,6 +76,7 @@ export async function startWorkerProcess(): Promise<StartedWorker> {
     environment: config.environment,
     state: runtime.getState(),
     prefix: runtime.prefix,
+    emailTransport: emailConfig.transport,
   });
 
   return {

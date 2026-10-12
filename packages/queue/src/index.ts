@@ -30,6 +30,13 @@ export {
   type UsagePersistResult,
 } from './jobs/usage-persist.js';
 export {
+  NOTIFICATION_EMAIL_DELIVER_JOB,
+  notificationEmailDeliverPayloadSchema,
+  notificationEmailDeliverResultSchema,
+  type NotificationEmailDeliverPayload,
+  type NotificationEmailDeliverResult,
+} from './jobs/notification-email-deliver.js';
+export {
   createProcessorRegistry,
   resolveProcessor,
   type JobProcessor,
@@ -39,6 +46,10 @@ export {
   processUsagePersist,
   type UsagePersistDeps,
 } from './processors/usage-persist-processor.js';
+export {
+  processNotificationEmailDeliver,
+  type NotificationEmailDeliverDeps,
+} from './processors/notification-email-deliver-processor.js';
 export {
   createQueueManager,
   QueueManager,

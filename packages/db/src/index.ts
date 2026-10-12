@@ -137,6 +137,12 @@ export {
   type BootstrapInitialAdminInput,
   type BootstrapInitialAdminResult,
 } from './admin/bootstrap-initial-admin.js';
+export {
+  NotificationDeliveriesRepository,
+  type CreateNotificationDeliveryInput,
+  type NotificationDeliveryRecord,
+  type NotificationDeliveryStatus,
+} from './repositories/notification-deliveries-repository.js';
 export * from './schema/index.js';
 export {
   ensureMigratedTestDatabase,

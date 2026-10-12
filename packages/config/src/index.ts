@@ -32,3 +32,8 @@ export {
   loadFeatureFlagsConfig,
   type FeatureFlagsConfig,
 } from './feature-flags-config.js';
+export {
+  loadEmailConfig,
+  type EmailConfig,
+  type EmailTransportKind,
+} from './email-config.js';

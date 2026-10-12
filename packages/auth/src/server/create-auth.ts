@@ -129,9 +129,9 @@ export function createAuth(options: CreateAuthOptions): AuthInstance {
         await emailSender.send({
           type: 'password_reset',
           recipient: user.email,
-          subject: 'Reset your password',
-          text: `Reset your password using this link: ${url}`,
-          html: `<p>Reset your password using this link:</p><p><a href="${url}">Reset password</a></p>`,
+          actionUrl: url,
+          userId: user.id,
+          recipientDisplayName: user.name || undefined,
         });
       },
       onPasswordReset: async ({ user }) => {
@@ -150,9 +150,9 @@ export function createAuth(options: CreateAuthOptions): AuthInstance {
         await emailSender.send({
           type: 'email_verification',
           recipient: user.email,
-          subject: 'Verify your email',
-          text: `Verify your email using this link: ${url}`,
-          html: `<p>Verify your email using this link:</p><p><a href="${url}">Verify email</a></p>`,
+          actionUrl: url,
+          userId: user.id,
+          recipientDisplayName: user.name || undefined,
         });
       },
     },

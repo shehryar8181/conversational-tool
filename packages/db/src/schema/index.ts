@@ -79,6 +79,11 @@ export {
   type NewModelRoutingOverrideRow,
 } from './model-routing-overrides.js';
 export {
+  notificationDeliveries,
+  type NewNotificationDeliveryRow,
+  type NotificationDeliveryRow,
+} from './notification-deliveries.js';
+export {
   workspaceMembers,
   type NewWorkspaceMemberRow,
   type WorkspaceMemberRow,

@@ -3,11 +3,14 @@ import type { Job } from 'bullmq';
 import { QueueError } from '../errors/queue-error.js';
 import { SYSTEM_PING_JOB } from '../jobs/system-ping.js';
 import { SYSTEM_ALWAYS_FAIL_JOB, SYSTEM_RETRY_ONCE_JOB } from '../jobs/test-jobs.js';
+import { NOTIFICATION_EMAIL_DELIVER_JOB } from '../jobs/notification-email-deliver.js';
 import { USAGE_PERSIST_JOB } from '../jobs/usage-persist.js';
 import { processSystemPing } from './system-ping-processor.js';
 import { processAlwaysFail, processRetryOnce } from './test-processors.js';
 
 export type JobProcessor = (payload: unknown, job: Job) => Promise<unknown>;
+
+const INJECTABLE_JOBS = new Set<string>([USAGE_PERSIST_JOB, NOTIFICATION_EMAIL_DELIVER_JOB]);
 
 export function createProcessorRegistry(options?: {
   enableTestJobs?: boolean;
@@ -29,7 +32,7 @@ export function createProcessorRegistry(options?: {
         ? options.additionalProcessors
         : Object.entries(options.additionalProcessors);
     for (const [name, processor] of extra) {
-      if (name === USAGE_PERSIST_JOB || !registry.has(name)) {
+      if (INJECTABLE_JOBS.has(name) || !registry.has(name)) {
         registry.set(name, processor);
       }
     }

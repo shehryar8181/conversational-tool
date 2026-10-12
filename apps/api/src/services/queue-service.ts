@@ -2,6 +2,7 @@ import {
   createQueueManager,
   QueueError,
   type EnqueueResult,
+  type NotificationEmailDeliverPayload,
   type QueueManager,
   type SystemPingResult,
   type UsagePersistPayload,
@@ -52,6 +53,23 @@ export class ApiQueueService {
         throw error;
       }
       throw new QueueError('INFRASTRUCTURE', 'Failed to enqueue usage persist job.', {
+        retryable: true,
+        cause: error,
+      });
+    }
+  }
+
+  async enqueueNotificationEmailDeliver(
+    payload: NotificationEmailDeliverPayload,
+  ): Promise<EnqueueResult> {
+    this.assertConnected();
+    try {
+      return await this.manager.enqueueNotificationEmailDeliver(payload);
+    } catch (error) {
+      if (error instanceof QueueError) {
+        throw error;
+      }
+      throw new QueueError('INFRASTRUCTURE', 'Failed to enqueue notification email job.', {
         retryable: true,
         cause: error,
       });

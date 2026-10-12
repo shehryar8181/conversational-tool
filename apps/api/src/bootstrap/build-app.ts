@@ -3,7 +3,6 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import {
   createAuth,
   setAuthInstance,
-  UnavailableEmailSender,
   type AuthEmailSender,
   type AuthInstance,
 } from '@project/auth';
@@ -15,6 +14,7 @@ import type { ConversationAssistanceService, LiveTranscriptionProvider } from '@
 import type { ApiConfig } from '../config/api-config.js';
 import type { AppContext } from '../context/app-context.js';
 import { createModelRoutingService } from '../modules/model-routing/model-routing-service.js';
+import { createNotificationRuntime } from '../notifications/create-notification-runtime.js';
 import { createGenReqId } from '../plugins/request-context.js';
 import { createHealthService } from '../services/health-service.js';
 import type { ApiQueueService } from '../services/queue-service.js';
@@ -68,7 +68,16 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const logger = options.logger ?? createConsoleLogger(config.serviceName);
   const enableHttpLogger = options.enableHttpLogger ?? config.environment !== 'test';
 
-  const emailSender = options.emailSender ?? new UnavailableEmailSender();
+  const notificationRuntime =
+    options.emailSender === undefined
+      ? createNotificationRuntime({
+          database,
+          queueService,
+          environment: config.environment,
+          emailDeliveryEnabled: config.auth.emailDeliveryEnabled,
+        })
+      : null;
+  const emailSender = options.emailSender ?? notificationRuntime!.emailSender;
   const auth =
     options.auth ??
     createAuth({

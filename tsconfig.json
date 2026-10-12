@@ -13,6 +13,7 @@
     { "path": "./packages/ai" },
     { "path": "./packages/realtime" },
     { "path": "./packages/billing" },
+    { "path": "./packages/notifications" },
     { "path": "./packages/db" },
     { "path": "./packages/ui" },
     { "path": "./apps/api" },

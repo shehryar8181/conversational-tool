@@ -17,6 +17,10 @@ import {
 } from '../jobs/registry.js';
 import { SYSTEM_PING_JOB } from '../jobs/system-ping.js';
 import { SYSTEM_ALWAYS_FAIL_JOB, SYSTEM_RETRY_ONCE_JOB } from '../jobs/test-jobs.js';
+import {
+  NOTIFICATION_EMAIL_DELIVER_JOB,
+  type NotificationEmailDeliverPayload,
+} from '../jobs/notification-email-deliver.js';
 import { USAGE_PERSIST_JOB, type UsagePersistPayload } from '../jobs/usage-persist.js';
 
 export interface EnqueueResult {
@@ -163,6 +167,18 @@ export class QueueManager {
   async enqueueUsagePersist(payload: UsagePersistPayload): Promise<EnqueueResult> {
     return this.addJob(USAGE_PERSIST_JOB, payload, {
       jobId: `usage:${payload.attemptId}`,
+    });
+  }
+
+  /**
+   * Enqueue durable email delivery retry. jobId = deliveryId for queue-level dedup.
+   * Payload must never include tokens or message bodies.
+   */
+  async enqueueNotificationEmailDeliver(
+    payload: NotificationEmailDeliverPayload,
+  ): Promise<EnqueueResult> {
+    return this.addJob(NOTIFICATION_EMAIL_DELIVER_JOB, payload, {
+      jobId: `email:${payload.deliveryId}`,
     });
   }
 

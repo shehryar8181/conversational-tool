@@ -9,11 +9,22 @@ export class FakeEmailSender implements AuthEmailSender {
   readonly messages: AuthEmailMessage[] = [];
 
   async send(message: AuthEmailMessage): Promise<void> {
+    const text =
+      message.text ??
+      (message.type === 'password_reset'
+        ? `Reset your password using this link: ${message.actionUrl}`
+        : `Verify your email using this link: ${message.actionUrl}`);
     this.messages.push({
       type: message.type,
       recipient: message.recipient,
-      subject: message.subject,
-      text: message.text,
+      actionUrl: message.actionUrl,
+      userId: message.userId,
+      recipientDisplayName: message.recipientDisplayName,
+      idempotencyKey: message.idempotencyKey,
+      subject:
+        message.subject ??
+        (message.type === 'password_reset' ? 'Reset your password' : 'Verify your email'),
+      text,
       html: message.html,
       correlationId: message.correlationId,
     });

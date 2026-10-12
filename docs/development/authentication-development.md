@@ -73,7 +73,7 @@ Cookie: <session cookie>
 
 ## Email-dependent flows
 
-Locally, password-reset / verification delivery uses the unavailable sender unless tests inject `FakeEmailSender`. Do not expect a real inbox. If delivery is enabled without a provider, the API returns a safe unavailable error — it does not claim the email was sent.
+Locally, password-reset / verification delivery uses the unavailable sender unless tests inject `FakeEmailSender` or `EMAIL_TRANSPORT` is configured (see [notifications-email.md](./notifications-email.md)). Do not expect a real inbox by default. If delivery is enabled without a provider, the API returns a safe unavailable error — it does not claim the email was sent. Canonical templates and durable delivery intents are owned by M47 (`@project/notifications`).
 
 ## Running auth tests
 

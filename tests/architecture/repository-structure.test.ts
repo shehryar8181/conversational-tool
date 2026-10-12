@@ -20,6 +20,7 @@ const requiredPackages = [
   'billing',
   'feature-flags',
   'prompts',
+  'notifications',
   'config',
   'telemetry',
 ];

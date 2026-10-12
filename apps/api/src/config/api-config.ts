@@ -3,6 +3,7 @@ import {
   loadAssistanceConfig,
   loadAuthConfig,
   loadDatabaseConfig,
+  loadEmailConfig,
   loadFeatureFlagsConfig,
   loadQueueConfig,
   loadRealtimeConfig,
@@ -14,6 +15,7 @@ import {
   type AssistanceConfig,
   type AuthConfig,
   type DatabaseConfig,
+  type EmailConfig,
   type FeatureFlagsConfig,
   type QueueConfig,
   type RealtimeConfig,
@@ -35,6 +37,7 @@ export interface ApiConfig {
   redis: RedisConfig;
   queue: QueueConfig;
   auth: AuthConfig;
+  email: EmailConfig;
   realtime: RealtimeConfig;
   transcription: TranscriptionConfig;
   assistance: AssistanceConfig;
@@ -63,6 +66,7 @@ export function loadApiConfig(): ApiConfig {
     redis: loadRedisConfig(),
     queue: loadQueueConfig(),
     auth,
+    email: loadEmailConfig({ environment: runtime.environment }),
     realtime: loadRealtimeConfig(),
     transcription: loadTranscriptionConfig(),
     assistance: loadAssistanceConfig(),
