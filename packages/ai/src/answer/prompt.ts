@@ -351,11 +351,7 @@ function buildScreenCodingAnswerInput(request: AnswerGenerationRequest): string 
     );
   }
 
-  lines.push(
-    '',
-    'Produce one coherent coding answer in answerText.',
-    'Do not start a specialized screen-debugging workflow (M29).',
-  );
+  // Closing produce / M29 boundary instructions live in buildScreenCodingGuidance (M54).
   return lines.join('\n');
 }
 
@@ -399,10 +395,6 @@ function buildScreenDebuggingAnswerInput(request: AnswerGenerationRequest): stri
     );
   }
 
-  lines.push(
-    '',
-    'Produce one coherent diagnostic answer in answerText.',
-    'Do not invent unreadable evidence. Do not execute code or claim access to the user environment.',
-  );
+  // Closing produce / evidence instructions live in buildScreenDebuggingGuidance (M54).
   return lines.join('\n');
 }

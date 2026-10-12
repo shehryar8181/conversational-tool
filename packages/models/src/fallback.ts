@@ -1,11 +1,14 @@
 /**
  * Failure categories that may advance to a configured compatible fallback model.
  * Structured categories only — do not parse free-form error messages here.
+ *
+ * M54: `timeout` is intentionally excluded. A client/application timeout does not
+ * prove the provider failed to process the request; falling back risks a second
+ * billable attempt for an uncertain outcome.
  */
 
 export const FALLBACK_ELIGIBLE_FAILURE_CATEGORIES = [
   'rate_limited',
-  'timeout',
   'network_error',
   'provider_unavailable',
   'unsupported_model',
@@ -22,6 +25,7 @@ export const FALLBACK_FORBIDDEN_FAILURE_CATEGORIES = [
   'invalid_response',
   'quota_exceeded',
   'cancelled',
+  'timeout',
   'unknown_provider_error',
 ] as const;
 

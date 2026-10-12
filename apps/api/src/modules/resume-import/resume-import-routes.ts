@@ -2,6 +2,10 @@ import type { FastifyInstance } from 'fastify';
 
 import { ApiError } from '../../errors/api-error.js';
 import {
+  aiRequestCoalesceKey,
+  createAiRequestCoalescer,
+} from '../../lib/ai-request-coalescer.js';
+import {
   createAuthenticatedRateLimitPreHandler,
   createInMemoryRateLimiter,
 } from '../../lib/in-memory-rate-limit.js';
@@ -29,6 +33,8 @@ const resumeAnalyzeRateLimit = createAuthenticatedRateLimitPreHandler(
   createInMemoryRateLimiter({ windowMs: 60_000, max: 20 }),
   'resume-analyze',
 );
+/** Coalesce concurrent analyze of the same import (M54). */
+const resumeAnalyzeCoalescer = createAiRequestCoalescer({ successTtlMs: 60_000 });
 
 export async function registerResumeImportRoutes(app: FastifyInstance): Promise<void> {
   const metering = createUsageMeteringService({
@@ -133,12 +139,16 @@ export async function registerResumeImportRoutes(app: FastifyInstance): Promise<
         throw new ApiError('UNAUTHENTICATED');
       }
       const params = request.params as { importId?: string };
-      if (!params.importId) {
+      const importId = params.importId;
+      if (!importId) {
         throw new ApiError('BAD_REQUEST', 'Import id is required.');
       }
       featureFlags.requireEnabled('resume_ai_analysis', { userId: identity.userId });
       parseRequest(analyzeResumeImportSchema, request.body);
-      const data = await service.analyze(identity.userId, params.importId);
+      const coalesceKey = aiRequestCoalesceKey('resume-analyze', identity.userId, importId);
+      const { value: data } = await resumeAnalyzeCoalescer.run(coalesceKey, () =>
+        service.analyze(identity.userId, importId),
+      );
       return { data };
     },
   );

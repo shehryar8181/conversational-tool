@@ -140,4 +140,16 @@ describe('shouldAttemptFallback', () => {
       }).reason,
     ).toBe('partial_output_emitted');
   });
+
+  it('does not fallback on timeout (uncertain provider outcome)', () => {
+    expect(
+      shouldAttemptFallback({
+        category: 'timeout',
+        allowFallback: true,
+        remainingCandidates: 1,
+        partialOutputEmitted: false,
+        cancelled: false,
+      }),
+    ).toEqual({ allowed: false, reason: 'not_retryable_category' });
+  });
 });

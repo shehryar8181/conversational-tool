@@ -74,7 +74,7 @@ describe('screen coding policy', () => {
     expect(input).toMatch(/signature/i);
     expect(input).toMatch(/unreadable|assumption|Do not invent/i);
     expect(input).not.toMatch(/Vision Understanding \(M27\)/i);
-    expect(input).toMatch(/Do not start a specialized screen-debugging workflow/i);
+    expect(input).toMatch(/Do not start an M29 debugging workflow/i);
   });
 
   it('does not pretend a coding problem exists when the user asks about unrelated UI', () => {

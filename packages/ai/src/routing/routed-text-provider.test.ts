@@ -80,6 +80,25 @@ describe('createRoutedTextModelProvider', () => {
     expect(inner.requests).toHaveLength(1);
   });
 
+  it('does not fallback on timeout without partial output (M54 uncertain outcome)', async () => {
+    const inner = new FakeTextModelProvider('factory-model');
+    inner.failWith = createAiProviderError('timeout');
+    const provider = createRoutedTextModelProvider({
+      provider: inner,
+      router: createRouter(),
+      defaultOperation: 'answer_generation',
+    });
+
+    await expect(
+      provider.generate({
+        instructions: 'sys',
+        input: 'hi',
+        maxOutputTokens: 16,
+      }),
+    ).rejects.toMatchObject({ category: 'timeout' });
+    expect(inner.requests).toHaveLength(1);
+  });
+
   it('does not fallback after partial stream output', async () => {
     const inner = new FakeTextModelProvider('factory-model');
     let deltas = 0;

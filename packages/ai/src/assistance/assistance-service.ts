@@ -18,6 +18,12 @@ import type {
   ConversationAssistanceService,
 } from './types.js';
 
+/**
+ * Detection returns a small JSON schema. Cap output tokens well below answer
+ * budgets so automatic evaluation does not reserve half of maxOutputTokens (M54).
+ */
+export const DEFAULT_DETECTION_MAX_OUTPUT_TOKENS = 384;
+
 export interface ConversationAssistanceServiceConfig {
   readonly textProvider: TextModelProvider;
   readonly maxOutputTokens: number;
@@ -74,7 +80,8 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
 
   constructor(config: ConversationAssistanceServiceConfig) {
     const detectionTokens = Math.min(
-      config.detectionMaxOutputTokens ?? Math.max(120, Math.floor(config.maxOutputTokens / 2)),
+      config.detectionMaxOutputTokens ??
+        Math.max(120, Math.min(DEFAULT_DETECTION_MAX_OUTPUT_TOKENS, config.maxOutputTokens)),
       config.maxOutputTokens,
     );
     const answerTokens = config.answerMaxOutputTokens ?? config.maxOutputTokens;

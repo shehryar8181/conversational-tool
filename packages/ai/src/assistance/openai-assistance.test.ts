@@ -149,6 +149,42 @@ describe('FakeConversationAssistanceService', () => {
 });
 
 describe('ConversationAssistanceService orchestration (M15 + M17)', () => {
+  it('caps default detection maxOutputTokens below large answer budgets (M54)', async () => {
+    const provider = new FakeTextModelProvider();
+    provider.responseText = JSON.stringify({
+      shouldSuggest: false,
+      triggerType: 'none',
+      questionText: '',
+      sourceSegmentId: null,
+      responseLanguage: null,
+      utteranceCompleteness: 'not_eligible',
+    });
+    const service = createConversationAssistanceService({
+      textProvider: provider,
+      maxOutputTokens: 2_000,
+    });
+
+    await service.generate({
+      requestId: '00000000-0000-4000-8000-0000000000d1',
+      automatic: true,
+      conversationMode: 'general',
+      responseStyle: 'concise',
+      outputLanguage: 'same',
+      segments: [
+        {
+          segmentId: 's-detect-cap',
+          text: 'Just a finished statement with no ask.',
+          language: 'en',
+          finalizedAtMs: 1,
+        },
+      ],
+    });
+
+    expect(provider.requests).toHaveLength(1);
+    expect(provider.requests[0]?.maxOutputTokens).toBe(384);
+    expect(provider.requests[0]?.operationId).toContain(':detect');
+  });
+
   it('detects then generates an answer through separate services', async () => {
     const detection = new FakeQuestionDetectionService();
     const answerEngine = new FakeAnswerEngine();

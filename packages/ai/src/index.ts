@@ -142,6 +142,16 @@ export {
   type OpenAiAssistanceServiceConfig,
 } from './assistance/openai-assistance.js';
 
+export { DEFAULT_DETECTION_MAX_OUTPUT_TOKENS } from './assistance/assistance-service.js';
+
+export {
+  estimateUsageCost,
+  type UsageCostEstimate,
+  type UsageCostEstimateStatus,
+  type UsageCostRates,
+  type UsageCostUnits,
+} from './cost/estimate-usage-cost.js';
+
 export { FakeConversationAssistanceService } from './assistance/fake-assistance.js';
 
 export {

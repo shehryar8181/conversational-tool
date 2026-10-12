@@ -397,6 +397,22 @@ export class ResumeImportService {
     if (row.status === 'discarded' || row.status === 'saved') {
       throw new ApiError('CONFLICT', 'This resume import is no longer active.');
     }
+    // M54: already-analyzed imports must not trigger another paid extraction.
+    if (row.status === 'analyzed' && row.structuredDraft) {
+      try {
+        const existing = await profiles.findByOwner(userId);
+        const conflicts = detectProfileConflicts(
+          existing,
+          row.structuredDraft as ResumeStructuredDraftBody,
+        );
+        return {
+          import: toImportResponse(row, { providerLabel: this.providerLabel() }),
+          conflicts,
+        };
+      } catch (error) {
+        throw mapDatabaseErrorToApi(error);
+      }
+    }
     if (!row.extractedText) {
       throw new ApiError('CONFLICT', 'Extracted resume text is no longer available for analysis.');
     }

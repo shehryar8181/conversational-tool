@@ -62,4 +62,4 @@ Token sums exclude events with unavailable measurement metadata rather than inve
 
 ## Out of scope
 
-Quotas, entitlements, Stripe, pricing admin, feature flags, model routing, cost optimization, full analytics UI.
+Quotas, entitlements, Stripe, pricing admin, feature flags, model routing, full analytics UI. Cost-efficiency work that consumes this ledger lives in [ai-cost-optimization.md](./ai-cost-optimization.md) (M54) and must not replace metering semantics.

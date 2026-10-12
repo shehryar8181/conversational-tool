@@ -4,6 +4,10 @@ import { isAssistanceServiceError } from '@project/ai';
 
 import { ApiError, isApiError } from '../../errors/api-error.js';
 import {
+  aiRequestCoalesceKey,
+  createAiRequestCoalescer,
+} from '../../lib/ai-request-coalescer.js';
+import {
   createAuthenticatedRateLimitPreHandler,
   createInMemoryRateLimiter,
 } from '../../lib/in-memory-rate-limit.js';
@@ -24,6 +28,8 @@ const languageBarrierRateLimit = createAuthenticatedRateLimitPreHandler(
   createInMemoryRateLimiter({ windowMs: 60_000, max: 60 }),
   'language-barrier',
 );
+/** Deduplicate identical requestId retries / concurrent posts (M54). */
+const languageBarrierCoalescer = createAiRequestCoalescer({ successTtlMs: 60_000 });
 
 function mapAssistanceError(error: unknown): never {
   if (isApiError(error)) {
@@ -114,11 +120,21 @@ export async function registerLanguageBarrierRoutes(app: FastifyInstance): Promi
       featureFlags.requireEnabled('language_barrier', { userId: identity.userId });
       const body = parseRequest(languageBarrierTranslateRequestSchema, request.body);
       try {
-        const data = await createService(request, identity.userId, featureFlags).translate(body);
-        void new ProductAnalyticsService(
-          request.server.appContext.database.db,
-          request.server.appContext.logger,
-        ).recordFeatureUse(identity.userId, 'language_barrier_assistance', 'desktop');
+        const coalesceKey = aiRequestCoalesceKey(
+          'language-barrier-translate',
+          identity.userId,
+          body.requestId,
+        );
+        const { value: data, coalesced } = await languageBarrierCoalescer.run(
+          coalesceKey,
+          () => createService(request, identity.userId, featureFlags).translate(body),
+        );
+        if (!coalesced) {
+          void new ProductAnalyticsService(
+            request.server.appContext.database.db,
+            request.server.appContext.logger,
+          ).recordFeatureUse(identity.userId, 'language_barrier_assistance', 'desktop');
+        }
         return { data };
       } catch (error) {
         mapAssistanceError(error);
@@ -147,11 +163,21 @@ export async function registerLanguageBarrierRoutes(app: FastifyInstance): Promi
       featureFlags.requireEnabled('language_barrier', { userId: identity.userId });
       const body = parseRequest(languageBarrierSuggestReplyRequestSchema, request.body);
       try {
-        const data = await createService(request, identity.userId, featureFlags).suggestReply(body);
-        void new ProductAnalyticsService(
-          request.server.appContext.database.db,
-          request.server.appContext.logger,
-        ).recordFeatureUse(identity.userId, 'language_barrier_assistance', 'desktop');
+        const coalesceKey = aiRequestCoalesceKey(
+          'language-barrier-suggest',
+          identity.userId,
+          body.requestId,
+        );
+        const { value: data, coalesced } = await languageBarrierCoalescer.run(
+          coalesceKey,
+          () => createService(request, identity.userId, featureFlags).suggestReply(body),
+        );
+        if (!coalesced) {
+          void new ProductAnalyticsService(
+            request.server.appContext.database.db,
+            request.server.appContext.logger,
+          ).recordFeatureUse(identity.userId, 'language_barrier_assistance', 'desktop');
+        }
         return { data };
       } catch (error) {
         mapAssistanceError(error);

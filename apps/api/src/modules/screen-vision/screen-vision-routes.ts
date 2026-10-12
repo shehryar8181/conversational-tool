@@ -4,6 +4,10 @@ import { isAssistanceServiceError } from '@project/ai';
 
 import { ApiError, isApiError } from '../../errors/api-error.js';
 import {
+  aiRequestCoalesceKey,
+  createAiRequestCoalescer,
+} from '../../lib/ai-request-coalescer.js';
+import {
   createAuthenticatedRateLimitPreHandler,
   createInMemoryRateLimiter,
 } from '../../lib/in-memory-rate-limit.js';
@@ -22,6 +26,8 @@ const screenVisionRateLimit = createAuthenticatedRateLimitPreHandler(
   createInMemoryRateLimiter({ windowMs: 60_000, max: 30 }),
   'screen-vision',
 );
+/** Deduplicate identical requestId retries / concurrent posts (M54). */
+const screenVisionCoalescer = createAiRequestCoalescer({ successTtlMs: 60_000 });
 
 function mapAssistanceError(error: unknown): never {
   if (isApiError(error)) {
@@ -98,26 +104,35 @@ export async function registerScreenVisionRoutes(app: FastifyInstance): Promise<
       });
 
       try {
-        const service = new ScreenVisionService({
-          config,
-          metering,
-          admission,
-          featureFlags,
-          modelRouter: request.server.appContext.modelRouting?.router,
-          userId: identity.userId,
-        });
-        const data = await service.understand(body);
-        const analytics = new ProductAnalyticsService(
-          request.server.appContext.database.db,
-          request.server.appContext.logger,
+        const coalesceKey = aiRequestCoalesceKey(
+          'screen-vision',
+          identity.userId,
+          body.requestId,
         );
-        const feature =
-          body.purpose === 'coding'
-            ? ('coding_assistance' as const)
-            : body.purpose === 'debugging'
-              ? ('debugging_assistance' as const)
-              : ('screen_assistance' as const);
-        void analytics.recordFeatureUse(identity.userId, feature, 'desktop');
+        const { value: data, coalesced } = await screenVisionCoalescer.run(coalesceKey, async () => {
+          const service = new ScreenVisionService({
+            config,
+            metering,
+            admission,
+            featureFlags,
+            modelRouter: request.server.appContext.modelRouting?.router,
+            userId: identity.userId,
+          });
+          return service.understand(body);
+        });
+        if (!coalesced) {
+          const analytics = new ProductAnalyticsService(
+            request.server.appContext.database.db,
+            request.server.appContext.logger,
+          );
+          const feature =
+            body.purpose === 'coding'
+              ? ('coding_assistance' as const)
+              : body.purpose === 'debugging'
+                ? ('debugging_assistance' as const)
+                : ('screen_assistance' as const);
+          void analytics.recordFeatureUse(identity.userId, feature, 'desktop');
+        }
         return { data };
       } catch (error) {
         mapAssistanceError(error);
