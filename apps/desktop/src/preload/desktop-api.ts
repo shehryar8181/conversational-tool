@@ -10,6 +10,7 @@ import type {
   DesktopAuthApi,
   DesktopConversationHistoryApi,
   DesktopProfessionalProfileApi,
+  DesktopResumeImportApi,
   DesktopRealtimeApi,
   DesktopScreenCaptureApi,
   DesktopScreenChangeApi,
@@ -24,6 +25,10 @@ import type {
   RecordConversationHistoryTurnInput,
 } from '../shared/types/conversation-history-types.js';
 import type { UpsertProfessionalProfileInput } from '../shared/types/professional-profile-types.js';
+import type {
+  ResumeStructuredDraft,
+  UploadResumeImportInput,
+} from '../shared/types/resume-import-types.js';
 import type {
   AssistanceConfigureRequest,
   AssistanceRequestRequest,
@@ -159,6 +164,26 @@ function createProfessionalProfileApi(): DesktopProfessionalProfileApi {
   };
 }
 
+function createResumeImportApi(): DesktopResumeImportApi {
+  return {
+    upload: (input: UploadResumeImportInput) =>
+      ipcRenderer.invoke(IpcInvokeChannels.resumeImportUpload, input),
+    getPending: () => ipcRenderer.invoke(IpcInvokeChannels.resumeImportGetPending),
+    analyze: (importId: string) =>
+      ipcRenderer.invoke(IpcInvokeChannels.resumeImportAnalyze, { importId }),
+    updateDraft: (importId: string, draft: ResumeStructuredDraft) =>
+      ipcRenderer.invoke(IpcInvokeChannels.resumeImportUpdateDraft, { importId, draft }),
+    confirm: (importId, draft, acceptedOverwriteFields) =>
+      ipcRenderer.invoke(IpcInvokeChannels.resumeImportConfirm, {
+        importId,
+        draft,
+        acceptedOverwriteFields,
+      }),
+    discard: (importId: string) =>
+      ipcRenderer.invoke(IpcInvokeChannels.resumeImportDiscard, { importId }),
+  };
+}
+
 function createConversationHistoryApi(): DesktopConversationHistoryApi {
   return {
     list: (request: ConversationHistoryListRequest = {}) =>
@@ -233,6 +258,7 @@ export function createDesktopApi(): DesktopAPI {
     assistance: createAssistanceApi(),
     audioSources: createAudioSourcesApi(),
     professionalProfile: createProfessionalProfileApi(),
+    resumeImport: createResumeImportApi(),
     conversationHistory: createConversationHistoryApi(),
     screenCapture: createScreenCaptureApi(),
     screenChange: createScreenChangeApi(),

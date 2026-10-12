@@ -115,6 +115,14 @@ function createMockApi(overrides?: {
       delete: vi.fn(async () => ({ ok: true as const, deleted: false })),
       ...overrides?.professionalProfile,
     },
+    resumeImport: {
+      upload: vi.fn(async () => ({ ok: false as const, message: 'not implemented in mock' })),
+      getPending: vi.fn(async () => ({ ok: true as const, import: null })),
+      analyze: vi.fn(async () => ({ ok: false as const, message: 'not implemented in mock' })),
+      updateDraft: vi.fn(async () => ({ ok: false as const, message: 'not implemented in mock' })),
+      confirm: vi.fn(async () => ({ ok: false as const, message: 'not implemented in mock' })),
+      discard: vi.fn(async () => ({ ok: true as const, discarded: false })),
+    },
     conversationHistory: {
       list: vi.fn(async () => ({ ok: true as const, sessions: [], page: 1, pageSize: 20, total: 0 })),
       get: vi.fn(async () => ({ ok: false as const, message: 'not implemented in mock' })),

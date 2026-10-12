@@ -15,11 +15,16 @@ import {
 } from '@project/ui';
 
 import type { DesktopAuthUser } from '../../../../shared/types/auth-types.js';
+import type { DesktopAPI } from '../../../../shared/types/desktop-api.js';
 import type { ProfessionalProfileDraft } from '../../../../shared/types/professional-profile-types.js';
 import type { ProfileSaveState } from '../state/use-desktop-professional-profile.js';
+import { useDesktopResumeImport } from '../state/use-desktop-resume-import.js';
+import { ResumeImportSection } from './resume-import-section.js';
 
 export interface ProfessionalProfilePanelProps {
   readonly user: DesktopAuthUser | null;
+  readonly api: DesktopAPI | null;
+  readonly authenticated: boolean;
   readonly draft: ProfessionalProfileDraft;
   readonly dirty: boolean;
   readonly loading: boolean;
@@ -30,11 +35,14 @@ export interface ProfessionalProfilePanelProps {
   readonly onSave: () => void;
   readonly onDiscard: () => void;
   readonly onDelete: () => void;
+  readonly onReloadProfile: () => void;
   readonly onBack: () => void;
 }
 
 export function ProfessionalProfilePanel({
   user,
+  api,
+  authenticated,
   draft,
   dirty,
   loading,
@@ -45,8 +53,16 @@ export function ProfessionalProfilePanel({
   onSave,
   onDiscard,
   onDelete,
+  onReloadProfile,
   onBack,
 }: ProfessionalProfilePanelProps) {
+  const resumeImport = useDesktopResumeImport({
+    api,
+    authenticated,
+    onAppliedToDraft: (next) => onChange(next),
+    onSaved: onReloadProfile,
+  });
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
       <Stack gap="md">
@@ -62,6 +78,12 @@ export function ProfessionalProfilePanel({
             Back
           </Button>
         </div>
+
+        <ResumeImportSection
+          resumeImport={resumeImport}
+          draft={draft}
+          disabled={loading || saveState === 'saving'}
+        />
 
         <Card>
           <CardHeader className="pb-2">
@@ -178,12 +200,66 @@ export function ProfessionalProfilePanel({
 
         <Card>
           <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Employment, certifications, languages, links</CardTitle>
+            <CardDescription>
+              Experiences use <code>Employer | Title | start-end | summary</code>. Languages use{' '}
+              <code>Name | proficiency</code>. Links use <code>Label | URL</code>.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Stack gap="sm">
+              <div className="grid gap-1">
+                <Label htmlFor="profile-experiences">Employment history (optional)</Label>
+                <Textarea
+                  id="profile-experiences"
+                  value={draft.experiencesText}
+                  onChange={(event) => onChange({ experiencesText: event.target.value })}
+                  rows={4}
+                  disabled={loading || saveState === 'saving'}
+                />
+              </div>
+              <div className="grid gap-1">
+                <Label htmlFor="profile-certifications">Certifications (optional)</Label>
+                <Textarea
+                  id="profile-certifications"
+                  value={draft.certificationsText}
+                  onChange={(event) => onChange({ certificationsText: event.target.value })}
+                  rows={2}
+                  disabled={loading || saveState === 'saving'}
+                />
+              </div>
+              <div className="grid gap-1">
+                <Label htmlFor="profile-languages">Languages (optional)</Label>
+                <Textarea
+                  id="profile-languages"
+                  value={draft.languagesText}
+                  onChange={(event) => onChange({ languagesText: event.target.value })}
+                  rows={2}
+                  disabled={loading || saveState === 'saving'}
+                />
+              </div>
+              <div className="grid gap-1">
+                <Label htmlFor="profile-links">Portfolio / profile links (optional)</Label>
+                <Textarea
+                  id="profile-links"
+                  value={draft.linksText}
+                  onChange={(event) => onChange({ linksText: event.target.value })}
+                  rows={2}
+                  disabled={loading || saveState === 'saving'}
+                />
+              </div>
+            </Stack>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
             <CardTitle className="text-sm">Education and goals</CardTitle>
           </CardHeader>
           <CardContent>
             <Stack gap="sm">
               <div className="grid gap-1">
-                <Label htmlFor="profile-education">Education / certifications (optional)</Label>
+                <Label htmlFor="profile-education">Education (optional)</Label>
                 <Textarea
                   id="profile-education"
                   value={draft.education}

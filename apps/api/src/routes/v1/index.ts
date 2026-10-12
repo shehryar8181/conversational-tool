@@ -5,6 +5,7 @@ import { registerAdminRoutes } from '../../modules/admin/index.js';
 import { registerConversationHistoryRoutes } from '../../modules/conversation-history/index.js';
 import { registerDeviceRoutes } from '../../modules/devices/index.js';
 import { registerProfessionalProfileRoutes } from '../../modules/professional-profile/index.js';
+import { registerResumeImportRoutes } from '../../modules/resume-import/index.js';
 import { registerLanguageBarrierRoutes } from '../../modules/language-barrier/index.js';
 import { registerScreenVisionRoutes } from '../../modules/screen-vision/index.js';
 import { registerSessionRoutes } from '../../modules/sessions/index.js';
@@ -53,6 +54,7 @@ export async function registerV1Routes(app: FastifyInstance): Promise<void> {
 
       await registerAccountRoutes(v1);
       await registerProfessionalProfileRoutes(v1);
+      await registerResumeImportRoutes(v1);
       await registerConversationHistoryRoutes(v1);
       await registerScreenVisionRoutes(v1);
       await registerLanguageBarrierRoutes(v1);

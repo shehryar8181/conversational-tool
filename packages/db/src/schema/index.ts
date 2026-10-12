@@ -37,10 +37,20 @@ export { users, type NewUserRow, type UserRow } from './users.js';
 export {
   userProfessionalProfiles,
   type NewUserProfessionalProfileRow,
+  type ProfessionalProfileExperience,
+  type ProfessionalProfileLanguage,
+  type ProfessionalProfileLink,
   type ProfessionalProfileProject,
   type ProfessionalProfileSkill,
   type UserProfessionalProfileRow,
 } from './user-professional-profiles.js';
+export {
+  resumeImports,
+  type NewResumeImportRow,
+  type ResumeImportRow,
+  type ResumeImportStatus,
+  type ResumeStructuredDraft,
+} from './resume-imports.js';
 export {
   workspaceMembers,
   type NewWorkspaceMemberRow,

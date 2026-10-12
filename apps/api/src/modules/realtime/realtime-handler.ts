@@ -135,6 +135,10 @@ export async function acceptRealtimeConnection(
         achievements: row.achievements,
         education: row.education,
         goals: row.goals,
+        experiences: row.experiences,
+        certifications: row.certifications,
+        languages: row.languages,
+        links: row.links,
         personalizationEnabled: row.personalizationEnabled,
       };
     },

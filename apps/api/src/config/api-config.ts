@@ -6,6 +6,7 @@ import {
   loadQueueConfig,
   loadRealtimeConfig,
   loadRedisConfig,
+  loadResumeImportConfig,
   loadRuntimeConfig,
   loadTranscriptionConfig,
   type ApiHttpConfig,
@@ -15,6 +16,7 @@ import {
   type QueueConfig,
   type RealtimeConfig,
   type RedisConfig,
+  type ResumeImportConfig,
   type TranscriptionConfig,
 } from '@project/config';
 
@@ -34,6 +36,7 @@ export interface ApiConfig {
   realtime: RealtimeConfig;
   transcription: TranscriptionConfig;
   assistance: AssistanceConfig;
+  resumeImport: ResumeImportConfig;
 }
 
 export function loadApiConfig(): ApiConfig {
@@ -60,5 +63,6 @@ export function loadApiConfig(): ApiConfig {
     realtime: loadRealtimeConfig(),
     transcription: loadTranscriptionConfig(),
     assistance: loadAssistanceConfig(),
+    resumeImport: loadResumeImportConfig(),
   };
 }

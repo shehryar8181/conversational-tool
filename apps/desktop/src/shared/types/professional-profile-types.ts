@@ -3,6 +3,24 @@ export interface ProfessionalProfileProject {
   readonly description: string;
 }
 
+export interface ProfessionalProfileExperience {
+  readonly title: string;
+  readonly employer: string;
+  readonly startDate?: string | null;
+  readonly endDate?: string | null;
+  readonly summary?: string | null;
+}
+
+export interface ProfessionalProfileLanguage {
+  readonly name: string;
+  readonly proficiency?: string | null;
+}
+
+export interface ProfessionalProfileLink {
+  readonly label: string;
+  readonly url: string;
+}
+
 export interface ProfessionalProfile {
   readonly id: string;
   readonly userId: string;
@@ -14,6 +32,10 @@ export interface ProfessionalProfile {
   readonly achievements: readonly string[];
   readonly education: string | null;
   readonly goals: string | null;
+  readonly experiences: readonly ProfessionalProfileExperience[];
+  readonly certifications: readonly string[];
+  readonly languages: readonly ProfessionalProfileLanguage[];
+  readonly links: readonly ProfessionalProfileLink[];
   readonly personalizationEnabled: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
@@ -28,6 +50,10 @@ export interface ProfessionalProfileDraft {
   readonly achievementsText: string;
   readonly education: string;
   readonly goals: string;
+  readonly experiencesText: string;
+  readonly certificationsText: string;
+  readonly languagesText: string;
+  readonly linksText: string;
 }
 
 export interface UpsertProfessionalProfileInput {
@@ -39,6 +65,10 @@ export interface UpsertProfessionalProfileInput {
   readonly achievements?: readonly string[];
   readonly education?: string | null;
   readonly goals?: string | null;
+  readonly experiences?: readonly ProfessionalProfileExperience[];
+  readonly certifications?: readonly string[];
+  readonly languages?: readonly ProfessionalProfileLanguage[];
+  readonly links?: readonly ProfessionalProfileLink[];
   readonly personalizationEnabled?: boolean;
 }
 

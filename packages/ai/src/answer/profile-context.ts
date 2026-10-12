@@ -14,6 +14,17 @@ export interface UserProfileFacts {
   readonly achievements?: readonly string[];
   readonly education?: string | null;
   readonly goals?: string | null;
+  /** M36 employment history — only user-confirmed facts. */
+  readonly experiences?: readonly {
+    readonly title: string;
+    readonly employer: string;
+    readonly startDate?: string | null;
+    readonly endDate?: string | null;
+    readonly summary?: string | null;
+  }[];
+  readonly certifications?: readonly string[];
+  readonly languages?: readonly { readonly name: string; readonly proficiency?: string | null }[];
+  readonly links?: readonly { readonly label: string; readonly url: string }[];
   readonly personalizationEnabled: boolean;
 }
 
@@ -53,7 +64,11 @@ function profileIsEmpty(profile: UserProfileFacts): boolean {
     (profile.projects?.length ?? 0) === 0 &&
     (profile.achievements?.length ?? 0) === 0 &&
     !hasContent(profile.education) &&
-    !hasContent(profile.goals)
+    !hasContent(profile.goals) &&
+    (profile.experiences?.length ?? 0) === 0 &&
+    (profile.certifications?.length ?? 0) === 0 &&
+    (profile.languages?.length ?? 0) === 0 &&
+    (profile.links?.length ?? 0) === 0
   );
 }
 
@@ -188,6 +203,28 @@ export function selectProfileContext(
         budget,
       );
     }
+    if (profile.experiences && profile.experiences.length > 0) {
+      for (const experience of profile.experiences.slice(0, 4)) {
+        const dates = [experience.startDate, experience.endDate]
+          .map((part) => (typeof part === 'string' ? part.trim() : ''))
+          .filter(Boolean)
+          .join('–');
+        const summary =
+          typeof experience.summary === 'string' && experience.summary.trim()
+            ? ` — ${experience.summary.trim()}`
+            : '';
+        const datePart = dates ? ` (${dates})` : '';
+        if (
+          !pushBounded(
+            lines,
+            `Experience (user-provided): ${experience.title.trim()} at ${experience.employer.trim()}${datePart}${summary}`,
+            budget,
+          )
+        ) {
+          break;
+        }
+      }
+    }
   }
 
   if (includeSkills && profile.skills && profile.skills.length > 0) {
@@ -247,6 +284,28 @@ export function selectProfileContext(
       `Education/certifications (user-provided): ${profile.education.trim()}`,
       budget,
     );
+  }
+
+  if (includeEducation && profile.certifications && profile.certifications.length > 0) {
+    used.add('education');
+    pushBounded(
+      lines,
+      `Certifications (user-provided; not independently verified): ${profile.certifications.slice(0, 6).join('; ')}`,
+      budget,
+    );
+  }
+
+  if (includeSkills && profile.languages && profile.languages.length > 0) {
+    used.add('skills');
+    const languageLine = profile.languages
+      .slice(0, 8)
+      .map((entry) =>
+        entry.proficiency?.trim()
+          ? `${entry.name.trim()} (${entry.proficiency.trim()})`
+          : entry.name.trim(),
+      )
+      .join(', ');
+    pushBounded(lines, `Languages (user-provided): ${languageLine}`, budget);
   }
 
   if (includeGoals && hasContent(profile.goals)) {

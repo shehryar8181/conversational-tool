@@ -28,6 +28,22 @@ function toResponse(row: UserProfessionalProfileRow): ProfessionalProfileRespons
     achievements: [...row.achievements],
     education: row.education,
     goals: row.goals,
+    experiences: (row.experiences ?? []).map((experience) => ({
+      title: experience.title,
+      employer: experience.employer,
+      startDate: experience.startDate ?? null,
+      endDate: experience.endDate ?? null,
+      summary: experience.summary ?? null,
+    })),
+    certifications: [...(row.certifications ?? [])],
+    languages: (row.languages ?? []).map((language) => ({
+      name: language.name,
+      proficiency: language.proficiency ?? null,
+    })),
+    links: (row.links ?? []).map((link) => ({
+      label: link.label,
+      url: link.url,
+    })),
     personalizationEnabled: row.personalizationEnabled,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

@@ -9,7 +9,7 @@ Explicit, user-owned professional context that can optionally personalize M17 an
 | Account identity        | `users` (`/api/v1/me`)             | Email, display name, auth       |
 | Professional context    | `user_professional_profiles` (M19) | Optional answer personalization |
 | Conversation history    | Not persisted (M30/M31 later)      | Transient stream context only   |
-| Resume upload / extract | Out of scope (M36)                 | Not implemented                 |
+| Resume upload / extract | `resume_imports` + profile fields (M36) | Explicit import → review → save |
 
 ## Schema
 
@@ -18,8 +18,10 @@ Table: `user_professional_profiles`
 - One row per authenticated user (`user_id` unique, FK → `users.id` ON DELETE CASCADE)
 - Optional text fields: summary, role, industry, education, goals
 - Bounded JSON lists: skills, projects `{title,description}`, achievements
+- M36 lists: experiences, certifications, languages, links
 - `personalization_enabled` boolean, **default false**
 - Timestamps: `created_at`, `updated_at`
+- Resume imports: see [resume-profile-intelligence.md](./resume-profile-intelligence.md)
 
 Account email/display name are not duplicated here.
 
@@ -80,4 +82,4 @@ Automated tests use mocks / provider-free paths. Live answer-personalization qua
 
 ## Out of scope
 
-M20 Behavioral Interview Mode reuses this profile selection for STAR-oriented answers (see [behavioral-interview-mode.md](./behavioral-interview-mode.md)). Still out of scope: M21–M24 modes, M30/M31 history, M36 resume ingestion, admin profile browsing, and automatic enrichment.
+M20 Behavioral Interview Mode reuses this profile selection for STAR-oriented answers (see [behavioral-interview-mode.md](./behavioral-interview-mode.md)). M36 adds resume import with explicit review/consent (see [resume-profile-intelligence.md](./resume-profile-intelligence.md)). Still out of scope: admin profile browsing and automatic enrichment without consent.

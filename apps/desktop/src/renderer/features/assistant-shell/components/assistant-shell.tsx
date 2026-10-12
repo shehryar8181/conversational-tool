@@ -212,6 +212,7 @@ export function AssistantShell() {
         }}
       />
       <AssistantContent
+        api={api}
         shellState={state}
         authSnapshot={snapshot}
         realtimeSnapshot={realtimeSnapshot}
@@ -292,6 +293,9 @@ export function AssistantShell() {
         onProfileDiscard={professionalProfile.discard}
         onProfileDelete={() => {
           void professionalProfile.remove();
+        }}
+        onProfileReload={() => {
+          void professionalProfile.refresh();
         }}
         onOpenAssistant={() => setActiveView('assistant')}
         onAssistanceModeChange={(mode) => {

@@ -21,9 +21,31 @@ export interface ProfessionalProfileProject {
   readonly description: string;
 }
 
+/** Employment history entry (M36 resume-derived or user-entered). */
+export interface ProfessionalProfileExperience {
+  readonly title: string;
+  readonly employer: string;
+  readonly startDate?: string | null;
+  readonly endDate?: string | null;
+  readonly summary?: string | null;
+}
+
+/** Spoken/written language with optional stated proficiency. */
+export interface ProfessionalProfileLanguage {
+  readonly name: string;
+  readonly proficiency?: string | null;
+}
+
+/** Portfolio / professional link explicitly provided by the user. */
+export interface ProfessionalProfileLink {
+  readonly label: string;
+  readonly url: string;
+}
+
 /**
  * Explicit user-owned professional context for M19 answer personalization.
  * Account identity (email / display name) stays on `users` — not duplicated here.
+ * M36 extends this row with resume-derived fields after explicit user confirmation.
  */
 export const userProfessionalProfiles = pgTable(
   'user_professional_profiles',
@@ -40,6 +62,14 @@ export const userProfessionalProfiles = pgTable(
     achievements: jsonb('achievements').$type<string[]>().notNull().default([]),
     education: text('education'),
     goals: text('goals'),
+    /** Employment history (M36). Empty until user confirms resume facts or enters manually. */
+    experiences: jsonb('experiences')
+      .$type<ProfessionalProfileExperience[]>()
+      .notNull()
+      .default([]),
+    certifications: jsonb('certifications').$type<string[]>().notNull().default([]),
+    languages: jsonb('languages').$type<ProfessionalProfileLanguage[]>().notNull().default([]),
+    links: jsonb('links').$type<ProfessionalProfileLink[]>().notNull().default([]),
     /** When false, profile facts must not be sent to the answer engine. Default OFF. */
     personalizationEnabled: boolean('personalization_enabled').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),

@@ -7,6 +7,9 @@ import { createId } from '../lib/identifiers.js';
 import { utcNow } from '../lib/timestamps.js';
 import {
   userProfessionalProfiles,
+  type ProfessionalProfileExperience,
+  type ProfessionalProfileLanguage,
+  type ProfessionalProfileLink,
   type ProfessionalProfileProject,
   type UserProfessionalProfileRow,
 } from '../schema/user-professional-profiles.js';
@@ -22,6 +25,10 @@ export interface UpsertProfessionalProfileInput {
   readonly achievements?: readonly string[];
   readonly education?: string | null;
   readonly goals?: string | null;
+  readonly experiences?: readonly ProfessionalProfileExperience[];
+  readonly certifications?: readonly string[];
+  readonly languages?: readonly ProfessionalProfileLanguage[];
+  readonly links?: readonly ProfessionalProfileLink[];
   readonly personalizationEnabled?: boolean;
 }
 
@@ -78,6 +85,14 @@ export class ProfessionalProfileRepository {
           : (existing?.education ?? null),
       goals:
         input.goals !== undefined ? normalizeOptionalText(input.goals) : (existing?.goals ?? null),
+      experiences:
+        input.experiences !== undefined ? [...input.experiences] : (existing?.experiences ?? []),
+      certifications:
+        input.certifications !== undefined
+          ? [...input.certifications]
+          : (existing?.certifications ?? []),
+      languages: input.languages !== undefined ? [...input.languages] : (existing?.languages ?? []),
+      links: input.links !== undefined ? [...input.links] : (existing?.links ?? []),
       personalizationEnabled:
         input.personalizationEnabled !== undefined
           ? input.personalizationEnabled

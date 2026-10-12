@@ -36,6 +36,14 @@ import type {
   UpsertProfessionalProfileInput,
 } from './professional-profile-types.js';
 import type {
+  ResumeImportConfirmResult,
+  ResumeImportDiscardResult,
+  ResumeImportMutationResult,
+  ResumeImportPendingResult,
+  ResumeStructuredDraft,
+  UploadResumeImportInput,
+} from './resume-import-types.js';
+import type {
   ScreenCaptureCaptureRequest,
   ScreenCaptureCaptureResult,
   ScreenCaptureListSourcesResult,
@@ -123,6 +131,22 @@ export interface DesktopProfessionalProfileApi {
   delete(): Promise<ProfessionalProfileDeleteResult>;
 }
 
+export interface DesktopResumeImportApi {
+  upload(input: UploadResumeImportInput): Promise<ResumeImportMutationResult>;
+  getPending(): Promise<ResumeImportPendingResult>;
+  analyze(importId: string): Promise<ResumeImportMutationResult>;
+  updateDraft(
+    importId: string,
+    draft: ResumeStructuredDraft,
+  ): Promise<ResumeImportMutationResult>;
+  confirm(
+    importId: string,
+    draft: ResumeStructuredDraft,
+    acceptedOverwriteFields?: readonly string[],
+  ): Promise<ResumeImportConfirmResult>;
+  discard(importId: string): Promise<ResumeImportDiscardResult>;
+}
+
 export interface DesktopConversationHistoryApi {
   list(request?: ConversationHistoryListRequest): Promise<ConversationHistoryListResult>;
   get(sessionId: string): Promise<ConversationHistoryDetailResult>;
@@ -166,6 +190,7 @@ export interface DesktopAPI {
   assistance: DesktopAssistanceApi;
   audioSources: DesktopAudioSourcesApi;
   professionalProfile: DesktopProfessionalProfileApi;
+  resumeImport: DesktopResumeImportApi;
   conversationHistory: DesktopConversationHistoryApi;
   screenCapture: DesktopScreenCaptureApi;
   screenChange: DesktopScreenChangeApi;

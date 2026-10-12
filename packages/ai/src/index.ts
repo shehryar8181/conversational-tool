@@ -196,6 +196,19 @@ export {
 } from './answer/profile-context.js';
 
 export {
+  RESUME_EXTRACTION_INSTRUCTIONS,
+  RESUME_EXTRACTION_JSON_SCHEMA,
+  RESUME_EXTRACTION_SCHEMA_NAME,
+  buildResumeExtractionRequest,
+  extractResumeFactsWithProvider,
+  parseResumeExtractionResponse,
+  type ExtractedResumeDraft,
+  type ExtractedResumeExperience,
+  type ExtractedResumeLanguage,
+  type ExtractedResumeLink,
+} from './answer/resume-extraction.js';
+
+export {
   buildBehavioralInterviewGuidance,
   classifyBehavioralCategory,
   hasUsableBehavioralProfileFacts,

@@ -4,6 +4,7 @@ import { createAudioSourceHandlers } from '../audio/audio-source-handlers.js';
 import { createAuthHandlers, type AuthHandlerContext } from '../auth/auth-handlers.js';
 import { createConversationHistoryHandlers } from '../conversation-history/conversation-history-handlers.js';
 import { createProfessionalProfileHandlers } from '../professional-profile/professional-profile-handlers.js';
+import { createResumeImportHandlers } from '../resume-import/resume-import-handlers.js';
 import { createAssistanceHandlers } from '../realtime/assistance-handlers.js';
 import { createRealtimeHandlers } from '../realtime/realtime-handlers.js';
 import { createTranscriptionHandlers } from '../realtime/transcription-handlers.js';
@@ -36,6 +37,7 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
   const transcriptionHandlers = createTranscriptionHandlers(context);
   const assistanceHandlers = createAssistanceHandlers(context);
   const professionalProfileHandlers = createProfessionalProfileHandlers(context);
+  const resumeImportHandlers = createResumeImportHandlers(context);
   const conversationHistoryHandlers = createConversationHistoryHandlers(context);
   const audioSourceHandlers = createAudioSourceHandlers();
   const screenCaptureHandlers = createScreenCaptureHandlers(context);
@@ -91,6 +93,12 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
     IpcInvokeChannels.professionalProfileDelete,
     wrap(professionalProfileHandlers.delete),
   );
+  ipcMain.handle(IpcInvokeChannels.resumeImportUpload, wrap(resumeImportHandlers.upload));
+  ipcMain.handle(IpcInvokeChannels.resumeImportGetPending, wrap(resumeImportHandlers.getPending));
+  ipcMain.handle(IpcInvokeChannels.resumeImportAnalyze, wrap(resumeImportHandlers.analyze));
+  ipcMain.handle(IpcInvokeChannels.resumeImportUpdateDraft, wrap(resumeImportHandlers.updateDraft));
+  ipcMain.handle(IpcInvokeChannels.resumeImportConfirm, wrap(resumeImportHandlers.confirm));
+  ipcMain.handle(IpcInvokeChannels.resumeImportDiscard, wrap(resumeImportHandlers.discard));
   ipcMain.handle(IpcInvokeChannels.conversationHistoryList, wrap(conversationHistoryHandlers.list));
   ipcMain.handle(IpcInvokeChannels.conversationHistoryGet, wrap(conversationHistoryHandlers.get));
   ipcMain.handle(

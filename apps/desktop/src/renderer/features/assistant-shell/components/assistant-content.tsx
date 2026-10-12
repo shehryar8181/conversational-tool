@@ -5,6 +5,7 @@ import { SignInForm } from '../../auth/components/sign-in-form.js';
 import { ConversationHistoryPanel } from '../../conversation-history/components/conversation-history-panel.js';
 import type { DesktopConversationHistoryApi } from '../../conversation-history/state/use-desktop-conversation-history.js';
 import { ProfessionalProfilePanel } from '../../profile/components/professional-profile-panel.js';
+import type { DesktopAPI } from '../../../../shared/types/desktop-api.js';
 import type { ProfessionalProfileDraft } from '../../../../shared/types/professional-profile-types.js';
 import type { ProfileSaveState } from '../../profile/state/use-desktop-professional-profile.js';
 import { SettingsPanel } from '../../settings/components/settings-panel.js';
@@ -21,6 +22,7 @@ import type { AssistantShellState } from '../types/shell-state.js';
 import { ConversationPanel } from './conversation-panel.js';
 
 export interface AssistantContentProps {
+  readonly api: DesktopAPI | null;
   readonly shellState: AssistantShellState;
   readonly authSnapshot: DesktopAuthSnapshot;
   readonly realtimeSnapshot: RealtimeClientSnapshot;
@@ -77,6 +79,7 @@ export interface AssistantContentProps {
   readonly onProfileSave: () => void;
   readonly onProfileDiscard: () => void;
   readonly onProfileDelete: () => void;
+  readonly onProfileReload: () => void;
   readonly onOpenAssistant: () => void;
   readonly onAssistanceModeChange: (mode: DesktopAssistanceSnapshot['conversationMode']) => void;
   readonly onAssistanceStyleChange: (style: DesktopAssistanceSnapshot['responseStyle']) => void;
@@ -120,6 +123,7 @@ export interface AssistantContentProps {
 }
 
 export function AssistantContent({
+  api,
   shellState,
   authSnapshot,
   realtimeSnapshot,
@@ -173,6 +177,7 @@ export function AssistantContent({
   onProfileSave,
   onProfileDiscard,
   onProfileDelete,
+  onProfileReload,
   onOpenAssistant,
   onAssistanceModeChange,
   onAssistanceStyleChange,
@@ -358,6 +363,10 @@ export function AssistantContent({
               ) : activeView === 'profile' ? (
                 <ProfessionalProfilePanel
                   user={authSnapshot.user}
+                  api={api}
+                  authenticated={
+                    authSnapshot.phase === 'authenticated' || authSnapshot.phase === 'signing-out'
+                  }
                   draft={profileDraft}
                   dirty={profileDirty}
                   loading={profileLoading}
@@ -368,6 +377,7 @@ export function AssistantContent({
                   onSave={onProfileSave}
                   onDiscard={onProfileDiscard}
                   onDelete={onProfileDelete}
+                  onReloadProfile={onProfileReload}
                   onBack={onOpenAssistant}
                 />
               ) : (

@@ -24,3 +24,7 @@ export {
   type AssistanceConfig,
   type AssistanceTextProviderId,
 } from './assistance-config.js';
+export {
+  loadResumeImportConfig,
+  type ResumeImportConfig,
+} from './resume-import-config.js';

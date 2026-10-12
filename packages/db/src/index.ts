@@ -57,6 +57,7 @@ export {
   ProfessionalProfileRepository,
   type UpsertProfessionalProfileInput,
 } from './repositories/professional-profile-repository.js';
+export { ResumeImportRepository } from './repositories/resume-import-repository.js';
 export {
   ConversationHistoryRepository,
   type EnsureConversationSessionInput,
