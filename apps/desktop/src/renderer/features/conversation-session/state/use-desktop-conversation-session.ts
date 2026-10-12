@@ -21,6 +21,8 @@ export interface ConversationSessionCleanupHandlers {
   readonly bindAssistanceSessionGeneration?: (generation: number) => void;
   readonly stopScreenChangeMonitoring: () => void | Promise<void>;
   readonly clearScreenCapture: () => void;
+  /** Clear transient language-barrier translations (M33). */
+  readonly clearLanguageBarrier?: () => void;
 }
 
 export interface UseDesktopConversationSessionOptions {
@@ -77,6 +79,7 @@ export function useDesktopConversationSession({
     handlers.clearAssistanceContext();
     await Promise.resolve(handlers.stopScreenChangeMonitoring());
     handlers.clearScreenCapture();
+    handlers.clearLanguageBarrier?.();
   }, []);
 
   /**

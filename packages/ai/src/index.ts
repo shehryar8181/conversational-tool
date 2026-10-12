@@ -273,3 +273,46 @@ export {
   LOGICAL_QUESTION_MAX_CHARS,
   LOGICAL_QUESTION_MAX_CONTEXT_SEGMENTS,
 } from './assistance/logical-question.js';
+
+export type {
+  TranslationEngine,
+  TranslationFormality,
+  TranslationRequest,
+  TranslationResult,
+  LanguageBarrierSuggestReplyRequest,
+  LanguageBarrierSuggestReplyResult,
+} from './translate/types.js';
+
+export {
+  createTranslationEngine,
+  validateTranslationRequest,
+  validateSuggestReplyRequest,
+  MAX_TRANSLATION_SOURCE_CHARS,
+  MAX_SUGGEST_INSTRUCTION_CHARS,
+  MIN_TRANSLATION_SOURCE_CHARS,
+  type TranslationEngineConfig,
+} from './translate/translation-service.js';
+
+export { FakeTranslationEngine } from './translate/fake-translation-engine.js';
+
+export {
+  buildTranslationInstructions,
+  buildTranslationInput,
+  buildSuggestReplyInstructions,
+  buildSuggestReplyInput,
+} from './translate/prompt.js';
+
+export {
+  TRANSLATION_JSON_SCHEMA,
+  SUGGEST_REPLY_JSON_SCHEMA,
+  MAX_TRANSLATION_CHARS,
+  MAX_SUGGEST_REPLY_CHARS,
+  translationModelResultSchema,
+  suggestReplyModelResultSchema,
+} from './translate/result-schema.js';
+
+export {
+  normalizeLanguagePairTag,
+  sameLanguagePrimary,
+  isConcreteLanguagePreference,
+} from './translate/language-pair.js';

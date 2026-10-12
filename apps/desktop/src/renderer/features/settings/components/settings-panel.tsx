@@ -24,6 +24,7 @@ import type {
   AudioSourceKind,
   DesktopAudioSourceSnapshot,
 } from '../../../../shared/types/audio-source-types.js';
+import type { DesktopLanguageBarrierSnapshot } from '../../../../shared/types/language-barrier-types.js';
 
 const MODE_LABELS: Record<(typeof ASSISTANCE_CONVERSATION_MODES)[number], string> = {
   general: 'General',
@@ -78,6 +79,11 @@ export interface SettingsPanelProps {
   readonly onStyleChange: (style: DesktopAssistanceSnapshot['responseStyle']) => void;
   readonly onLanguageChange: (language: string) => void;
   readonly onInputLanguageChange: (language: string) => void;
+  readonly languageBarrier: DesktopLanguageBarrierSnapshot;
+  readonly onToggleLanguageBarrier: (enabled: boolean) => void;
+  readonly onLanguageBarrierSourceChange: (language: string) => void;
+  readonly onLanguageBarrierComprehensionChange: (language: string) => void;
+  readonly onLanguageBarrierReplyChange: (language: string) => void;
 }
 
 export function SettingsPanel({
@@ -101,6 +107,11 @@ export function SettingsPanel({
   onStyleChange,
   onLanguageChange,
   onInputLanguageChange,
+  languageBarrier,
+  onToggleLanguageBarrier,
+  onLanguageBarrierSourceChange,
+  onLanguageBarrierComprehensionChange,
+  onLanguageBarrierReplyChange,
 }: SettingsPanelProps) {
   return (
     <Stack gap="md">
@@ -384,6 +395,79 @@ export function SettingsPanel({
                 </span>
               </label>
             </div>
+
+            <div className="flex items-start justify-between gap-3 rounded-md border px-3 py-2">
+              <div className="space-y-1">
+                <Label htmlFor="settings-language-barrier" className="text-sm font-medium">
+                  Language Barrier Assistance
+                </Label>
+                <p className="text-[11px] text-muted-foreground">
+                  Translate finalized speech into your comprehension language and prepare suggested
+                  replies. Does not change your conversation mode or overwrite saved reply-language
+                  preferences. Translations stay separate from the original transcript.
+                </p>
+              </div>
+              <Switch
+                id="settings-language-barrier"
+                checked={languageBarrier.enabled}
+                onCheckedChange={onToggleLanguageBarrier}
+                aria-label="Language Barrier Assistance"
+              />
+            </div>
+
+            {languageBarrier.enabled ? (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <label className="flex flex-col gap-1 text-xs">
+                  <span className="font-medium text-foreground">Expect to hear</span>
+                  <select
+                    className="rounded-md border bg-background px-2 py-1.5 text-sm"
+                    value={languageBarrier.sourceLanguage}
+                    onChange={(event) => onLanguageBarrierSourceChange(event.target.value)}
+                    aria-label="Language barrier source language"
+                  >
+                    {ASSISTANCE_INPUT_LANGUAGE_PRESETS.map((language) => (
+                      <option key={language} value={language}>
+                        {LANGUAGE_LABELS[language] ?? language}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-xs">
+                  <span className="font-medium text-foreground">Understand in</span>
+                  <select
+                    className="rounded-md border bg-background px-2 py-1.5 text-sm"
+                    value={languageBarrier.comprehensionLanguage}
+                    onChange={(event) => onLanguageBarrierComprehensionChange(event.target.value)}
+                    aria-label="Language barrier comprehension language"
+                  >
+                    {ASSISTANCE_LANGUAGE_PRESETS.filter((language) => language !== 'same').map(
+                      (language) => (
+                        <option key={language} value={language}>
+                          {LANGUAGE_LABELS[language] ?? language}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-xs">
+                  <span className="font-medium text-foreground">Reply in</span>
+                  <select
+                    className="rounded-md border bg-background px-2 py-1.5 text-sm"
+                    value={languageBarrier.replyLanguage}
+                    onChange={(event) => onLanguageBarrierReplyChange(event.target.value)}
+                    aria-label="Language barrier reply language"
+                  >
+                    {ASSISTANCE_LANGUAGE_PRESETS.filter((language) => language !== 'same').map(
+                      (language) => (
+                        <option key={language} value={language}>
+                          {LANGUAGE_LABELS[language] ?? language}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </label>
+              </div>
+            ) : null}
           </Stack>
         </CardContent>
       </Card>

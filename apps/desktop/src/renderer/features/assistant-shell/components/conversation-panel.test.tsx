@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INITIAL_ASSISTANCE_SNAPSHOT } from '../../../../shared/types/assistance-types.js';
 import { INITIAL_SCREEN_CAPTURE_SNAPSHOT } from '../../../../shared/types/screen-capture-types.js';
 import { INITIAL_SCREEN_CHANGE_SNAPSHOT } from '../../../../shared/types/screen-change-types.js';
+import { INITIAL_LANGUAGE_BARRIER_SNAPSHOT } from '../../../../shared/types/language-barrier-types.js';
 import { INITIAL_SCREEN_VISION_SNAPSHOT } from '../../../../shared/types/screen-vision-types.js';
 import { INITIAL_TRANSCRIPTION_SNAPSHOT } from '../../../../shared/types/transcription-types.js';
 import { createActiveSession } from '../../conversation-session/lib/conversation-session.js';
@@ -51,6 +52,18 @@ const screenCaptureProps = {
   onUnderstandScreen: vi.fn(),
   onAcknowledgeVisionDisclosure: vi.fn(),
   onCancelVisionDisclosure: vi.fn(),
+  languageBarrierSnapshot: INITIAL_LANGUAGE_BARRIER_SNAPSHOT,
+  onLanguageBarrierPause: vi.fn(),
+  onLanguageBarrierResume: vi.fn(),
+  onLanguageBarrierStop: vi.fn(),
+  onLanguageBarrierSourceChange: vi.fn(),
+  onLanguageBarrierComprehensionChange: vi.fn(),
+  onLanguageBarrierReplyChange: vi.fn(),
+  onLanguageBarrierTranslateLatest: vi.fn(),
+  onLanguageBarrierRetry: vi.fn(),
+  onLanguageBarrierSuggestReply: vi.fn(),
+  onLanguageBarrierClearSuggestedReply: vi.fn(),
+  onLanguageBarrierCopyText: vi.fn(),
 };
 
 describe('ConversationPanel', () => {

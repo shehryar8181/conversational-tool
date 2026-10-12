@@ -42,6 +42,8 @@ describe('IPC channel registry', () => {
       'desktop:screen-change:stop',
       'desktop:screen-change:get-snapshot',
       'desktop:screen-vision:understand',
+      'desktop:language-barrier:translate',
+      'desktop:language-barrier:suggest-reply',
     ]);
   });
 

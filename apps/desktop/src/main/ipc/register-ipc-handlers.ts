@@ -9,6 +9,7 @@ import { createRealtimeHandlers } from '../realtime/realtime-handlers.js';
 import { createTranscriptionHandlers } from '../realtime/transcription-handlers.js';
 import { createScreenCaptureHandlers } from '../screen-capture/screen-capture-handlers.js';
 import { createScreenChangeHandlers } from '../screen-change/screen-change-handlers.js';
+import { createLanguageBarrierHandlers } from '../language-barrier/language-barrier-handlers.js';
 import { createScreenVisionHandlers } from '../screen-vision/screen-vision-handlers.js';
 import { mainLogger } from '../lib/logger.js';
 import { IpcInvokeChannels } from './ipc-channels.js';
@@ -40,6 +41,7 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
   const screenCaptureHandlers = createScreenCaptureHandlers(context);
   const screenChangeHandlers = createScreenChangeHandlers(context);
   const screenVisionHandlers = createScreenVisionHandlers(context);
+  const languageBarrierHandlers = createLanguageBarrierHandlers(context);
   screenChangeDispose = () => {
     screenChangeHandlers.dispose();
   };
@@ -116,6 +118,11 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
   ipcMain.handle(IpcInvokeChannels.screenChangeStop, wrap(screenChangeHandlers.stop));
   ipcMain.handle(IpcInvokeChannels.screenChangeGetSnapshot, wrap(screenChangeHandlers.getSnapshot));
   ipcMain.handle(IpcInvokeChannels.screenVisionUnderstand, wrap(screenVisionHandlers.understand));
+  ipcMain.handle(IpcInvokeChannels.languageBarrierTranslate, wrap(languageBarrierHandlers.translate));
+  ipcMain.handle(
+    IpcInvokeChannels.languageBarrierSuggestReply,
+    wrap(languageBarrierHandlers.suggestReply),
+  );
 
   registered = true;
   mainLogger.info('Registered desktop IPC handlers', {
@@ -124,6 +131,8 @@ export function registerIpcHandlers(context: DesktopIpcContext): void {
     screenChangeStart: IpcInvokeChannels.screenChangeStart,
     screenChangeStop: IpcInvokeChannels.screenChangeStop,
     screenVisionUnderstand: IpcInvokeChannels.screenVisionUnderstand,
+    languageBarrierTranslate: IpcInvokeChannels.languageBarrierTranslate,
+    languageBarrierSuggestReply: IpcInvokeChannels.languageBarrierSuggestReply,
   });
 }
 

@@ -13,6 +13,7 @@ import type {
   DesktopRealtimeApi,
   DesktopScreenCaptureApi,
   DesktopScreenChangeApi,
+  DesktopLanguageBarrierApi,
   DesktopScreenVisionApi,
   DesktopTranscriptionApi,
 } from '../shared/types/desktop-api.js';
@@ -37,6 +38,10 @@ import type {
 import type { ScreenCaptureCaptureRequest } from '../shared/types/screen-capture-types.js';
 import type { ScreenChangeStartRequest } from '../shared/types/screen-change-types.js';
 import type { ScreenVisionUnderstandRequest } from '../shared/types/screen-vision-types.js';
+import type {
+  LanguageBarrierSuggestReplyRequest,
+  LanguageBarrierTranslateRequest,
+} from '../shared/types/language-barrier-types.js';
 import { IpcInvokeChannels } from '../shared/ipc/ipc-channels.js';
 import { subscribeToDesktopEvent } from './event-subscriptions.js';
 import {
@@ -197,6 +202,15 @@ function createScreenVisionApi(): DesktopScreenVisionApi {
   };
 }
 
+function createLanguageBarrierApi(): DesktopLanguageBarrierApi {
+  return {
+    translate: (request: LanguageBarrierTranslateRequest) =>
+      ipcRenderer.invoke(IpcInvokeChannels.languageBarrierTranslate, request),
+    suggestReply: (request: LanguageBarrierSuggestReplyRequest) =>
+      ipcRenderer.invoke(IpcInvokeChannels.languageBarrierSuggestReply, request),
+  };
+}
+
 export function createDesktopApi(): DesktopAPI {
   return {
     getApplicationInfo: () =>
@@ -223,5 +237,6 @@ export function createDesktopApi(): DesktopAPI {
     screenCapture: createScreenCaptureApi(),
     screenChange: createScreenChangeApi(),
     screenVision: createScreenVisionApi(),
+    languageBarrier: createLanguageBarrierApi(),
   };
 }

@@ -9,6 +9,7 @@ import { useDesktopProfessionalProfile } from '../../profile/state/use-desktop-p
 import { useDesktopRealtime } from '../../realtime/state/use-desktop-realtime.js';
 import { useDesktopScreenCapture } from '../../screen-capture/state/use-desktop-screen-capture.js';
 import { useDesktopScreenChange } from '../../screen-change/state/use-desktop-screen-change.js';
+import { useDesktopLanguageBarrier } from '../../language-barrier/state/use-desktop-language-barrier.js';
 import { useDesktopScreenVision } from '../../screen-vision/state/use-desktop-screen-vision.js';
 import { useDesktopAudioSource } from '../../settings/state/use-desktop-audio-source.js';
 import { useDesktopTranscription } from '../../transcription/state/use-desktop-transcription.js';
@@ -81,6 +82,8 @@ export function AssistantShell() {
     selectedSourceId: resolveMonitorSourceId(screenCapture.snapshot),
   });
 
+  const languageBarrierClearRef = useRef<() => void>(() => undefined);
+
   // Recreated each render; useDesktopConversationSession keeps a ref to the latest handlers.
   const conversationCleanup = {
     stopListening: () => {
@@ -96,6 +99,9 @@ export function AssistantShell() {
       void screenChange.stopMonitoring();
     },
     clearScreenCapture: screenCapture.clearCapture,
+    clearLanguageBarrier: () => {
+      languageBarrierClearRef.current();
+    },
   };
 
   const conversationSession = useDesktopConversationSession({
@@ -104,6 +110,16 @@ export function AssistantShell() {
   });
   conversationSessionGenerationRef.current = conversationSession.snapshot.sessionGeneration;
   conversationSessionIdRef.current = conversationSession.snapshot.conversationSessionId;
+
+  const languageBarrier = useDesktopLanguageBarrier({
+    api,
+    authenticated,
+    transcriptionSnapshot: transcription.snapshot,
+    conversationSessionId: conversationSession.snapshot.conversationSessionId,
+    conversationSessionGeneration: conversationSession.snapshot.sessionGeneration,
+    inputLanguagePreference: assistance.snapshot.inputLanguage,
+  });
+  languageBarrierClearRef.current = languageBarrier.clearTranslations;
 
   useEffect(() => {
     if (!authenticated) {
@@ -330,6 +346,23 @@ export function AssistantShell() {
           void screenVision.acknowledgeAndContinue();
         }}
         onCancelVisionDisclosure={screenVision.cancelDisclosure}
+        languageBarrierSnapshot={languageBarrier.snapshot}
+        onToggleLanguageBarrier={languageBarrier.setEnabled}
+        onLanguageBarrierSourceChange={languageBarrier.setSourceLanguage}
+        onLanguageBarrierComprehensionChange={languageBarrier.setComprehensionLanguage}
+        onLanguageBarrierReplyChange={languageBarrier.setReplyLanguage}
+        onLanguageBarrierPause={() => languageBarrier.setPaused(true)}
+        onLanguageBarrierResume={() => languageBarrier.setPaused(false)}
+        onLanguageBarrierStop={() => languageBarrier.setEnabled(false)}
+        onLanguageBarrierTranslateLatest={languageBarrier.translateLatestManual}
+        onLanguageBarrierRetry={languageBarrier.retryTranslation}
+        onLanguageBarrierSuggestReply={(instruction, segmentId) => {
+          void languageBarrier.suggestReply(instruction, segmentId);
+        }}
+        onLanguageBarrierClearSuggestedReply={languageBarrier.clearSuggestedReply}
+        onLanguageBarrierCopyText={(text) => {
+          void api?.assistance.copyText(text);
+        }}
       />
     </div>
   );

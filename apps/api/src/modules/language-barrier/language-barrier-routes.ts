@@ -1,0 +1,110 @@
+import type { FastifyInstance } from 'fastify';
+
+import { isAssistanceServiceError } from '@project/ai';
+
+import { ApiError } from '../../errors/api-error.js';
+import { requireAuthenticated } from '../../lib/require-auth.js';
+import { parseRequest } from '../../lib/validate.js';
+import {
+  languageBarrierSuggestReplyRequestSchema,
+  languageBarrierTranslateRequestSchema,
+} from './language-barrier-schemas.js';
+import { LanguageBarrierService } from './language-barrier-service.js';
+
+function mapAssistanceError(error: unknown): never {
+  if (isAssistanceServiceError(error)) {
+    switch (error.code) {
+      case 'ASSISTANCE_NOT_CONFIGURED':
+        throw new ApiError(
+          'DEPENDENCY_UNAVAILABLE',
+          'Language barrier assistance is not configured on the server.',
+        );
+      case 'ASSISTANCE_RATE_LIMITED':
+        throw new ApiError(
+          'RATE_LIMITED',
+          'AI provider rate limit or quota reached. Try again later.',
+        );
+      case 'ASSISTANCE_PROVIDER_TIMEOUT':
+        throw new ApiError('DEPENDENCY_UNAVAILABLE', 'Translation timed out. Try again.');
+      case 'ASSISTANCE_CANCELLED':
+        throw new ApiError('CONFLICT', 'The language barrier request was canceled.');
+      case 'ASSISTANCE_PROVIDER_REJECTED':
+        throw new ApiError(
+          'BAD_REQUEST',
+          'The configured AI model rejected the language barrier request.',
+        );
+      case 'ASSISTANCE_INVALID_SETTINGS':
+        throw new ApiError(
+          'VALIDATION_ERROR',
+          'Source text or language pair is missing or invalid.',
+        );
+      case 'ASSISTANCE_INVALID_MODEL_OUTPUT':
+        throw new ApiError('INTERNAL_ERROR', 'Unable to parse the translation response.');
+      default:
+        throw new ApiError('INTERNAL_ERROR', 'Unable to complete language barrier assistance.');
+    }
+  }
+  throw error;
+}
+
+export async function registerLanguageBarrierRoutes(app: FastifyInstance): Promise<void> {
+  app.post(
+    '/me/language-barrier/translate',
+    {
+      schema: {
+        tags: ['language-barrier'],
+        summary: 'Translate a finalized utterance (Language Barrier Assistance)',
+        description:
+          'Faithful translation of finalized transcript text into a concrete comprehension language. Does not mutate the original transcript or create conversation turns.',
+      },
+      preHandler: requireAuthenticated,
+    },
+    async (request) => {
+      const identity = request.authIdentity;
+      if (!identity) {
+        throw new ApiError('UNAUTHENTICATED');
+      }
+
+      const body = parseRequest(languageBarrierTranslateRequestSchema, request.body);
+      const config = request.server.appContext.config.assistance;
+
+      try {
+        const service = new LanguageBarrierService({ config });
+        const data = await service.translate(body);
+        return { data };
+      } catch (error) {
+        mapAssistanceError(error);
+      }
+    },
+  );
+
+  app.post(
+    '/me/language-barrier/suggest-reply',
+    {
+      schema: {
+        tags: ['language-barrier'],
+        summary: 'Suggest a cross-language reply (explicit user request)',
+        description:
+          'Generates a suggested reply in the target reply language. Distinct from translation. Never auto-sent or spoken.',
+      },
+      preHandler: requireAuthenticated,
+    },
+    async (request) => {
+      const identity = request.authIdentity;
+      if (!identity) {
+        throw new ApiError('UNAUTHENTICATED');
+      }
+
+      const body = parseRequest(languageBarrierSuggestReplyRequestSchema, request.body);
+      const config = request.server.appContext.config.assistance;
+
+      try {
+        const service = new LanguageBarrierService({ config });
+        const data = await service.suggestReply(body);
+        return { data };
+      } catch (error) {
+        mapAssistanceError(error);
+      }
+    },
+  );
+}

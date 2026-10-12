@@ -160,6 +160,18 @@ function createAuthApi(overrides?: Partial<DesktopAPI['auth']>): DesktopAPI {
         code: 'failed' as const,
       })),
     },
+    languageBarrier: {
+      translate: vi.fn(async () => ({
+        ok: false,
+        message: 'unused',
+        code: 'failed' as const,
+      })),
+      suggestReply: vi.fn(async () => ({
+        ok: false,
+        message: 'unused',
+        code: 'failed' as const,
+      })),
+    },
   };
 }
 

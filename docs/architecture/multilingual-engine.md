@@ -22,7 +22,7 @@ Foundational language-aware behavior across transcription preferences, response-
 
 - Speech: OpenAI Realtime (`gpt-live-transcribe`). Automatic detection is used when no hint is sent; detected language metadata may be sparse on some models.
 - Answers: language is instructed inside the existing M17 generation call — no separate translation or classification provider call.
-- M32 does **not** continuously translate conversations, add bilingual subtitles, TTS, or interpreter UI (M33).
+- M32 does **not** continuously translate conversations, add bilingual subtitles, TTS, or interpreter UI. Those belong to M33 — see `language-barrier-assistance.md`.
 
 ## Shared helpers
 

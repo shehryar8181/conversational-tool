@@ -7,8 +7,10 @@ import type { DesktopAssistanceSnapshot } from '../../../../shared/types/assista
 import type { DesktopConversationSessionSnapshot } from '../../../../shared/types/conversation-session-types.js';
 import type { DesktopScreenCaptureSnapshot } from '../../../../shared/types/screen-capture-types.js';
 import type { DesktopScreenChangeSnapshot } from '../../../../shared/types/screen-change-types.js';
+import type { DesktopLanguageBarrierSnapshot } from '../../../../shared/types/language-barrier-types.js';
 import type { DesktopScreenVisionSnapshot } from '../../../../shared/types/screen-vision-types.js';
 import type { DesktopTranscriptionSnapshot } from '../../../../shared/types/transcription-types.js';
+import { LanguageBarrierPanel } from '../../language-barrier/components/language-barrier-panel.js';
 import { ScreenCapturePanel } from '../../screen-capture/components/screen-capture-panel.js';
 import { buildActiveTranscriptionDisplay } from './active-transcription-display.js';
 
@@ -53,6 +55,18 @@ export interface ConversationPanelProps {
   readonly onScreenDebuggingInstructionChange: (value: string) => void;
   readonly onAcknowledgeVisionDisclosure: () => void;
   readonly onCancelVisionDisclosure: () => void;
+  readonly languageBarrierSnapshot: DesktopLanguageBarrierSnapshot;
+  readonly onLanguageBarrierPause: () => void;
+  readonly onLanguageBarrierResume: () => void;
+  readonly onLanguageBarrierStop: () => void;
+  readonly onLanguageBarrierSourceChange: (language: string) => void;
+  readonly onLanguageBarrierComprehensionChange: (language: string) => void;
+  readonly onLanguageBarrierReplyChange: (language: string) => void;
+  readonly onLanguageBarrierTranslateLatest: () => void;
+  readonly onLanguageBarrierRetry: (segmentId: string) => void;
+  readonly onLanguageBarrierSuggestReply: (instruction: string, segmentId?: string | null) => void;
+  readonly onLanguageBarrierClearSuggestedReply: () => void;
+  readonly onLanguageBarrierCopyText: (text: string) => void;
 }
 
 /**
@@ -100,6 +114,18 @@ export function ConversationPanel({
   onScreenDebuggingInstructionChange,
   onAcknowledgeVisionDisclosure,
   onCancelVisionDisclosure,
+  languageBarrierSnapshot,
+  onLanguageBarrierPause,
+  onLanguageBarrierResume,
+  onLanguageBarrierStop,
+  onLanguageBarrierSourceChange,
+  onLanguageBarrierComprehensionChange,
+  onLanguageBarrierReplyChange,
+  onLanguageBarrierTranslateLatest,
+  onLanguageBarrierRetry,
+  onLanguageBarrierSuggestReply,
+  onLanguageBarrierClearSuggestedReply,
+  onLanguageBarrierCopyText,
 }: ConversationPanelProps) {
   const transportReady = realtimeSnapshot.phase === 'connected';
   const listening =
@@ -234,6 +260,22 @@ export function ConversationPanel({
             )}
           </div>
         </section>
+
+        <LanguageBarrierPanel
+          snapshot={languageBarrierSnapshot}
+          busy={busy}
+          onPause={onLanguageBarrierPause}
+          onResume={onLanguageBarrierResume}
+          onStop={onLanguageBarrierStop}
+          onSourceLanguageChange={onLanguageBarrierSourceChange}
+          onComprehensionLanguageChange={onLanguageBarrierComprehensionChange}
+          onReplyLanguageChange={onLanguageBarrierReplyChange}
+          onTranslateLatest={onLanguageBarrierTranslateLatest}
+          onRetry={onLanguageBarrierRetry}
+          onSuggestReply={onLanguageBarrierSuggestReply}
+          onClearSuggestedReply={onLanguageBarrierClearSuggestedReply}
+          onCopyText={onLanguageBarrierCopyText}
+        />
 
         <section className="flex min-h-0 flex-1 flex-col gap-1" aria-label="AI answer">
           <div className="flex items-center justify-between gap-2">

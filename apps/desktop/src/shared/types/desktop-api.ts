@@ -51,6 +51,12 @@ import type {
   ScreenVisionUnderstandRequest,
   ScreenVisionUnderstandResult,
 } from './screen-vision-types.js';
+import type {
+  LanguageBarrierSuggestReplyRequest,
+  LanguageBarrierSuggestReplyResult,
+  LanguageBarrierTranslateRequest,
+  LanguageBarrierTranslateResult,
+} from './language-barrier-types.js';
 
 export type DesktopRuntimeEnvironment = 'development' | 'packaged';
 
@@ -144,6 +150,13 @@ export interface DesktopScreenVisionApi {
   understand(request: ScreenVisionUnderstandRequest): Promise<ScreenVisionUnderstandResult>;
 }
 
+export interface DesktopLanguageBarrierApi {
+  translate(request: LanguageBarrierTranslateRequest): Promise<LanguageBarrierTranslateResult>;
+  suggestReply(
+    request: LanguageBarrierSuggestReplyRequest,
+  ): Promise<LanguageBarrierSuggestReplyResult>;
+}
+
 export interface DesktopAPI {
   getApplicationInfo(): Promise<ApplicationInfo>;
   windowControls: DesktopWindowControls;
@@ -157,6 +170,7 @@ export interface DesktopAPI {
   screenCapture: DesktopScreenCaptureApi;
   screenChange: DesktopScreenChangeApi;
   screenVision: DesktopScreenVisionApi;
+  languageBarrier: DesktopLanguageBarrierApi;
 }
 
 declare global {

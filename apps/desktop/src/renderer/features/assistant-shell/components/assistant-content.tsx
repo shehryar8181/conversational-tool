@@ -14,6 +14,7 @@ import type { DesktopAuthSnapshot } from '../../../../shared/types/auth-types.js
 import type { DesktopScreenCaptureSnapshot } from '../../../../shared/types/screen-capture-types.js';
 import type { DesktopScreenChangeSnapshot } from '../../../../shared/types/screen-change-types.js';
 import type { DesktopConversationSessionSnapshot } from '../../../../shared/types/conversation-session-types.js';
+import type { DesktopLanguageBarrierSnapshot } from '../../../../shared/types/language-barrier-types.js';
 import type { DesktopScreenVisionSnapshot } from '../../../../shared/types/screen-vision-types.js';
 import type { DesktopTranscriptionSnapshot } from '../../../../shared/types/transcription-types.js';
 import type { AssistantShellState } from '../types/shell-state.js';
@@ -99,6 +100,19 @@ export interface AssistantContentProps {
   readonly onScreenDebuggingInstructionChange: (value: string) => void;
   readonly onAcknowledgeVisionDisclosure: () => void;
   readonly onCancelVisionDisclosure: () => void;
+  readonly languageBarrierSnapshot: DesktopLanguageBarrierSnapshot;
+  readonly onToggleLanguageBarrier: (enabled: boolean) => void;
+  readonly onLanguageBarrierSourceChange: (language: string) => void;
+  readonly onLanguageBarrierComprehensionChange: (language: string) => void;
+  readonly onLanguageBarrierReplyChange: (language: string) => void;
+  readonly onLanguageBarrierPause: () => void;
+  readonly onLanguageBarrierResume: () => void;
+  readonly onLanguageBarrierStop: () => void;
+  readonly onLanguageBarrierTranslateLatest: () => void;
+  readonly onLanguageBarrierRetry: (segmentId: string) => void;
+  readonly onLanguageBarrierSuggestReply: (instruction: string, segmentId?: string | null) => void;
+  readonly onLanguageBarrierClearSuggestedReply: () => void;
+  readonly onLanguageBarrierCopyText: (text: string) => void;
 }
 
 export function AssistantContent({
@@ -178,6 +192,19 @@ export function AssistantContent({
   onScreenDebuggingInstructionChange,
   onAcknowledgeVisionDisclosure,
   onCancelVisionDisclosure,
+  languageBarrierSnapshot,
+  onToggleLanguageBarrier,
+  onLanguageBarrierSourceChange,
+  onLanguageBarrierComprehensionChange,
+  onLanguageBarrierReplyChange,
+  onLanguageBarrierPause,
+  onLanguageBarrierResume,
+  onLanguageBarrierStop,
+  onLanguageBarrierTranslateLatest,
+  onLanguageBarrierRetry,
+  onLanguageBarrierSuggestReply,
+  onLanguageBarrierClearSuggestedReply,
+  onLanguageBarrierCopyText,
 }: AssistantContentProps) {
   const recording =
     transcriptionSnapshot.recording ||
@@ -298,6 +325,18 @@ export function AssistantContent({
                   onScreenDebuggingInstructionChange={onScreenDebuggingInstructionChange}
                   onAcknowledgeVisionDisclosure={onAcknowledgeVisionDisclosure}
                   onCancelVisionDisclosure={onCancelVisionDisclosure}
+                  languageBarrierSnapshot={languageBarrierSnapshot}
+                  onLanguageBarrierPause={onLanguageBarrierPause}
+                  onLanguageBarrierResume={onLanguageBarrierResume}
+                  onLanguageBarrierStop={onLanguageBarrierStop}
+                  onLanguageBarrierSourceChange={onLanguageBarrierSourceChange}
+                  onLanguageBarrierComprehensionChange={onLanguageBarrierComprehensionChange}
+                  onLanguageBarrierReplyChange={onLanguageBarrierReplyChange}
+                  onLanguageBarrierTranslateLatest={onLanguageBarrierTranslateLatest}
+                  onLanguageBarrierRetry={onLanguageBarrierRetry}
+                  onLanguageBarrierSuggestReply={onLanguageBarrierSuggestReply}
+                  onLanguageBarrierClearSuggestedReply={onLanguageBarrierClearSuggestedReply}
+                  onLanguageBarrierCopyText={onLanguageBarrierCopyText}
                 />
               ) : activeView === 'history' ? (
                 <ConversationHistoryPanel
@@ -342,6 +381,11 @@ export function AssistantContent({
                     onStyleChange={onAssistanceStyleChange}
                     onLanguageChange={onAssistanceLanguageChange}
                     onInputLanguageChange={onAssistanceInputLanguageChange}
+                    languageBarrier={languageBarrierSnapshot}
+                    onToggleLanguageBarrier={onToggleLanguageBarrier}
+                    onLanguageBarrierSourceChange={onLanguageBarrierSourceChange}
+                    onLanguageBarrierComprehensionChange={onLanguageBarrierComprehensionChange}
+                    onLanguageBarrierReplyChange={onLanguageBarrierReplyChange}
                   />
                 </div>
               )}

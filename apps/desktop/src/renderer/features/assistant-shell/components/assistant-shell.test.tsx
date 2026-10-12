@@ -17,6 +17,7 @@ function createMockApi(overrides?: {
   screenCapture?: Partial<DesktopAPI['screenCapture']>;
   screenChange?: Partial<DesktopAPI['screenChange']>;
   screenVision?: Partial<DesktopAPI['screenVision']>;
+  languageBarrier?: Partial<DesktopAPI['languageBarrier']>;
 }): DesktopAPI {
   const windowState = {
     isVisible: true,
@@ -186,6 +187,19 @@ function createMockApi(overrides?: {
         code: 'failed' as const,
       })),
       ...overrides?.screenVision,
+    },
+    languageBarrier: {
+      translate: vi.fn(async () => ({
+        ok: false,
+        message: 'not implemented in mock',
+        code: 'failed' as const,
+      })),
+      suggestReply: vi.fn(async () => ({
+        ok: false,
+        message: 'not implemented in mock',
+        code: 'failed' as const,
+      })),
+      ...overrides?.languageBarrier,
     },
   };
 }

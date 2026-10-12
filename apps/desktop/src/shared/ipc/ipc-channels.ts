@@ -40,6 +40,8 @@ export const IpcInvokeChannels = {
   screenChangeStop: 'desktop:screen-change:stop',
   screenChangeGetSnapshot: 'desktop:screen-change:get-snapshot',
   screenVisionUnderstand: 'desktop:screen-vision:understand',
+  languageBarrierTranslate: 'desktop:language-barrier:translate',
+  languageBarrierSuggestReply: 'desktop:language-barrier:suggest-reply',
 } as const;
 
 export type IpcInvokeChannel = (typeof IpcInvokeChannels)[keyof typeof IpcInvokeChannels];
