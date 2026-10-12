@@ -143,6 +143,37 @@ export {
   type NotificationDeliveryRecord,
   type NotificationDeliveryStatus,
 } from './repositories/notification-deliveries-repository.js';
+export {
+  PrivacyRequestsRepository,
+  PRIVACY_EXPORT_MAX_ARTIFACT_BYTES,
+  PRIVACY_EXPORT_SCHEMA_VERSION,
+  type PrivacyDeletionStatus,
+  type PrivacyExportStatus,
+} from './repositories/privacy-requests-repository.js';
+export {
+  DATA_CATEGORIES,
+  DATA_CATEGORY_REGISTRY,
+  RETENTION_POLICIES,
+  type DataCategoryDefinition,
+  type DataCategoryId,
+  type DeletionDisposition,
+  type ExportEligibility,
+} from './privacy/data-inventory.js';
+export {
+  buildPrivacyExportSnapshot,
+  type BuiltPrivacyExport,
+} from './privacy/build-export.js';
+export {
+  purgeAccountData,
+  runPrivacyRetentionCleanup,
+  type PurgePhaseResult,
+  type PurgePhaseStatus,
+} from './privacy/purge-account.js';
+export {
+  processPrivacyDeletionRequest,
+  processPrivacyExportRequest,
+  processPrivacyRetentionPass,
+} from './privacy/process-privacy-jobs.js';
 export * from './schema/index.js';
 export {
   ensureMigratedTestDatabase,

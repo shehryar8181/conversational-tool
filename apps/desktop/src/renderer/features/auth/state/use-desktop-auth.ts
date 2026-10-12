@@ -7,6 +7,7 @@ import type {
   DesktopSignInRequest,
 } from '../../../../shared/types/auth-types.js';
 import { getDesktopApi } from '../../../hooks/use-desktop-api.js';
+import { clearAccountScopedLocalData } from '../lib/clear-account-local-data.js';
 
 const INITIAL_SNAPSHOT: DesktopAuthSnapshot = {
   phase: 'initializing',
@@ -30,10 +31,22 @@ export function useDesktopAuth() {
     }
 
     let cancelled = false;
+    let previousPhase: DesktopAuthSnapshot['phase'] | null = null;
     const unsubscribe = api.auth.onAuthStateChanged((next) => {
-      if (!cancelled) {
-        setSnapshot(next);
+      if (cancelled) {
+        return;
       }
+      // When a remote deletion/session revoke lands as signed-out, clear local prefs.
+      if (
+        previousPhase &&
+        previousPhase !== 'signed-out' &&
+        previousPhase !== 'initializing' &&
+        next.phase === 'signed-out'
+      ) {
+        clearAccountScopedLocalData();
+      }
+      previousPhase = next.phase;
+      setSnapshot(next);
     });
 
     void (async () => {
@@ -137,9 +150,11 @@ export function useDesktopAuth() {
       if (serial !== requestSerial.current) {
         return result;
       }
+      clearAccountScopedLocalData();
       setSnapshot(result.snapshot);
       return result;
     } catch {
+      clearAccountScopedLocalData();
       const failure: DesktopAuthResult = {
         ok: false,
         errorCode: 'NETWORK',

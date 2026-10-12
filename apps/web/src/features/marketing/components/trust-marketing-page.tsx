@@ -30,12 +30,14 @@ export function TrustMarketingPage() {
 
       <div className="mt-10 space-y-3 rounded-2xl border border-border bg-muted/25 p-6 text-sm text-muted-foreground">
         <p>
-          Account deletion, comprehensive retention schedules, and formal compliance attestations
-          are outside the scope of this marketing page. Do not treat silence as a guarantee.
+          Signed-in customers can request a data export or account deletion from the account portal
+          under Privacy &amp; data. Exports cover application-stored categories only — not every
+          copy held by backups, email recipients, offline devices, or external AI providers.
         </p>
         <p>
-          Administrative tools exist for operators; ordinary customers cannot access admin audit
-          trails, prompt management, or model-routing controls through this website.
+          This page is not a legal privacy policy or compliance attestation. Administrative tools
+          exist for operators; ordinary customers cannot access admin audit trails, prompt
+          management, or model-routing controls through this website.
         </p>
       </div>
 

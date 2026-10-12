@@ -80,8 +80,44 @@ export function createApiClient(options: ApiClientOptions = {}) {
     return payload as T;
   }
 
+  async function getBlob(
+    path: string,
+    options: Omit<ApiRequestOptions, 'method' | 'body'> = {},
+  ): Promise<Blob> {
+    let response: Response;
+    try {
+      response = await fetchImpl(buildApiV1Url(path), {
+        method: 'GET',
+        headers: {
+          accept: 'application/json',
+          ...options.headers,
+        },
+        signal: options.signal,
+        credentials: options.credentials ?? 'include',
+      });
+    } catch (error) {
+      if (
+        (error instanceof DOMException && error.name === 'AbortError') ||
+        (error instanceof Error && error.name === 'AbortError')
+      ) {
+        throw error;
+      }
+      throw new ApiClientError('NETWORK_ERROR', 'The API could not be reached.', {
+        cause: error,
+      });
+    }
+
+    if (!response.ok) {
+      const payload = await readJsonSafe(response);
+      throw parseApiErrorPayload(payload, response.status);
+    }
+
+    return response.blob();
+  }
+
   return {
     request,
+    getBlob,
     get: <T>(path: string, options?: Omit<ApiRequestOptions, 'method' | 'body'>) =>
       request<T>(path, { ...options, method: 'GET' }),
     post: <T>(path: string, body?: unknown, options?: Omit<ApiRequestOptions, 'method' | 'body'>) =>

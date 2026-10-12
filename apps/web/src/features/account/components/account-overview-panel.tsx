@@ -41,6 +41,11 @@ const portalLinks = [
     description: 'Career context used only when personalization is enabled.',
   },
   {
+    href: routes.accountPrivacy,
+    title: 'Privacy & data',
+    description: 'Export your data or delete your account. Distinct from personalization consent.',
+  },
+  {
     href: routes.sessions,
     title: 'Sessions',
     description: 'Active sign-ins for this account.',

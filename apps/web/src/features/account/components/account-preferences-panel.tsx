@@ -73,11 +73,15 @@ export function AccountPreferencesPanel() {
     <Stack gap="md">
       <PageHeader
         title="Preferences"
-        subtitle="Personalization stays off by default. Editing account details does not enable it."
+        subtitle="Personalization stays off by default. Turning it off does not delete saved profile facts — use Privacy & data to export or delete account data."
       />
       <p className="text-sm">
         <Link href={routes.account} className="underline">
           Back to account
+        </Link>
+        {' · '}
+        <Link href={routes.accountPrivacy} className="underline">
+          Privacy &amp; data
         </Link>
       </p>
 

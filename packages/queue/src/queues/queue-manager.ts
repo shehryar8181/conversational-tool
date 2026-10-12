@@ -21,6 +21,15 @@ import {
   NOTIFICATION_EMAIL_DELIVER_JOB,
   type NotificationEmailDeliverPayload,
 } from '../jobs/notification-email-deliver.js';
+import {
+  PRIVACY_EXPORT_JOB,
+  type PrivacyExportPayload,
+} from '../jobs/privacy-export.js';
+import {
+  PRIVACY_PURGE_JOB,
+  type PrivacyPurgePayload,
+} from '../jobs/privacy-purge.js';
+import { PRIVACY_RETENTION_JOB } from '../jobs/privacy-retention.js';
 import { USAGE_PERSIST_JOB, type UsagePersistPayload } from '../jobs/usage-persist.js';
 
 export interface EnqueueResult {
@@ -180,6 +189,35 @@ export class QueueManager {
     return this.addJob(NOTIFICATION_EMAIL_DELIVER_JOB, payload, {
       jobId: `email:${payload.deliveryId}`,
     });
+  }
+
+  /** Enqueue customer data export generation. jobId = export request id. */
+  async enqueuePrivacyExport(payload: PrivacyExportPayload): Promise<EnqueueResult> {
+    return this.addJob(PRIVACY_EXPORT_JOB, payload, {
+      jobId: `privacy-export:${payload.exportRequestId}`,
+    });
+  }
+
+  /** Enqueue account deletion purge. jobId = deletion request id. */
+  async enqueuePrivacyPurge(payload: PrivacyPurgePayload): Promise<EnqueueResult> {
+    return this.addJob(PRIVACY_PURGE_JOB, payload, {
+      jobId: `privacy-purge:${payload.deletionRequestId}`,
+    });
+  }
+
+  /**
+   * Enqueue (or refresh) hourly retention cleanup.
+   * Uses a stable repeatable job id so multiple API/worker instances do not stack jobs.
+   */
+  async enqueuePrivacyRetentionCleanup(): Promise<EnqueueResult> {
+    return this.addJob(
+      PRIVACY_RETENTION_JOB,
+      {},
+      {
+        jobId: 'privacy-retention-hourly',
+        repeat: { every: 60 * 60 * 1000 },
+      },
+    );
   }
 
   async waitForJobResult<T = unknown>(jobId: string, timeoutMs = 15_000): Promise<T> {

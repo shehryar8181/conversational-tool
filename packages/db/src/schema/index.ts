@@ -84,6 +84,14 @@ export {
   type NotificationDeliveryRow,
 } from './notification-deliveries.js';
 export {
+  privacyDeletionRequests,
+  privacyExportRequests,
+  type NewPrivacyDeletionRequestRow,
+  type NewPrivacyExportRequestRow,
+  type PrivacyDeletionRequestRow,
+  type PrivacyExportRequestRow,
+} from './privacy-requests.js';
+export {
   workspaceMembers,
   type NewWorkspaceMemberRow,
   type WorkspaceMemberRow,

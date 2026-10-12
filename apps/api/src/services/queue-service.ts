@@ -3,6 +3,8 @@ import {
   QueueError,
   type EnqueueResult,
   type NotificationEmailDeliverPayload,
+  type PrivacyExportPayload,
+  type PrivacyPurgePayload,
   type QueueManager,
   type SystemPingResult,
   type UsagePersistPayload,
@@ -75,6 +77,52 @@ export class ApiQueueService {
       });
     }
   }
+
+  async enqueuePrivacyExport(payload: PrivacyExportPayload): Promise<EnqueueResult> {
+    this.assertConnected();
+    try {
+      return await this.manager.enqueuePrivacyExport(payload);
+    } catch (error) {
+      if (error instanceof QueueError) {
+        throw error;
+      }
+      throw new QueueError('INFRASTRUCTURE', 'Failed to enqueue privacy export job.', {
+        retryable: true,
+        cause: error,
+      });
+    }
+  }
+
+  async enqueuePrivacyPurge(payload: PrivacyPurgePayload): Promise<EnqueueResult> {
+    this.assertConnected();
+    try {
+      return await this.manager.enqueuePrivacyPurge(payload);
+    } catch (error) {
+      if (error instanceof QueueError) {
+        throw error;
+      }
+      throw new QueueError('INFRASTRUCTURE', 'Failed to enqueue privacy purge job.', {
+        retryable: true,
+        cause: error,
+      });
+    }
+  }
+
+  async enqueuePrivacyRetentionCleanup(): Promise<EnqueueResult> {
+    this.assertConnected();
+    try {
+      return await this.manager.enqueuePrivacyRetentionCleanup();
+    } catch (error) {
+      if (error instanceof QueueError) {
+        throw error;
+      }
+      throw new QueueError('INFRASTRUCTURE', 'Failed to enqueue privacy retention job.', {
+        retryable: true,
+        cause: error,
+      });
+    }
+  }
+
 
   /**
    * Test/dev helper — waits for a job result. Not exposed as a public API.

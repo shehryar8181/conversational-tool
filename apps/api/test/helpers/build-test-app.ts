@@ -145,6 +145,18 @@ export function stubQueue(): ApiQueueService {
     enqueueUsagePersist: async () => {
       throw new Error('not used');
     },
+    enqueueNotificationEmailDeliver: async () => {
+      throw new Error('not used');
+    },
+    enqueuePrivacyExport: async () => {
+      throw new Error('not used');
+    },
+    enqueuePrivacyPurge: async () => {
+      throw new Error('not used');
+    },
+    enqueuePrivacyRetentionCleanup: async () => {
+      throw new Error('not used');
+    },
     waitForSystemPingResult: async () => {
       throw new Error('not used');
     },

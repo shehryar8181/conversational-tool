@@ -37,6 +37,27 @@ export {
   type NotificationEmailDeliverResult,
 } from './jobs/notification-email-deliver.js';
 export {
+  PRIVACY_EXPORT_JOB,
+  privacyExportPayloadSchema,
+  privacyExportResultSchema,
+  type PrivacyExportPayload,
+  type PrivacyExportResult,
+} from './jobs/privacy-export.js';
+export {
+  PRIVACY_PURGE_JOB,
+  privacyPurgePayloadSchema,
+  privacyPurgeResultSchema,
+  type PrivacyPurgePayload,
+  type PrivacyPurgeResult,
+} from './jobs/privacy-purge.js';
+export {
+  PRIVACY_RETENTION_JOB,
+  privacyRetentionPayloadSchema,
+  privacyRetentionResultSchema,
+  type PrivacyRetentionPayload,
+  type PrivacyRetentionResult,
+} from './jobs/privacy-retention.js';
+export {
   createProcessorRegistry,
   resolveProcessor,
   type JobProcessor,
@@ -50,6 +71,18 @@ export {
   processNotificationEmailDeliver,
   type NotificationEmailDeliverDeps,
 } from './processors/notification-email-deliver-processor.js';
+export {
+  processPrivacyExport,
+  type PrivacyExportDeps,
+} from './processors/privacy-export-processor.js';
+export {
+  processPrivacyPurge,
+  type PrivacyPurgeDeps,
+} from './processors/privacy-purge-processor.js';
+export {
+  processPrivacyRetention,
+  type PrivacyRetentionDeps,
+} from './processors/privacy-retention-processor.js';
 export {
   createQueueManager,
   QueueManager,

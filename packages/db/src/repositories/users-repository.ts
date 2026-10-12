@@ -86,6 +86,37 @@ export class UsersRepository {
     return row ?? null;
   }
 
+  /** Includes soft-deleted rows — used by deletion purge workers. */
+  async findById(id: string): Promise<UserRow | null> {
+    const [row] = await this.db.select().from(users).where(eq(users.id, id)).limit(1);
+    return row ?? null;
+  }
+
+  /**
+   * Soft-delete + disable for account deletion freeze (M50).
+   * Idempotent when already soft-deleted.
+   */
+  async softDeleteAndDisable(id: string): Promise<UserRow> {
+    const now = utcNow();
+    const [row] = await this.db
+      .update(users)
+      .set({
+        status: 'DISABLED',
+        deletedAt: now,
+        updatedAt: now,
+      })
+      .where(and(eq(users.id, id), isNull(users.deletedAt)))
+      .returning();
+    if (row) {
+      return row;
+    }
+    const existing = await this.findById(id);
+    if (!existing) {
+      throw new DatabaseError('NOT_FOUND', 'User not found.');
+    }
+    return existing;
+  }
+
   async findActiveByEmail(email: string): Promise<UserRow | null> {
     const normalized = normalizeEmail(email);
     const [row] = await this.db

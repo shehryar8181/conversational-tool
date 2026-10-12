@@ -4,13 +4,22 @@ import { QueueError } from '../errors/queue-error.js';
 import { SYSTEM_PING_JOB } from '../jobs/system-ping.js';
 import { SYSTEM_ALWAYS_FAIL_JOB, SYSTEM_RETRY_ONCE_JOB } from '../jobs/test-jobs.js';
 import { NOTIFICATION_EMAIL_DELIVER_JOB } from '../jobs/notification-email-deliver.js';
+import { PRIVACY_EXPORT_JOB } from '../jobs/privacy-export.js';
+import { PRIVACY_PURGE_JOB } from '../jobs/privacy-purge.js';
+import { PRIVACY_RETENTION_JOB } from '../jobs/privacy-retention.js';
 import { USAGE_PERSIST_JOB } from '../jobs/usage-persist.js';
 import { processSystemPing } from './system-ping-processor.js';
 import { processAlwaysFail, processRetryOnce } from './test-processors.js';
 
 export type JobProcessor = (payload: unknown, job: Job) => Promise<unknown>;
 
-const INJECTABLE_JOBS = new Set<string>([USAGE_PERSIST_JOB, NOTIFICATION_EMAIL_DELIVER_JOB]);
+const INJECTABLE_JOBS = new Set<string>([
+  USAGE_PERSIST_JOB,
+  NOTIFICATION_EMAIL_DELIVER_JOB,
+  PRIVACY_EXPORT_JOB,
+  PRIVACY_PURGE_JOB,
+  PRIVACY_RETENTION_JOB,
+]);
 
 export function createProcessorRegistry(options?: {
   enableTestJobs?: boolean;

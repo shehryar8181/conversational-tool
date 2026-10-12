@@ -29,6 +29,27 @@ import {
   type NotificationEmailDeliverPayload,
   type NotificationEmailDeliverResult,
 } from './notification-email-deliver.js';
+import {
+  PRIVACY_EXPORT_JOB,
+  privacyExportPayloadSchema,
+  privacyExportResultSchema,
+  type PrivacyExportPayload,
+  type PrivacyExportResult,
+} from './privacy-export.js';
+import {
+  PRIVACY_PURGE_JOB,
+  privacyPurgePayloadSchema,
+  privacyPurgeResultSchema,
+  type PrivacyPurgePayload,
+  type PrivacyPurgeResult,
+} from './privacy-purge.js';
+import {
+  PRIVACY_RETENTION_JOB,
+  privacyRetentionPayloadSchema,
+  privacyRetentionResultSchema,
+  type PrivacyRetentionPayload,
+  type PrivacyRetentionResult,
+} from './privacy-retention.js';
 
 export const SYSTEM_QUEUE_NAME = 'system' as const;
 
@@ -51,7 +72,10 @@ export type RegisteredJobName =
   | typeof SYSTEM_RETRY_ONCE_JOB
   | typeof SYSTEM_ALWAYS_FAIL_JOB
   | typeof USAGE_PERSIST_JOB
-  | typeof NOTIFICATION_EMAIL_DELIVER_JOB;
+  | typeof NOTIFICATION_EMAIL_DELIVER_JOB
+  | typeof PRIVACY_EXPORT_JOB
+  | typeof PRIVACY_PURGE_JOB
+  | typeof PRIVACY_RETENTION_JOB;
 
 export interface JobPayloadMap {
   [SYSTEM_PING_JOB]: SystemPingPayload;
@@ -59,6 +83,9 @@ export interface JobPayloadMap {
   [SYSTEM_ALWAYS_FAIL_JOB]: EmptyTestPayload;
   [USAGE_PERSIST_JOB]: UsagePersistPayload;
   [NOTIFICATION_EMAIL_DELIVER_JOB]: NotificationEmailDeliverPayload;
+  [PRIVACY_EXPORT_JOB]: PrivacyExportPayload;
+  [PRIVACY_PURGE_JOB]: PrivacyPurgePayload;
+  [PRIVACY_RETENTION_JOB]: PrivacyRetentionPayload;
 }
 
 export interface JobResultMap {
@@ -67,6 +94,9 @@ export interface JobResultMap {
   [SYSTEM_ALWAYS_FAIL_JOB]: never;
   [USAGE_PERSIST_JOB]: UsagePersistResult;
   [NOTIFICATION_EMAIL_DELIVER_JOB]: NotificationEmailDeliverResult;
+  [PRIVACY_EXPORT_JOB]: PrivacyExportResult;
+  [PRIVACY_PURGE_JOB]: PrivacyPurgeResult;
+  [PRIVACY_RETENTION_JOB]: PrivacyRetentionResult;
 }
 
 export function createJobDefinitions(queueConfig: QueueConfig): {
@@ -78,6 +108,9 @@ export function createJobDefinitions(queueConfig: QueueConfig): {
     NotificationEmailDeliverPayload,
     NotificationEmailDeliverResult
   >;
+  [PRIVACY_EXPORT_JOB]: JobDefinition<PrivacyExportPayload, PrivacyExportResult>;
+  [PRIVACY_PURGE_JOB]: JobDefinition<PrivacyPurgePayload, PrivacyPurgeResult>;
+  [PRIVACY_RETENTION_JOB]: JobDefinition<PrivacyRetentionPayload, PrivacyRetentionResult>;
 } {
   return {
     [SYSTEM_PING_JOB]: {
@@ -119,7 +152,6 @@ export function createJobDefinitions(queueConfig: QueueConfig): {
       queue: SYSTEM_QUEUE_NAME,
       payloadSchema: usagePersistPayloadSchema,
       resultSchema: usagePersistResultSchema,
-      // Bounded durable retries for transient DB outages (not unbounded).
       attempts: Math.max(queueConfig.defaultAttempts, 5),
       backoffMs: Math.max(queueConfig.defaultBackoffMs, 1_000),
       timeoutMs: 15_000,
@@ -135,6 +167,42 @@ export function createJobDefinitions(queueConfig: QueueConfig): {
       attempts: Math.max(queueConfig.defaultAttempts, 5),
       backoffMs: Math.max(queueConfig.defaultBackoffMs, 2_000),
       timeoutMs: 30_000,
+      removeOnComplete: queueConfig.removeOnComplete,
+      removeOnFail: queueConfig.removeOnFail,
+      infrastructureOnly: false,
+    },
+    [PRIVACY_EXPORT_JOB]: {
+      name: PRIVACY_EXPORT_JOB,
+      queue: SYSTEM_QUEUE_NAME,
+      payloadSchema: privacyExportPayloadSchema,
+      resultSchema: privacyExportResultSchema,
+      attempts: Math.max(queueConfig.defaultAttempts, 5),
+      backoffMs: Math.max(queueConfig.defaultBackoffMs, 2_000),
+      timeoutMs: 60_000,
+      removeOnComplete: queueConfig.removeOnComplete,
+      removeOnFail: queueConfig.removeOnFail,
+      infrastructureOnly: false,
+    },
+    [PRIVACY_PURGE_JOB]: {
+      name: PRIVACY_PURGE_JOB,
+      queue: SYSTEM_QUEUE_NAME,
+      payloadSchema: privacyPurgePayloadSchema,
+      resultSchema: privacyPurgeResultSchema,
+      attempts: Math.max(queueConfig.defaultAttempts, 5),
+      backoffMs: Math.max(queueConfig.defaultBackoffMs, 2_000),
+      timeoutMs: 120_000,
+      removeOnComplete: queueConfig.removeOnComplete,
+      removeOnFail: queueConfig.removeOnFail,
+      infrastructureOnly: false,
+    },
+    [PRIVACY_RETENTION_JOB]: {
+      name: PRIVACY_RETENTION_JOB,
+      queue: SYSTEM_QUEUE_NAME,
+      payloadSchema: privacyRetentionPayloadSchema,
+      resultSchema: privacyRetentionResultSchema,
+      attempts: Math.max(queueConfig.defaultAttempts, 3),
+      backoffMs: Math.max(queueConfig.defaultBackoffMs, 5_000),
+      timeoutMs: 60_000,
       removeOnComplete: queueConfig.removeOnComplete,
       removeOnFail: queueConfig.removeOnFail,
       infrastructureOnly: false,
