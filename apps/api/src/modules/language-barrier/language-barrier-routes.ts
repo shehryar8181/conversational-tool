@@ -88,6 +88,8 @@ function createService(
     db: request.server.appContext.database.db,
     logger: request.server.appContext.logger,
   });
+  const injectedEngine =
+    request.server.appContext.languageBarrierTranslationEngineFactory?.() ?? null;
   return new LanguageBarrierService({
     config: request.server.appContext.config.assistance,
     metering,
@@ -95,6 +97,7 @@ function createService(
     featureFlags,
     modelRouter: request.server.appContext.modelRouting?.router,
     userId,
+    ...(injectedEngine ? { translationEngine: injectedEngine } : {}),
   });
 }
 

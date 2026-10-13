@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { assertLocalRedisUrl, loadQueueConfig, loadRedisConfig } from '@project/config';
 
 import { loadQueueRuntimeConfig } from '../config/queue-runtime-config.js';
+import type { JobProcessor } from '../processors/registry.js';
 import { createQueueManager, type QueueManager } from '../queues/queue-manager.js';
 import { createWorkerRuntime, type WorkerRuntime } from '../worker/worker-runtime.js';
 
@@ -13,11 +14,18 @@ export interface TestQueueEnvironment {
   close(): Promise<void>;
 }
 
+export interface CreateTestQueueEnvironmentOptions {
+  /** Domain processors (e.g. usage.persist with a test database insert). */
+  additionalProcessors?: ReadonlyMap<string, JobProcessor> | Record<string, JobProcessor>;
+}
+
 /**
  * Isolated queue/worker environment for integration tests.
  * Uses a unique QUEUE prefix under project:test to avoid collisions.
  */
-export async function createTestQueueEnvironment(): Promise<TestQueueEnvironment> {
+export async function createTestQueueEnvironment(
+  options: CreateTestQueueEnvironmentOptions = {},
+): Promise<TestQueueEnvironment> {
   const redis = loadRedisConfig();
   assertLocalRedisUrl(redis.redisUrl);
 
@@ -29,7 +37,11 @@ export async function createTestQueueEnvironment(): Promise<TestQueueEnvironment
   runtime.enableTestJobs = true;
 
   const manager = createQueueManager({ runtime, enableTestJobs: true });
-  const worker = createWorkerRuntime({ runtime, enableTestJobs: true });
+  const worker = createWorkerRuntime({
+    runtime,
+    enableTestJobs: true,
+    additionalProcessors: options.additionalProcessors,
+  });
 
   await manager.connect();
   await worker.start();

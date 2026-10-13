@@ -41,7 +41,7 @@ Table `ai_usage_events` (migrations `0007_*`, `0008_*`):
 ### Reliability boundary
 
 1. Primary write: synchronous idempotent DB insert.
-2. Transient DB failure: enqueue `usage.persist` (jobId = `usage:{attemptId}`) for bounded BullMQ retries.
+2. Transient DB failure: enqueue `usage.persist` (jobId = `usage-{attemptId}`) for bounded BullMQ retries.
 3. If DB and enqueue both fail (or queue is disconnected): log `ai-usage-metering-gap` with `completeness: uncertain`. Exact lossless metering is **not** guaranteed when every persistence path is unavailable.
 
 Missing usage is never persisted as zero.

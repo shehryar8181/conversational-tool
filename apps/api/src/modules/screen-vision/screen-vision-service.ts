@@ -73,14 +73,18 @@ export class ScreenVisionService {
   private readonly config: AssistanceConfig;
   private readonly answerEngine: AnswerEngine;
   private readonly userId: string | undefined;
+  /** When true, a test/injected engine is used — live provider credentials are not required. */
+  private readonly usingInjectedEngine: boolean;
 
   constructor(deps: ScreenVisionServiceDeps) {
     this.config = deps.config;
     this.userId = deps.userId;
     if (deps.answerEngine) {
       this.answerEngine = deps.answerEngine;
+      this.usingInjectedEngine = true;
       return;
     }
+    this.usingInjectedEngine = false;
     if (!deps.config.enabled || !deps.config.openaiApiKey) {
       throw createAssistanceError('ASSISTANCE_NOT_CONFIGURED', 'missing_configuration');
     }
@@ -118,7 +122,10 @@ export class ScreenVisionService {
     body: ScreenVisionUnderstandRequest,
     options?: { readonly abortSignal?: AbortSignal },
   ): Promise<ScreenVisionUnderstandResult> {
-    if (!this.config.enabled || !this.config.openaiApiKey) {
+    if (
+      !this.usingInjectedEngine &&
+      (!this.config.enabled || !this.config.openaiApiKey)
+    ) {
       throw createAssistanceError('ASSISTANCE_NOT_CONFIGURED', 'missing_configuration');
     }
 

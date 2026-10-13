@@ -110,6 +110,8 @@ export async function registerScreenVisionRoutes(app: FastifyInstance): Promise<
           body.requestId,
         );
         const { value: data, coalesced } = await screenVisionCoalescer.run(coalesceKey, async () => {
+          const injectedEngine =
+            request.server.appContext.screenVisionAnswerEngineFactory?.() ?? null;
           const service = new ScreenVisionService({
             config,
             metering,
@@ -117,6 +119,7 @@ export async function registerScreenVisionRoutes(app: FastifyInstance): Promise<
             featureFlags,
             modelRouter: request.server.appContext.modelRouting?.router,
             userId: identity.userId,
+            ...(injectedEngine ? { answerEngine: injectedEngine } : {}),
           });
           return service.understand(body);
         });

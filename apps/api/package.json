@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src test --max-warnings=0",
     "test": "vitest run",
+    "test:integration": "vitest run test/integration",
     "clean": "rimraf dist"
   },
   "dependencies": {

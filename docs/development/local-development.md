@@ -68,6 +68,8 @@ Applications run on the host. PostgreSQL/Redis run in Docker. The API uses Postg
 
 Details: [infrastructure/docker/README.md](../../infrastructure/docker/README.md).
 
+Integration tests (isolated `*_test` Postgres + Redis queues, deterministic AI/email fixtures): [integration-testing.md](./integration-testing.md). Run with `pnpm test:integration` after `pnpm infra:health`.
+
 Production deployment topology (separate from local infra): [production-infrastructure.md](../architecture/production-infrastructure.md).
 
 ## Start apps individually

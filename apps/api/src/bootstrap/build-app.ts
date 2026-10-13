@@ -15,7 +15,12 @@ import {
 } from '@project/telemetry';
 import type { DatabaseHandle } from '@project/db';
 
-import type { ConversationAssistanceService, LiveTranscriptionProvider } from '@project/ai';
+import type {
+  AnswerEngine,
+  ConversationAssistanceService,
+  LiveTranscriptionProvider,
+  TranslationEngine,
+} from '@project/ai';
 
 import type { ApiConfig } from '../config/api-config.js';
 import type { AppContext } from '../context/app-context.js';
@@ -72,6 +77,10 @@ export interface BuildAppOptions {
   transcriptionProviderFactory?: () => LiveTranscriptionProvider | null;
   /** Optional assistance service factory (tests). */
   assistanceServiceFactory?: () => ConversationAssistanceService | null;
+  /** Optional screen-vision answer engine factory (tests). */
+  screenVisionAnswerEngineFactory?: () => AnswerEngine | null;
+  /** Optional language-barrier translation engine factory (tests). */
+  languageBarrierTranslationEngineFactory?: () => TranslationEngine | null;
 }
 
 /**
@@ -169,6 +178,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     metrics,
     transcriptionProviderFactory: options.transcriptionProviderFactory,
     assistanceServiceFactory: options.assistanceServiceFactory,
+    screenVisionAnswerEngineFactory: options.screenVisionAnswerEngineFactory,
+    languageBarrierTranslationEngineFactory: options.languageBarrierTranslationEngineFactory,
     modelRouting,
   };
 

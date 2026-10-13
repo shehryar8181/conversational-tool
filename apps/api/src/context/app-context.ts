@@ -1,4 +1,9 @@
-import type { ConversationAssistanceService, LiveTranscriptionProvider } from '@project/ai';
+import type {
+  AnswerEngine,
+  ConversationAssistanceService,
+  LiveTranscriptionProvider,
+  TranslationEngine,
+} from '@project/ai';
 import type { AuthInstance } from '@project/auth';
 import type { ErrorReporter, Logger, OperationalMetrics } from '@project/telemetry';
 import type { DatabaseHandle } from '@project/db';
@@ -29,6 +34,10 @@ export interface AppContext {
   transcriptionProviderFactory?: () => LiveTranscriptionProvider | null;
   /** Optional test override for conversation assistance. */
   assistanceServiceFactory?: () => ConversationAssistanceService | null;
+  /** Optional test override for screen-vision answer generation (deterministic fixtures). */
+  screenVisionAnswerEngineFactory?: () => AnswerEngine | null;
+  /** Optional test override for language-barrier translation (deterministic fixtures). */
+  languageBarrierTranslationEngineFactory?: () => TranslationEngine | null;
   /** Hydrated M41 model catalog + router (set when admin model routes register). */
   modelRouting?: ModelRoutingService;
 }

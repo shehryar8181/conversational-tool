@@ -2,7 +2,12 @@ import './load-test-env.js';
 
 import type { FastifyInstance } from 'fastify';
 
-import type { ConversationAssistanceService, LiveTranscriptionProvider } from '@project/ai';
+import type {
+  AnswerEngine,
+  ConversationAssistanceService,
+  LiveTranscriptionProvider,
+  TranslationEngine,
+} from '@project/ai';
 import { FakeEmailSender, type AuthEmailSender, type AuthInstance } from '@project/auth';
 import { createDatabase, type DatabaseHandle } from '@project/db';
 
@@ -22,7 +27,16 @@ export interface TestAppBundle {
 }
 
 export interface BuildTestAppOptions {
-  config?: Partial<ApiConfig>;
+  config?: Omit<
+    Partial<ApiConfig>,
+    'assistance' | 'transcription' | 'observability' | 'auth' | 'featureFlags'
+  > & {
+    assistance?: Partial<ApiConfig['assistance']>;
+    transcription?: Partial<ApiConfig['transcription']>;
+    observability?: Partial<ApiConfig['observability']>;
+    auth?: Partial<ApiConfig['auth']>;
+    featureFlags?: Partial<ApiConfig['featureFlags']>;
+  };
   database?: DatabaseHandle;
   redisService?: ApiRedisService;
   queueService?: ApiQueueService;
@@ -34,6 +48,8 @@ export interface BuildTestAppOptions {
   authConfig?: Partial<ApiConfig['auth']>;
   transcriptionProviderFactory?: () => LiveTranscriptionProvider | null;
   assistanceServiceFactory?: () => ConversationAssistanceService | null;
+  screenVisionAnswerEngineFactory?: () => AnswerEngine | null;
+  languageBarrierTranslationEngineFactory?: () => TranslationEngine | null;
 }
 
 export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<TestAppBundle> {
@@ -102,6 +118,8 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
     auth: options.auth,
     transcriptionProviderFactory: options.transcriptionProviderFactory,
     assistanceServiceFactory: options.assistanceServiceFactory,
+    screenVisionAnswerEngineFactory: options.screenVisionAnswerEngineFactory,
+    languageBarrierTranslationEngineFactory: options.languageBarrierTranslationEngineFactory,
   });
 
   const ownsDatabase = !options.database;

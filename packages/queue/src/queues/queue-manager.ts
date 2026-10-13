@@ -174,8 +174,9 @@ export class QueueManager {
    * Enqueue durable AI usage persistence. jobId = attemptId for queue-level dedup.
    */
   async enqueueUsagePersist(payload: UsagePersistPayload): Promise<EnqueueResult> {
+    // BullMQ rejects custom job IDs containing `:`.
     return this.addJob(USAGE_PERSIST_JOB, payload, {
-      jobId: `usage:${payload.attemptId}`,
+      jobId: `usage-${payload.attemptId}`,
     });
   }
 
@@ -187,21 +188,21 @@ export class QueueManager {
     payload: NotificationEmailDeliverPayload,
   ): Promise<EnqueueResult> {
     return this.addJob(NOTIFICATION_EMAIL_DELIVER_JOB, payload, {
-      jobId: `email:${payload.deliveryId}`,
+      jobId: `email-${payload.deliveryId}`,
     });
   }
 
   /** Enqueue customer data export generation. jobId = export request id. */
   async enqueuePrivacyExport(payload: PrivacyExportPayload): Promise<EnqueueResult> {
     return this.addJob(PRIVACY_EXPORT_JOB, payload, {
-      jobId: `privacy-export:${payload.exportRequestId}`,
+      jobId: `privacy-export-${payload.exportRequestId}`,
     });
   }
 
   /** Enqueue account deletion purge. jobId = deletion request id. */
   async enqueuePrivacyPurge(payload: PrivacyPurgePayload): Promise<EnqueueResult> {
     return this.addJob(PRIVACY_PURGE_JOB, payload, {
-      jobId: `privacy-purge:${payload.deletionRequestId}`,
+      jobId: `privacy-purge-${payload.deletionRequestId}`,
     });
   }
 
