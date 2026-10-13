@@ -23,7 +23,8 @@
     "check": "drizzle-kit check",
     "studio": "drizzle-kit studio",
     "push": "drizzle-kit push",
-    "admin-bootstrap": "tsx src/cli/admin-bootstrap.ts"
+    "admin-bootstrap": "tsx src/cli/admin-bootstrap.ts",
+    "ensure-test-database": "tsx src/cli/ensure-test-database.ts"
   },
   "dependencies": {
     "@project/config": "workspace:*",

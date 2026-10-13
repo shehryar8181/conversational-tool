@@ -23,6 +23,12 @@ function buildContentSecurityPolicy(): string {
   } catch {
     // Keep self + raw origin string only.
   }
+  // Next.js webpack/turbopack client bundles use eval in development; without
+  // 'unsafe-eval' the browser never hydrates and auth forms stay inert.
+  const scriptSrc =
+    process.env.NODE_ENV === 'production'
+      ? "script-src 'self' 'unsafe-inline'"
+      : "script-src 'self' 'unsafe-inline' 'unsafe-eval'";
   return [
     "default-src 'self'",
     "base-uri 'self'",
@@ -31,7 +37,7 @@ function buildContentSecurityPolicy(): string {
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
     "style-src 'self' 'unsafe-inline'",
-    "script-src 'self' 'unsafe-inline'",
+    scriptSrc,
     `connect-src ${connectSrc.join(' ')}`,
     'form-action \'self\'',
   ].join('; ');

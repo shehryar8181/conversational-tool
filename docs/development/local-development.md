@@ -70,6 +70,8 @@ Details: [infrastructure/docker/README.md](../../infrastructure/docker/README.md
 
 Integration tests (isolated `*_test` Postgres + Redis queues, deterministic AI/email fixtures): [integration-testing.md](./integration-testing.md). Run with `pnpm test:integration` after `pnpm infra:health`.
 
+End-to-end UI journeys (Playwright web/admin + optional Electron): [end-to-end-qa.md](./end-to-end-qa.md). Run with `pnpm test:e2e` (and `pnpm test:e2e:desktop` on Windows).
+
 Production deployment topology (separate from local infra): [production-infrastructure.md](../architecture/production-infrastructure.md).
 
 ## Start apps individually

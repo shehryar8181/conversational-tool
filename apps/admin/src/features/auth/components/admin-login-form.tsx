@@ -17,8 +17,9 @@ import {
 import { Banner } from '../../../components/feedback/banner';
 import { FormField } from '../../../components/forms/form-field';
 import { PasswordField } from '../../../components/forms/password-field';
-import { ADMIN_PASSWORD_POLICY } from '../../../lib/config/public-config';
 import { authClient } from '../../../lib/auth/auth-client';
+import { ADMIN_PASSWORD_POLICY } from '../../../lib/config/public-config';
+import { useClientHydrated } from '../../../lib/hooks/use-client-hydrated';
 import { resolveSafeReturnPath } from '../../../lib/routes/safe-return-url';
 
 const loginSchema = z.object({
@@ -31,6 +32,7 @@ const loginSchema = z.object({
 
 export function AdminLoginForm({ returnPath }: { returnPath?: string | null }) {
   const router = useRouter();
+  const hydrated = useClientHydrated();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -80,7 +82,13 @@ export function AdminLoginForm({ returnPath }: { returnPath?: string | null }) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={onSubmit} noValidate>
+        <form
+          onSubmit={onSubmit}
+          noValidate
+          method="post"
+          action="#"
+          data-hydrated={hydrated ? 'true' : 'false'}
+        >
           <Stack gap="md">
             {error ? <Banner tone="error">{error}</Banner> : null}
             <FormField
@@ -102,7 +110,7 @@ export function AdminLoginForm({ returnPath }: { returnPath?: string | null }) {
               error={fieldErrors.password}
               required
             />
-            <Button type="submit" disabled={pending} className="w-full">
+            <Button type="submit" disabled={pending || !hydrated} className="w-full">
               {pending ? 'Signing in…' : 'Sign in'}
             </Button>
           </Stack>

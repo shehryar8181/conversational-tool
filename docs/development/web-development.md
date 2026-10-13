@@ -36,9 +36,12 @@ API: http://localhost:3001
 ```powershell
 pnpm --filter @project/web test
 pnpm --filter @project/web test:e2e
+# or from the monorepo root:
+pnpm web:test:e2e
+pnpm test:e2e
 ```
 
-Playwright expects Docker Postgres/Redis, migrations applied, and a valid `BETTER_AUTH_SECRET` in `.env`.
+Playwright expects Docker Postgres/Redis, a `*_test` database (`DATABASE_TEST_URL`), Chromium installed (`playwright install chromium`), and a valid `BETTER_AUTH_SECRET` in `.env`. Details: [end-to-end-qa.md](./end-to-end-qa.md).
 
 ## Cookie / CORS troubleshooting
 

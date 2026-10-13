@@ -1,10 +1,13 @@
-import { autoUpdater } from 'electron-updater';
+import electronUpdater from 'electron-updater';
 
 import type {
   CreateUpdaterEngine,
   UpdaterEngine,
   UpdaterEngineHandlers,
 } from './updater-engine.js';
+
+// electron-updater is CommonJS; Electron's ESM loader rejects named exports.
+const { autoUpdater } = electronUpdater;
 
 /**
  * Production engine backed by electron-updater (generic provider + electron-builder metadata).

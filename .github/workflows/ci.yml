@@ -77,5 +77,11 @@ jobs:
       - name: Test (unit + integration against CI Postgres/Redis)
         run: pnpm test
 
+      - name: Install Playwright Chromium
+        run: pnpm --filter @project/web exec playwright install chromium --with-deps
+
+      - name: End-to-end QA (web + admin)
+        run: pnpm test:e2e
+
       - name: Build
         run: pnpm build

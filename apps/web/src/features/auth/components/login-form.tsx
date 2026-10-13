@@ -17,12 +17,14 @@ import { Banner } from '../../../components/feedback/banner';
 import { FormField } from '../../../components/forms/form-field';
 import { PasswordField } from '../../../components/forms/password-field';
 import { authClient } from '../../../lib/auth/auth-client';
+import { useClientHydrated } from '../../../lib/hooks/use-client-hydrated';
 import { routes } from '../../../lib/routes/routes';
 import { resolveSafeReturnPath } from '../../../lib/routes/safe-return-url';
 import { loginFormSchema } from '../../account/schemas/account-schemas';
 
 export function LoginForm({ returnPath }: { returnPath?: string | null }) {
   const router = useRouter();
+  const hydrated = useClientHydrated();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -69,7 +71,13 @@ export function LoginForm({ returnPath }: { returnPath?: string | null }) {
         <CardDescription>Use your email and password for this application.</CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={onSubmit} noValidate>
+        <form
+          onSubmit={onSubmit}
+          noValidate
+          method="post"
+          action="#"
+          data-hydrated={hydrated ? 'true' : 'false'}
+        >
           <Stack gap="md">
             {error ? <Banner tone="error">{error}</Banner> : null}
             <FormField
@@ -91,7 +99,7 @@ export function LoginForm({ returnPath }: { returnPath?: string | null }) {
               error={fieldErrors.password}
               required
             />
-            <Button type="submit" disabled={pending} className="w-full">
+            <Button type="submit" disabled={pending || !hydrated} className="w-full">
               {pending ? 'Signing in…' : 'Sign in'}
             </Button>
             <p className="text-sm text-muted-foreground">

@@ -1,6 +1,10 @@
 import './load-env.js';
 
 import {
+  FakeConversationAssistanceService,
+  FakeLiveTranscriptionProvider,
+} from '@project/ai';
+import {
   closeSharedDatabase,
   createDatabase,
   setSharedDatabase,
@@ -38,7 +42,31 @@ async function startServer(): Promise<void> {
     return;
   }
 
-  const app = await buildApp({ config, database, redisService, queueService, logger });
+  const e2eFakeAssistance =
+    process.env.E2E_FAKE_ASSISTANCE === '1' && config.environment !== 'production';
+  if (e2eFakeAssistance) {
+    logger.warn('e2e-fake-assistance-enabled', {
+      hint: 'Deterministic FakeConversationAssistanceService is active for E2E only.',
+    });
+  }
+
+  const fakeAssistance = e2eFakeAssistance ? new FakeConversationAssistanceService() : null;
+  const fakeTranscription = e2eFakeAssistance ? new FakeLiveTranscriptionProvider() : null;
+
+  const app = await buildApp({
+    config,
+    database,
+    redisService,
+    queueService,
+    logger,
+    ...(e2eFakeAssistance
+      ? {
+          assistanceServiceFactory: () => fakeAssistance,
+          transcriptionProviderFactory: () => fakeTranscription,
+        }
+      : {}),
+  });
+
 
   let shuttingDown = false;
   const shutdown = async (signal: string): Promise<void> => {

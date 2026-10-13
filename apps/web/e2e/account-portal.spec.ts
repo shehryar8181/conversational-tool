@@ -1,27 +1,16 @@
 import { expect, test } from '@playwright/test';
 
-function uniqueEmail(): string {
-  return `web.e2e.${Date.now()}.${Math.floor(Math.random() * 10_000)}@example.com`;
-}
-
-const password = 'FAKE_PASSWORD_ok12';
+import { registerAccount } from './helpers/auth.js';
+import { E2E_PASSWORD, uniqueEmail } from './helpers/e2e-env.js';
 
 test.describe('Customer account portal', () => {
   test('registers, manages account, and signs out', async ({ page, request }) => {
-    const email = uniqueEmail();
+    const email = uniqueEmail('web.e2e');
 
-    await page.goto('/register');
-
-    await page.getByLabel('Display name').fill('E2E User');
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Password', { exact: true }).fill(password);
-    await page.getByLabel('Confirm password').fill(password);
-    await page.getByRole('button', { name: 'Create account' }).click();
-
-    await expect(page).toHaveURL(/\/app/);
+    await registerAccount(page, { email, name: 'E2E User' });
     await expect(page.getByText(email).first()).toBeVisible();
 
-    await page.getByRole('link', { name: 'Account' }).click();
+    await page.getByRole('navigation', { name: 'Application' }).getByRole('link', { name: 'Account' }).click();
     await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible();
     await page.getByRole('link', { name: 'Account information' }).first().click();
     await expect(page.getByRole('heading', { name: 'Account information' })).toBeVisible();
@@ -56,19 +45,13 @@ test.describe('Customer account portal', () => {
   });
 
   test('isolates accounts across users', async ({ browser }) => {
-    const emailA = uniqueEmail();
-    const emailB = uniqueEmail();
+    const emailA = uniqueEmail('web.iso.a');
+    const emailB = uniqueEmail('web.iso.b');
 
     async function register(contextEmail: string) {
       const context = await browser.newContext();
       const page = await context.newPage();
-      await page.goto('/register');
-      await page.getByLabel('Display name').fill('User');
-      await page.getByLabel('Email').fill(contextEmail);
-      await page.getByLabel('Password', { exact: true }).fill(password);
-      await page.getByLabel('Confirm password').fill(password);
-      await page.getByRole('button', { name: 'Create account' }).click();
-      await expect(page).toHaveURL(/\/app/);
+      await registerAccount(page, { email: contextEmail, name: 'User' });
       return { context, page };
     }
 
@@ -85,5 +68,18 @@ test.describe('Customer account portal', () => {
 
     await userA.context.close();
     await userB.context.close();
+  });
+
+  test('rejects invalid credentials safely', async ({ page }) => {
+    await page.goto('/login');
+    await expect(page.locator('form[data-hydrated="true"]')).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('textbox', { name: /^Email/i }).fill('missing.user@example.com');
+    await page.getByRole('textbox', { name: /^Password/i }).fill(E2E_PASSWORD);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByText(/Unable to sign in|Invalid|credentials/i).first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.locator('body')).not.toContainText(/stack|BETTER_AUTH_SECRET|password hash/i);
   });
 });

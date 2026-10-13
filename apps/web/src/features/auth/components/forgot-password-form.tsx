@@ -15,10 +15,12 @@ import {
 import { Banner } from '../../../components/feedback/banner';
 import { FormField } from '../../../components/forms/form-field';
 import { authClient } from '../../../lib/auth/auth-client';
+import { useClientHydrated } from '../../../lib/hooks/use-client-hydrated';
 import { routes } from '../../../lib/routes/routes';
 import { forgotPasswordFormSchema } from '../../account/schemas/account-schemas';
 
 export function ForgotPasswordForm() {
+  const hydrated = useClientHydrated();
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | undefined>();
@@ -69,7 +71,13 @@ export function ForgotPasswordForm() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={onSubmit} noValidate>
+        <form
+          onSubmit={onSubmit}
+          noValidate
+          method="post"
+          action="#"
+          data-hydrated={hydrated ? 'true' : 'false'}
+        >
           <Stack gap="md">
             {error ? <Banner tone="error">{error}</Banner> : null}
             {success ? (
@@ -88,7 +96,7 @@ export function ForgotPasswordForm() {
               error={fieldError}
               required
             />
-            <Button type="submit" disabled={pending} className="w-full">
+            <Button type="submit" disabled={pending || !hydrated} className="w-full">
               {pending ? 'Submitting…' : 'Send reset link'}
             </Button>
             <p className="text-sm text-muted-foreground">

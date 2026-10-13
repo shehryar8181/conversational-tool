@@ -17,11 +17,13 @@ import { Banner } from '../../../components/feedback/banner';
 import { PasswordField } from '../../../components/forms/password-field';
 import { authClient } from '../../../lib/auth/auth-client';
 import { WEB_PASSWORD_POLICY } from '../../../lib/config/public-config';
+import { useClientHydrated } from '../../../lib/hooks/use-client-hydrated';
 import { routes } from '../../../lib/routes/routes';
 import { resetPasswordFormSchema } from '../../account/schemas/account-schemas';
 
 export function ResetPasswordForm({ token }: { token: string | null }) {
   const router = useRouter();
+  const hydrated = useClientHydrated();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -88,7 +90,13 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={onSubmit} noValidate>
+        <form
+          onSubmit={onSubmit}
+          noValidate
+          method="post"
+          action="#"
+          data-hydrated={hydrated ? 'true' : 'false'}
+        >
           <Stack gap="md">
             {error ? <Banner tone="error">{error}</Banner> : null}
             {success ? (
@@ -112,7 +120,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
               error={fieldErrors.confirmPassword}
               required
             />
-            <Button type="submit" disabled={pending || success} className="w-full">
+            <Button type="submit" disabled={pending || success || !hydrated} className="w-full">
               {pending ? 'Updating…' : 'Update password'}
             </Button>
           </Stack>
