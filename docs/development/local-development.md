@@ -181,3 +181,7 @@ pnpm release:validate:full
 ```
 
 See [launch-readiness.md](./launch-readiness.md).
+
+### Windows Next.js standalone builds
+
+`apps/web` and `apps/admin` use `scripts/run-next-build.mjs`, which on Windows preloads a junction fallback when `fs.symlink` returns `EPERM` (Developer Mode off). Standalone output remains required for M55 images. Prefer enabling Windows Developer Mode when possible; the shim is the supported local workaround and matches Next.js 16.1.1 junction behavior.

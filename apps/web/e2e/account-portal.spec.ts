@@ -10,33 +10,58 @@ test.describe('Customer account portal', () => {
     await registerAccount(page, { email, name: 'E2E User' });
     await expect(page.getByText(email).first()).toBeVisible();
 
-    await page.getByRole('navigation', { name: 'Application' }).getByRole('link', { name: 'Account' }).click();
+    await page
+      .getByRole('navigation', { name: 'Application' })
+      .getByRole('link', { name: 'Account' })
+      .click();
+    await expect(page).toHaveURL(/\/app\/account(?:\/)?$/, { timeout: 15_000 });
     await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible();
+
     await page.getByRole('link', { name: 'Account information' }).first().click();
-    await expect(page.getByRole('heading', { name: 'Account information' })).toBeVisible();
+    await expect(page).toHaveURL(/\/app\/account\/profile/, { timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Account information' })).toBeVisible({
+      timeout: 15_000,
+    });
     await page.getByLabel('Display name').fill('E2E Updated');
     await page.getByRole('button', { name: 'Save changes' }).click();
-    await expect(page.getByText('Profile updated.')).toBeVisible();
+    await expect(page.getByText('Profile updated.')).toBeVisible({ timeout: 15_000 });
 
-    await page.getByRole('link', { name: 'Workspaces' }).click();
+    await page
+      .getByRole('navigation', { name: 'Application' })
+      .getByRole('link', { name: 'Workspaces' })
+      .click();
+    await expect(page).toHaveURL(/\/app\/workspaces/, { timeout: 15_000 });
     await expect(page.getByRole('heading', { name: 'Workspaces' })).toBeVisible();
     await expect(page.getByText('PERSONAL', { exact: true })).toBeVisible({
       timeout: 15_000,
     });
     await expect(page.getByText('OWNER', { exact: true })).toBeVisible();
 
-    await page.getByRole('link', { name: 'Sessions' }).click();
-    await expect(page.getByText('Current')).toBeVisible();
+    await page
+      .getByRole('navigation', { name: 'Application' })
+      .getByRole('link', { name: 'Sessions' })
+      .click();
+    await expect(page).toHaveURL(/\/app\/sessions/, { timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Sessions' })).toBeVisible();
+    // Signed-in browser session must appear as Current after the list loads.
+    await expect(page.getByText('Current', { exact: true })).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('body')).not.toContainText(/session_token|tokenHash|"token"/i);
 
-    await page.getByRole('link', { name: 'Devices' }).click();
-    await expect(page.getByText(/No registered devices/i)).toBeVisible();
+    await page
+      .getByRole('navigation', { name: 'Application' })
+      .getByRole('link', { name: 'Devices' })
+      .click();
+    await expect(page).toHaveURL(/\/app\/devices/, { timeout: 15_000 });
+    await expect(page.getByText(/No registered devices/i)).toBeVisible({ timeout: 15_000 });
 
-    await page.getByRole('button', { name: 'Sign out' }).click();
-    await expect(page).toHaveURL(/\/login/);
+    await page
+      .getByRole('navigation', { name: 'Application' })
+      .getByRole('button', { name: 'Sign out' })
+      .click();
+    await expect(page).toHaveURL(/\/login/, { timeout: 20_000 });
 
     await page.goto('/app');
-    await expect(page).toHaveURL(/\/login/);
+    await expect(page).toHaveURL(/\/login/, { timeout: 15_000 });
 
     const apiPort = Number(process.env.API_E2E_PORT ?? 3011);
     const apiOrigin = `http://localhost:${apiPort}`;

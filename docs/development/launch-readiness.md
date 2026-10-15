@@ -57,7 +57,7 @@ Statuses below reflect the M58 assessment against commit evidence produced by th
 | LR-03 | Unit + M56 integration tests | required gate | `pnpm test` | PASS* | Needs local/CI Postgres+Redis |
 | LR-04 | M57 web + admin E2E | required gate | `pnpm test:e2e` | PASS* | Chromium; isolated `*_test` DB |
 | LR-05 | M57 desktop E2E | controlled limitation | `pnpm test:e2e:desktop` | PASS* / BLOCKED off Windows | Not in default Ubuntu CI |
-| LR-06 | Workspace production build | required gate | `pnpm build` | PASS* | Standalone Next symlink warnings on Windows may appear; treat real compile failures as FAIL |
+| LR-06 | Workspace production build | required gate | `pnpm build` | PASS* | Windows standalone builds use `scripts/run-next-build.mjs` (junction fallback when symlink EPERM) |
 | LR-07 | Production Compose renders | required gate | `pnpm prod:compose:config` | PASS* | |
 | LR-08 | Production env guards (fixture) | required gate | `validate-production-config.mjs` + fixture | PASS* | Real `.env.production` is operator-owned |
 | LR-09 | Operator `.env.production` filled | deferred roadmap | Operator | DEFERRED | Before M62 rehearsal with real secrets |
