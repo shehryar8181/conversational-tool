@@ -49,6 +49,17 @@ docker compose -f docker-compose.production.yml --env-file .env.production up -d
 - Schema rollback is **not** automatic; prefer forward migrations. Restoring a backup is a deliberate, destructive operation on an isolated target first.
 - Redis job state may be incomplete after restart; authoritative business data is PostgreSQL.
 
+## Launch readiness (M58)
+
+Use the monorepo gate before production rehearsal:
+
+```bash
+pnpm release:candidate
+pnpm release:validate:quick
+```
+
+See [docs/development/launch-readiness.md](../../docs/development/launch-readiness.md) and [docs/operations/incident-runbook.md](../../docs/operations/incident-runbook.md).
+
 ## Explicitly out of scope here
 
-Domain/DNS/TLS activation, Authenticode, live Stripe, remote alert webhooks, and final public cutover remain **M62**.
+Domain/DNS/TLS activation, Authenticode, live Stripe, remote alert webhooks, and final public cutover remain **M62** ([checklist](../../docs/operations/m62-cutover-checklist.md)).

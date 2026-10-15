@@ -35,7 +35,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['**/*.{ts,tsx,js,jsx}'],
+    files: ['**/*.{ts,tsx,js,jsx,mjs,cjs}'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',
@@ -58,6 +58,17 @@ export default tseslint.config(
   },
   {
     files: consoleAllowedFiles,
+    rules: {
+      'no-console': 'off',
+    },
+  },
+  {
+    // Node CLI / Playwright bootstrap scripts (M55–M58).
+    files: [
+      '**/scripts/**/*.{js,mjs,cjs}',
+      '**/infrastructure/**/*.{js,mjs,cjs}',
+      '**/apps/*/e2e/**/*.{js,mjs,cjs}',
+    ],
     rules: {
       'no-console': 'off',
     },

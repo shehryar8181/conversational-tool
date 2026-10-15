@@ -1,7 +1,7 @@
 {
   "name": "conversational-tool",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "SaaS monorepo foundation for conversational tooling",
   "packageManager": "pnpm@10.17.1",
@@ -53,7 +53,12 @@
     "desktop:package": "pnpm --filter @project/desktop package",
     "desktop:package:installer": "pnpm --filter @project/desktop package:installer",
     "desktop:package:validate-update-metadata": "pnpm --filter @project/desktop package:validate-update-metadata",
-    "desktop:package:inspect": "pnpm --filter @project/desktop package:inspect"
+    "desktop:package:inspect": "pnpm --filter @project/desktop package:inspect",
+    "release:candidate": "node scripts/release-candidate-identity.mjs",
+    "release:validate": "node scripts/pre-release-validate.mjs",
+    "release:validate:quick": "node scripts/pre-release-validate.mjs quick",
+    "release:validate:full": "node scripts/pre-release-validate.mjs full",
+    "release:validate:desktop": "node scripts/pre-release-validate.mjs desktop"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

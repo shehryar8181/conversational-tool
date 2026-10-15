@@ -26,9 +26,9 @@ function loadEnvFile(filePath) {
     ) {
       value = value.slice(1, -1);
     }
-    if (process.env[key] === undefined) {
-      process.env[key] = value;
-    }
+    // When validating a specific env file, file values win over the ambient shell
+    // so a developer's local .env cannot silently poison the fixture check.
+    process.env[key] = value;
   }
 }
 

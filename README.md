@@ -269,12 +269,26 @@ pnpm desktop:package:inspect
 
 Details: [Electron architecture](docs/architecture/electron-architecture.md), [desktop development](docs/development/desktop-development.md), [desktop auth decision](docs/decisions/0014-electron-desktop-authentication.md).
 
+## Launch readiness (M58)
+
+```powershell
+pnpm release:candidate
+pnpm release:validate:quick
+pnpm release:validate:full
+pnpm release:validate:desktop   # Windows
+```
+
+Details: [launch readiness](docs/development/launch-readiness.md), [incident runbook](docs/operations/incident-runbook.md), [M62 cutover checklist](docs/operations/m62-cutover-checklist.md) (do not execute cutover before M62).
+
 ## Documentation
 
 - [Architecture overview](docs/architecture/overview.md)
 - [Dependency rules](docs/architecture/dependency-rules.md)
 - [Design system](docs/architecture/design-system.md)
 - [Local development](docs/development/local-development.md)
+- [Launch readiness](docs/development/launch-readiness.md)
+- [End-to-end QA](docs/development/end-to-end-qa.md)
+- [Integration testing](docs/development/integration-testing.md)
 - [UI component development](docs/development/ui-component-development.md)
 - [Security baseline](docs/security/security-baseline.md)
 - [Monorepo decision](docs/decisions/0001-monorepo.md)

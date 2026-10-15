@@ -83,5 +83,14 @@ jobs:
       - name: End-to-end QA (web + admin)
         run: pnpm test:e2e
 
+      - name: Production Compose + config fixture
+        run: |
+          pnpm prod:compose:config
+          pnpm --filter @project/config build
+          node infrastructure/ops/validate-production-config.mjs --env-file infrastructure/ops/fixtures/production.env.valid
+
       - name: Build
         run: pnpm build
+
+      - name: Record release candidate identity
+        run: pnpm release:candidate

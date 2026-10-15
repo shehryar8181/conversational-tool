@@ -1,6 +1,6 @@
 # Production infrastructure (M55)
 
-Production deployment foundation for the Interview AI Assistant monorepo. Distinct from local development Compose (`docker-compose.yml`), M56 integration testing, M58 launch readiness, and M62 public cutover.
+Production deployment foundation for the Interview AI Assistant monorepo. Distinct from local development Compose (`docker-compose.yml`), M56 integration testing, [M58 launch readiness](../development/launch-readiness.md), and [M62 public cutover](../operations/m62-cutover-checklist.md).
 
 ## Topology
 

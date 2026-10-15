@@ -169,3 +169,15 @@ Unit/architecture tests may not need infrastructure. Redis/queue integration tes
 | `NEXT_PUBLIC_API_BASE_URL`          | web, admin   | Yes                                                     |
 
 Never expose server-only secrets to Next.js client bundles or Electron renderer code. Desktop auth configuration stays in the Electron main process — see [desktop-development.md](./desktop-development.md).
+
+## Launch readiness validation (M58)
+
+After infrastructure is healthy:
+
+```bash
+pnpm release:validate:quick
+# or
+pnpm release:validate:full
+```
+
+See [launch-readiness.md](./launch-readiness.md).

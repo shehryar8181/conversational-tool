@@ -50,4 +50,22 @@ test.describe('Authentication session journeys', () => {
     await signInAccount(page, { email, password: nextPassword });
     await expect(page.getByText(email).first()).toBeVisible();
   });
+
+  test('password-reset request shows a privacy-preserving outcome without leaking secrets', async ({
+    page,
+  }) => {
+    const email = uniqueEmail('web.reset');
+    await page.goto('/forgot-password');
+    await expect(page.locator('form[data-hydrated="true"]')).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('textbox', { name: /^Email/i }).fill(email);
+    await page.getByRole('button', { name: /Send reset link/i }).click();
+    // E2E API disables delivery; UI must stay safe (success-style message or delivery unavailable).
+    await expect(
+      page.getByText(/reset instructions|not available in this environment|If an account exists/i).first(),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('body')).not.toContainText(
+      /BETTER_AUTH_SECRET|tokenHash|reset.?token[=:]/i,
+    );
+    await expect(page).toHaveURL(/\/forgot-password/);
+  });
 });

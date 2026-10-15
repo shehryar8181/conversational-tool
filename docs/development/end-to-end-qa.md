@@ -57,7 +57,7 @@ Default ports (override with env):
 | Surface | Spec | What it proves |
 | --- | --- | --- |
 | Web | `account-portal.spec.ts` | Register, profile save, workspaces/sessions/devices, logout, API 401, account isolation, invalid login |
-| Web | `auth-session.spec.ts` | Login after register, protected redirects, change password |
+| Web | `auth-session.spec.ts` | Login after register, protected redirects, change password, forgot-password request (no inbox link) |
 | Web | `preferences-privacy.spec.ts` | Analytics consent toggle persistence, professional profile save, privacy export request UI, usage page |
 | Web | `marketing-responsive.spec.ts` | Marketing home load, narrow-viewport account nav |
 | Admin | `admin-access.spec.ts` | Super-admin login + users search, non-admin access denied, anonymous redirect |

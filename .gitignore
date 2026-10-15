@@ -26,6 +26,9 @@ apps/desktop/out
 # Local production backup artifacts (M55)
 infrastructure/ops/backups/
 
+# Generated launch-readiness / RC validation outputs (M58)
+infrastructure/ops/readiness-results/
+
 # Logs
 *.log
 logs
