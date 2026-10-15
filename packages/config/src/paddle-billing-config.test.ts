@@ -14,6 +14,7 @@ const KEYS = [
   'PADDLE_CLIENT_TOKEN',
   'PADDLE_PRICE_ID_PRO',
   'PADDLE_ALLOW_LIVE_CHECKOUT',
+  'PADDLE_PRODUCTION_BILLING_APPROVED',
   'PADDLE_LIVE_API_KEY',
   'PADDLE_LIVE_WEBHOOK_SECRET',
   'PADDLE_LIVE_CLIENT_TOKEN',
@@ -60,7 +61,37 @@ describe('loadPaddleBillingConfig', () => {
     expect(config.checkoutEnabled).toBe(false);
     expect(config.apiKey).toBeTruthy();
     expect(config.liveCheckoutAuthorized).toBe(false);
-    expect(config.unavailableReason).toMatch(/live checkout is disabled/i);
+    expect(config.productionBillingApprovedAttestation).toBe(false);
+    expect(config.unavailableReason).toMatch(/live checkout remains disabled/i);
+  });
+
+  it('does not enable live checkout with only PADDLE_ALLOW_LIVE_CHECKOUT=1', () => {
+    snapshotEnv();
+    process.env.PADDLE_ENVIRONMENT = 'production';
+    process.env.PADDLE_API_KEY = 'pdl_live_apikey_01abcdefghijklmnopqrstuvwxyz_ABCDEFGHIJKLMNOPQRSTUV_XYZ';
+    process.env.PADDLE_WEBHOOK_SECRET = 'pdl_ntfsec_live_test';
+    process.env.PADDLE_CLIENT_TOKEN = 'live_client_token';
+    process.env.PADDLE_PRICE_ID_PRO = 'pri_01live';
+    process.env.PADDLE_ALLOW_LIVE_CHECKOUT = '1';
+    const config = loadPaddleBillingConfig();
+    expect(config.liveCheckoutAuthorized).toBe(true);
+    expect(config.productionBillingApprovedAttestation).toBe(false);
+    expect(config.checkoutEnabled).toBe(false);
+  });
+
+  it('enables live checkout only when both M62 activation flags are set', () => {
+    snapshotEnv();
+    process.env.PADDLE_ENVIRONMENT = 'production';
+    process.env.PADDLE_API_KEY = 'pdl_live_apikey_01abcdefghijklmnopqrstuvwxyz_ABCDEFGHIJKLMNOPQRSTUV_XYZ';
+    process.env.PADDLE_WEBHOOK_SECRET = 'pdl_ntfsec_live_test';
+    process.env.PADDLE_CLIENT_TOKEN = 'live_client_token';
+    process.env.PADDLE_PRICE_ID_PRO = 'pri_01live';
+    process.env.PADDLE_ALLOW_LIVE_CHECKOUT = '1';
+    process.env.PADDLE_PRODUCTION_BILLING_APPROVED = '1';
+    const config = loadPaddleBillingConfig();
+    expect(config.checkoutEnabled).toBe(true);
+    expect(config.liveCheckoutAuthorized).toBe(true);
+    expect(config.productionBillingApprovedAttestation).toBe(true);
   });
 
   it('rejects sandbox environment with live API key prefix', () => {

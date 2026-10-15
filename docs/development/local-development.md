@@ -168,7 +168,8 @@ Unit/architecture tests may not need infrastructure. Redis/queue integration tes
 | `PADDLE_WEBHOOK_SECRET`             | api          | No                                                      |
 | `PADDLE_CLIENT_TOKEN`               | api          | No (returned to authenticated clients for Paddle.js)    |
 | `PADDLE_PRICE_ID_PRO`               | api          | No                                                      |
-| `PADDLE_ALLOW_LIVE_CHECKOUT`        | api          | No (M62 only)                                           |
+| `PADDLE_ALLOW_LIVE_CHECKOUT`        | api          | No (M62; insufficient alone)                            |
+| `PADDLE_PRODUCTION_BILLING_APPROVED`| api          | No (M62 attestation of M61 approval)                    |
 | `PADDLE_LIVE_*`                     | validation   | No (M61 live read-only probes; never substitutes sandbox) |
 | `S3_*`                              | api, worker  | No                                                      |
 | `NEXT_PUBLIC_API_BASE_URL`          | web, admin   | Yes                                                     |

@@ -18,12 +18,13 @@ Paddle Billing is the sole payment provider for Interview AI Assistant.
 | `PADDLE_WEBHOOK_SECRET` | Notification-destination secret |
 | `PADDLE_CLIENT_TOKEN` | Returned to authenticated clients for Paddle.js when checkout enabled |
 | `PADDLE_PRICE_ID_PRO` | Maps internal plan `pro` → Price ID |
-| `PADDLE_ALLOW_LIVE_CHECKOUT` | Must be `1` to enable live checkout (M62 only) |
+| `PADDLE_ALLOW_LIVE_CHECKOUT` | M62 live-checkout enablement (insufficient alone) |
+| `PADDLE_PRODUCTION_BILLING_APPROVED` | M62 attestation that M61 `productionBillingApproved` is true |
 | `PADDLE_LIVE_*` | Optional live credentials for M61 read-only validation only |
 
 Missing configuration keeps checkout unavailable without blocking the API.
 
-Live secrets may be loaded when `PADDLE_ENVIRONMENT=production`, but **checkout stays disabled** until M62 sets `PADDLE_ALLOW_LIVE_CHECKOUT=1`. Sandbox and live credentials must never be silently substituted.
+Live secrets may be loaded when `PADDLE_ENVIRONMENT=production`, but **checkout stays disabled** until M61 approval is true **and** both `PADDLE_ALLOW_LIVE_CHECKOUT=1` and `PADDLE_PRODUCTION_BILLING_APPROVED=1` are set. Production transaction creation also re-checks the approved commercial matrix on disk. Sandbox and live credentials must never be silently substituted.
 
 ## Data model
 

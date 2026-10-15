@@ -33,7 +33,7 @@ Rules:
 
 - Never fall back from live to sandbox (or the reverse).
 - Never print secret values in logs, tickets, or readiness JSON.
-- `PADDLE_ENVIRONMENT=production` may load live runtime secrets for readiness, but **live checkout stays disabled** until M62 sets `PADDLE_ALLOW_LIVE_CHECKOUT=1` after approval.
+- `PADDLE_ENVIRONMENT=production` may load live runtime secrets for readiness, but **live checkout stays disabled** until M61 approval is true and M62 sets **both** `PADDLE_ALLOW_LIVE_CHECKOUT=1` and `PADDLE_PRODUCTION_BILLING_APPROVED=1`.
 - Credential prefix mismatches (for example sandbox env + `pdl_live_` key) disable checkout.
 
 ## Commercial plan / entitlement matrix
@@ -80,7 +80,7 @@ Prefer read-only provider GETs for the known subscription ID. Never invent a loc
 ### Disable checkout safely
 
 1. Clear or remove Price IDs / API key from the runtime env, **or**
-2. Ensure `PADDLE_ALLOW_LIVE_CHECKOUT` is unset (live), **or**
+2. Ensure `PADDLE_ALLOW_LIVE_CHECKOUT` and `PADDLE_PRODUCTION_BILLING_APPROVED` are unset, **or**
 3. Set `PADDLE_ENVIRONMENT` / credentials so `checkoutEnabled=false`
 4. Redeploy API; confirm `GET /api/v1/billing/checkout/config` returns unavailable
 5. Preserve webhook processing if investigating paid subscribers
@@ -113,6 +113,7 @@ Otherwise the runner reports `NOT_APPROVED`. Sandbox success alone is insufficie
 
 - Public domain / DNS / TLS cutover
 - Authenticode signing
-- Public live checkout activation (`PADDLE_ALLOW_LIVE_CHECKOUT=1`)
+- Public live checkout activation (both M62 flags after M61 approval)
+- `pnpm cutover:preflight` Phase B / public DNS-TLS mutation
 - Optional remote alert webhook
 - Public launch

@@ -77,8 +77,8 @@ Statuses below reflect the M58 assessment against commit evidence produced by th
 | LR-23 | Incident runbook published | required gate | [incident-runbook.md](../operations/incident-runbook.md) | PASS | |
 | LR-24 | Desktop unpackaged authenticity / signing | deferred roadmap | Authenticode | DEFERRED | M62 |
 | LR-25 | Desktop package generate + inspect | controlled limitation | `desktop:package` + `desktop:package:inspect` | BLOCKED unless run on Windows | Unsigned ≠ release-ready |
-| LR-26 | Paddle Billing / subscriptions | deferred roadmap | M59–M61 | BLOCKED* | *M59/M60 implemented; M61 runner exists (`pnpm billing:validate`). Production billing **NOT_APPROVED** until commercial free/paid matrix + live evidence. M62 cutover deferred |
-| LR-27 | Public DNS / TLS / cutover | deferred roadmap | M62 checklist | DEFERRED | |
+| LR-26 | Paddle Billing / subscriptions | deferred roadmap | M59–M61 | BLOCKED* | *M59/M60 implemented; M61 runner exists (`pnpm billing:validate`). Production billing **NOT_APPROVED** until commercial free/paid matrix + live evidence |
+| LR-27 | Public DNS / TLS / cutover | deferred roadmap | M62 checklist | BLOCKED* | *`pnpm cutover:preflight` Phase A preparation only while G02–G12 unresolved; no public cutover executed |
 | LR-28 | Production dependency audit (shipped paths) | required gate | `pnpm audit --prod` + remediation | PASS* | Nodemailer upgraded in M58; remaining findings triaged in risk register |
 | LR-29 | Formal privacy policy / ToS legal approval | human review | Trust page discloses absence | BLOCKED | Product owner / counsel before public launch |
 | LR-30 | Misleading public pricing/payment claims | required gate | `product-claims.ts` + trust page | PASS | Explicitly no published pricing |

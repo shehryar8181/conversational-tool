@@ -82,8 +82,16 @@ Operational guide aligned with M55 production Compose and M51 observability. Opt
 ### Failed release or desktop updater issue
 
 1. Confirm feed URL and artifact metadata (`desktop:package:validate-update-metadata`).
-2. Unsigned builds are expected until M62 — do not force-client updates from `example.invalid`.
+2. Unsigned builds must not be published publicly — require Authenticode before distribution.
 3. Roll back published artifacts only through the established update feed process.
+
+### Billing / live checkout incident
+
+1. Immediately unset `PADDLE_ALLOW_LIVE_CHECKOUT` and `PADDLE_PRODUCTION_BILLING_APPROVED`; redeploy API.
+2. Confirm `GET /api/v1/billing/checkout/config` reports unavailable.
+3. Inspect `paddle_webhook_events.processing_status` without pasting raw payloads.
+4. Do not rewrite `paddle-billing-validation.json` to force approval.
+5. See [m62-cutover-checklist.md](./m62-cutover-checklist.md) rollback notes.
 
 ### Backup / restore failure
 

@@ -68,6 +68,12 @@ export {
 } from './commercial-plan-matrix.js';
 
 export {
+  assessCommercialMatrixFromDisk,
+  loadCommercialPlanMatrixDocument,
+  resolveCommercialMatrixPath,
+} from './load-commercial-matrix.js';
+
+export {
   detectPaddleApiKeyEnvironment,
   detectPaddleClientTokenEnvironment,
   findPaddleCredentialEnvironmentMismatches,

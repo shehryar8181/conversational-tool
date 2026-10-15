@@ -60,7 +60,8 @@
     "release:validate:full": "node scripts/pre-release-validate.mjs full",
     "release:validate:desktop": "node scripts/pre-release-validate.mjs desktop",
     "billing:validate": "node scripts/paddle-billing-validate.mjs",
-    "billing:validate:strict": "node scripts/paddle-billing-validate.mjs --strict-approval"
+    "billing:validate:strict": "node scripts/paddle-billing-validate.mjs --strict-approval",
+    "cutover:preflight": "node scripts/m62-cutover-preflight.mjs"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

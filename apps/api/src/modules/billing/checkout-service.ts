@@ -1,6 +1,7 @@
 import { and, desc, eq, gt } from 'drizzle-orm';
 
 import {
+  assessCommercialMatrixFromDisk,
   isCheckoutPlanId,
   listCheckoutPlanOptions,
   type PaddleTransactionProvider,
@@ -77,6 +78,29 @@ export function createCheckoutService(deps: CheckoutServiceDeps) {
         'DEPENDENCY_UNAVAILABLE',
         deps.config.unavailableReason ?? 'Paddle checkout is not available.',
       );
+    }
+
+    // Live checkout cannot rely on env flags alone — commercial matrix must be approved.
+    if (deps.config.environment === 'production') {
+      const commercial = assessCommercialMatrixFromDisk();
+      if (!commercial.productionBillingApproved) {
+        deps.logger.warn('billing.checkout.commercial_matrix_blocked', {
+          assessmentStatus: commercial.status,
+        });
+        throw new ApiError(
+          'DEPENDENCY_UNAVAILABLE',
+          'Live checkout is blocked until an approved commercial plan/entitlement matrix is in place.',
+        );
+      }
+      if (
+        !deps.config.liveCheckoutAuthorized ||
+        !deps.config.productionBillingApprovedAttestation
+      ) {
+        throw new ApiError(
+          'DEPENDENCY_UNAVAILABLE',
+          'Live checkout activation gates are not satisfied.',
+        );
+      }
     }
 
     if (!isCheckoutPlanId(input.planId)) {

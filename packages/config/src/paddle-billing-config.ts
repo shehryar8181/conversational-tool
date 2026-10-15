@@ -21,10 +21,15 @@ export interface PaddleBillingConfig {
   readonly unavailableReason: string | null;
   readonly environment: PaddleBillingEnvironment;
   /**
-   * True when operator explicitly authorized live checkout creation.
-   * Does not by itself enable checkout without complete live secrets.
+   * True when operator set PADDLE_ALLOW_LIVE_CHECKOUT=1.
+   * Does not by itself enable checkout — M61 approval attestation is also required.
    */
   readonly liveCheckoutAuthorized: boolean;
+  /**
+   * True when operator attested M61 productionBillingApproved via
+   * PADDLE_PRODUCTION_BILLING_APPROVED=1. Must never be set while the M61 artifact is false.
+   */
+  readonly productionBillingApprovedAttestation: boolean;
   /** Server-only API key; null when unconfigured. Never log. */
   readonly apiKey: string | null;
   /** Notification-destination secret; null when unconfigured. Never log. */
@@ -42,6 +47,7 @@ export interface PaddleBillingConfigSummary {
   readonly unavailableReason: string | null;
   readonly environment: PaddleBillingEnvironment;
   readonly liveCheckoutAuthorized: boolean;
+  readonly productionBillingApprovedAttestation: boolean;
   readonly apiKey: { readonly present: boolean; readonly length: number };
   readonly webhookSecret: { readonly present: boolean; readonly length: number };
   readonly clientToken: { readonly present: boolean; readonly length: number };
@@ -140,7 +146,9 @@ function presence(value: string | null): { readonly present: boolean; readonly l
  * Load Paddle Billing configuration.
  * Missing configuration yields checkoutEnabled=false — the API remains bootable.
  * Production environment may load live secrets for readiness, but live checkout
- * stays disabled unless PADDLE_ALLOW_LIVE_CHECKOUT=1 (reserved for M62).
+ * stays disabled until BOTH PADDLE_ALLOW_LIVE_CHECKOUT=1 and
+ * PADDLE_PRODUCTION_BILLING_APPROVED=1 are set after an authoritative M61 approval.
+ * Neither flag alone is sufficient.
  */
 export function loadPaddleBillingConfig(): PaddleBillingConfig {
   const apiKey = getOptionalEnv('PADDLE_API_KEY')?.trim() || null;
@@ -149,6 +157,8 @@ export function loadPaddleBillingConfig(): PaddleBillingConfig {
   const environmentRaw = (getOptionalEnv('PADDLE_ENVIRONMENT') ?? 'sandbox').trim().toLowerCase();
   const liveCheckoutAuthorized =
     (getOptionalEnv('PADDLE_ALLOW_LIVE_CHECKOUT') ?? '').trim() === '1';
+  const productionBillingApprovedAttestation =
+    (getOptionalEnv('PADDLE_PRODUCTION_BILLING_APPROVED') ?? '').trim() === '1';
 
   const priceIds: Partial<Record<CheckoutPlanId, string>> = {};
   const proPrice = parsePriceId(getOptionalEnv('PADDLE_PRICE_ID_PRO'));
@@ -163,6 +173,7 @@ export function loadPaddleBillingConfig(): PaddleBillingConfig {
       unavailableReason: 'Paddle environment configuration is invalid.',
       environment: 'sandbox',
       liveCheckoutAuthorized: false,
+      productionBillingApprovedAttestation: false,
       apiKey: null,
       webhookSecret: null,
       clientToken: null,
@@ -187,6 +198,7 @@ export function loadPaddleBillingConfig(): PaddleBillingConfig {
         'Paddle credentials do not match the configured environment. Checkout is disabled.',
       environment,
       liveCheckoutAuthorized,
+      productionBillingApprovedAttestation,
       apiKey: null,
       webhookSecret: null,
       clientToken: null,
@@ -204,6 +216,7 @@ export function loadPaddleBillingConfig(): PaddleBillingConfig {
       unavailableReason: 'Paddle checkout is not configured.',
       environment,
       liveCheckoutAuthorized,
+      productionBillingApprovedAttestation,
       apiKey: null,
       webhookSecret: null,
       clientToken: null,
@@ -221,6 +234,7 @@ export function loadPaddleBillingConfig(): PaddleBillingConfig {
           : 'Paddle live configuration is incomplete. Checkout requires API key, webhook secret, client token, and at least one Price ID.',
       environment,
       liveCheckoutAuthorized,
+      productionBillingApprovedAttestation,
       // Keep secrets in memory when present so webhook verification / readiness
       // can still run; checkout creation remains disabled.
       apiKey,
@@ -231,19 +245,22 @@ export function loadPaddleBillingConfig(): PaddleBillingConfig {
     };
   }
 
-  if (environment === 'production' && !liveCheckoutAuthorized) {
-    return {
-      checkoutEnabled: false,
-      unavailableReason:
-        'Paddle live credentials are loaded, but live checkout is disabled until M62 cutover (set PADDLE_ALLOW_LIVE_CHECKOUT=1 only after approval).',
-      environment,
-      liveCheckoutAuthorized: false,
-      apiKey,
-      webhookSecret,
-      clientToken,
-      priceIds,
-      credentialMismatches: [],
-    };
+  if (environment === 'production') {
+    if (!liveCheckoutAuthorized || !productionBillingApprovedAttestation) {
+      return {
+        checkoutEnabled: false,
+        unavailableReason:
+          'Paddle live checkout remains disabled until M61 productionBillingApproved is true and both PADDLE_ALLOW_LIVE_CHECKOUT=1 and PADDLE_PRODUCTION_BILLING_APPROVED=1 are set for M62 cutover.',
+        environment,
+        liveCheckoutAuthorized,
+        productionBillingApprovedAttestation,
+        apiKey,
+        webhookSecret,
+        clientToken,
+        priceIds,
+        credentialMismatches: [],
+      };
+    }
   }
 
   return {
@@ -251,6 +268,7 @@ export function loadPaddleBillingConfig(): PaddleBillingConfig {
     unavailableReason: null,
     environment,
     liveCheckoutAuthorized,
+    productionBillingApprovedAttestation,
     apiKey,
     webhookSecret,
     clientToken,
@@ -283,6 +301,7 @@ export function summarizePaddleBillingConfig(
     unavailableReason: config.unavailableReason,
     environment: config.environment,
     liveCheckoutAuthorized: config.liveCheckoutAuthorized,
+    productionBillingApprovedAttestation: config.productionBillingApprovedAttestation,
     apiKey: presence(config.apiKey),
     webhookSecret: presence(config.webhookSecret),
     clientToken: presence(config.clientToken),

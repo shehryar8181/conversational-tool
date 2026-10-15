@@ -2,7 +2,7 @@
 
 SaaS monorepo for a conversational desktop + web product.
 
-Paddle Billing checkout (M59) and subscription enforcement (M60) are implemented; production billing validation is `pnpm billing:validate` (M61). Live public cutover remains M62.
+Paddle Billing checkout (M59) and subscription enforcement (M60) are implemented; production billing validation is `pnpm billing:validate` (M61). Gated cutover preflight is `pnpm cutover:preflight` (M62). Public launch remains blocked while M61 `productionBillingApproved` is false.
 
 ## Monorepo structure
 
