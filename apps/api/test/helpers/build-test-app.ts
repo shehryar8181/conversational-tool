@@ -58,6 +58,10 @@ export interface BuildTestAppOptions {
   screenVisionAnswerEngineFactory?: () => AnswerEngine | null;
   languageBarrierTranslationEngineFactory?: () => TranslationEngine | null;
   paddleTransactionProvider?: PaddleTransactionProvider;
+  createPaddlePortalSession?: (input: {
+    readonly customerId: string;
+    readonly subscriptionIds: string[];
+  }) => Promise<{ readonly overviewUrl: string }>;
 }
 
 export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<TestAppBundle> {
@@ -133,6 +137,7 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
     screenVisionAnswerEngineFactory: options.screenVisionAnswerEngineFactory,
     languageBarrierTranslationEngineFactory: options.languageBarrierTranslationEngineFactory,
     paddleTransactionProvider: options.paddleTransactionProvider,
+    createPaddlePortalSession: options.createPaddlePortalSession,
   });
 
   const ownsDatabase = !options.database;

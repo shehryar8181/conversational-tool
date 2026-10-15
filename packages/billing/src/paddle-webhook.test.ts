@@ -21,6 +21,8 @@ describe('verifyPaddleWebhookEvent', () => {
       data: {
         id: 'txn_01test',
         status: 'completed',
+        customer_id: 'ctm_01test',
+        subscription_id: 'sub_01test',
         custom_data: { checkoutAttemptId: '11111111-1111-4111-8111-111111111111' },
       },
     });
@@ -32,7 +34,33 @@ describe('verifyPaddleWebhookEvent', () => {
     expect(verified.eventId).toBe('evt_01test');
     expect(verified.eventType).toBe('transaction.completed');
     expect(verified.paddleTransactionId).toBe('txn_01test');
+    expect(verified.paddleSubscriptionId).toBe('sub_01test');
+    expect(verified.paddleCustomerId).toBe('ctm_01test');
     expect(verified.checkoutAttemptId).toBe('11111111-1111-4111-8111-111111111111');
+    expect(verified.supported).toBe(true);
+  });
+
+  it('accepts a correctly signed subscription.activated event', async () => {
+    const body = JSON.stringify({
+      event_id: 'evt_sub_activated',
+      event_type: 'subscription.activated',
+      occurred_at: new Date().toISOString(),
+      data: {
+        id: 'sub_01active',
+        status: 'active',
+        customer_id: 'ctm_01test',
+        next_billed_at: '2026-11-15T00:00:00.000Z',
+        items: [{ price_id: 'pri_01sandbox', quantity: 1 }],
+      },
+    });
+    const verified = await verifyPaddleWebhookEvent({
+      rawBody: body,
+      signatureHeader: signBody(body),
+      webhookSecret: SECRET,
+    });
+    expect(verified.paddleSubscriptionId).toBe('sub_01active');
+    expect(verified.subscriptionStatus).toBe('active');
+    expect(verified.paddlePriceId).toBe('pri_01sandbox');
     expect(verified.supported).toBe(true);
   });
 

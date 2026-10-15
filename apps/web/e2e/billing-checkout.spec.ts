@@ -4,7 +4,9 @@ import { registerAccount } from './helpers/auth.js';
 import { uniqueEmail } from './helpers/e2e-env.js';
 
 test.describe('Account billing checkout entry', () => {
-  test('shows billing portal and unavailable checkout without Paddle config', async ({ page }) => {
+  test('shows billing portal, no-subscription state, and unavailable checkout without Paddle config', async ({
+    page,
+  }) => {
     const email = uniqueEmail('web.billing');
     await registerAccount(page, { email, name: 'Billing E2E' });
 
@@ -15,7 +17,7 @@ test.describe('Account billing checkout entry', () => {
     await expect(page).toHaveURL(/\/app\/account\/billing/, { timeout: 15_000 });
     await expect(page.getByRole('heading', { name: 'Billing' })).toBeVisible();
 
-    // Without operator sandbox credentials, checkout must degrade safely.
+    await expect(page.getByText(/No subscription is linked/i)).toBeVisible({ timeout: 15_000 });
     await expect(
       page.getByText(/not configured|unavailable|incomplete/i).first(),
     ).toBeVisible({ timeout: 15_000 });

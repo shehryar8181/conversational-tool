@@ -102,6 +102,6 @@ export async function truncateAllTables(handle: DatabaseHandle): Promise<void> {
   }
 
   await handle.db.execute(
-    sql`TRUNCATE TABLE paddle_webhook_events, paddle_checkout_attempts, product_analytics_events, privacy_deletion_requests, privacy_export_requests, notification_deliveries, admin_audit_logs, admin_users, auth_rate_limits, auth_verifications, auth_sessions, auth_accounts, devices, model_routing_overrides, prompt_active_versions, prompt_versions, ai_quota_reservations, entitlement_assignments, ai_usage_events, resume_imports, user_professional_profiles, conversation_turns, conversation_sessions, workspace_members, workspaces, users RESTART IDENTITY CASCADE`,
+    sql`TRUNCATE TABLE paddle_webhook_events, paddle_subscriptions, paddle_checkout_attempts, product_analytics_events, privacy_deletion_requests, privacy_export_requests, notification_deliveries, admin_audit_logs, admin_users, auth_rate_limits, auth_verifications, auth_sessions, auth_accounts, devices, model_routing_overrides, prompt_active_versions, prompt_versions, ai_quota_reservations, entitlement_assignments, ai_usage_events, resume_imports, user_professional_profiles, conversation_turns, conversation_sessions, workspace_members, workspaces, users RESTART IDENTITY CASCADE`,
   );
 }

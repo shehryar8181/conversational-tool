@@ -28,6 +28,7 @@ export const DATA_CATEGORIES = [
   'product_analytics_events',
   'paddle_checkout_attempts',
   'paddle_webhook_events',
+  'paddle_subscriptions',
 ] as const;
 
 export type DataCategoryId = (typeof DATA_CATEGORIES)[number];
@@ -291,13 +292,24 @@ export const DATA_CATEGORY_REGISTRY: readonly DataCategoryDefinition[] = [
   {
     id: 'paddle_webhook_events',
     description: 'Verified Paddle webhook event ids and processing outcome',
-    purpose: 'Idempotent webhook processing (M59)',
+    purpose: 'Idempotent webhook processing (M59/M60)',
     storage: 'paddle_webhook_events',
     export: 'exclude',
     deletion: 'delete',
     retentionPolicyKey: 'account_deletion',
     notes:
       'Stores provider event id + type + correlation only. No raw payloads. Deleted with related checkout attempts on purge.',
+  },
+  {
+    id: 'paddle_subscriptions',
+    description: 'Local Paddle subscription status and plan correlation',
+    purpose: 'Subscription lifecycle and entitlement sync (M60)',
+    storage: 'paddle_subscriptions',
+    export: 'metadata_only',
+    deletion: 'delete',
+    retentionPolicyKey: 'account_deletion',
+    notes:
+      'No raw provider payloads. External Paddle subscription records remain outside this boundary.',
   },
 ] as const;
 

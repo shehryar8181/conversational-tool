@@ -3,16 +3,13 @@ import { and, desc, eq, gt } from 'drizzle-orm';
 import {
   isCheckoutPlanId,
   listCheckoutPlanOptions,
-  verifyPaddleWebhookEvent,
   type PaddleTransactionProvider,
 } from '@project/billing';
 import type { PaddleBillingConfig } from '@project/config';
 import {
   createId,
   paddleCheckoutAttempts,
-  paddleWebhookEvents,
   utcNow,
-  withTransaction,
   type AppDatabase,
 } from '@project/db';
 import type { Logger } from '@project/telemetry';
@@ -236,148 +233,10 @@ export function createCheckoutService(deps: CheckoutServiceDeps) {
     );
   }
 
-  async function processWebhook(input: {
-    readonly rawBody: string;
-    readonly signatureHeader: string | undefined;
-  }) {
-    if (!deps.config.webhookSecret) {
-      throw new ApiError('DEPENDENCY_UNAVAILABLE', 'Paddle webhooks are not configured.');
-    }
-    if (!input.signatureHeader?.trim()) {
-      throw new ApiError('BAD_REQUEST', 'Missing Paddle-Signature header.');
-    }
-
-    let verified;
-    try {
-      verified = await verifyPaddleWebhookEvent({
-        rawBody: input.rawBody,
-        signatureHeader: input.signatureHeader,
-        webhookSecret: deps.config.webhookSecret,
-      });
-    } catch {
-      throw new ApiError('FORBIDDEN', 'Invalid webhook signature.');
-    }
-
-    return withTransaction(deps.db, async (tx) => {
-      const [existing] = await tx
-        .select({
-          id: paddleWebhookEvents.id,
-          processingStatus: paddleWebhookEvents.processingStatus,
-        })
-        .from(paddleWebhookEvents)
-        .where(eq(paddleWebhookEvents.paddleEventId, verified.eventId))
-        .limit(1);
-
-      if (existing?.processingStatus === 'processed' || existing?.processingStatus === 'ignored') {
-        deps.logger.info('billing.webhook.duplicate', {
-          eventType: verified.eventType,
-          processingStatus: existing.processingStatus,
-        });
-        return { duplicate: true as const, processingStatus: existing.processingStatus };
-      }
-
-      const eventRowId = existing?.id ?? createId();
-      const now = utcNow();
-
-      if (!verified.supported) {
-        if (existing) {
-          await tx
-            .update(paddleWebhookEvents)
-            .set({ processingStatus: 'ignored', processedAt: now })
-            .where(eq(paddleWebhookEvents.id, existing.id));
-        } else {
-          await tx.insert(paddleWebhookEvents).values({
-            id: eventRowId,
-            paddleEventId: verified.eventId,
-            eventType: verified.eventType,
-            paddleTransactionId: verified.paddleTransactionId,
-            checkoutAttemptId: null,
-            processingStatus: 'ignored',
-            processedAt: now,
-            createdAt: now,
-          });
-        }
-        deps.logger.info('billing.webhook.ignored_unsupported', {
-          eventType: verified.eventType,
-        });
-        return { duplicate: Boolean(existing), processingStatus: 'ignored' as const };
-      }
-
-      if (!verified.paddleTransactionId) {
-        throw new ApiError('BAD_REQUEST', 'Webhook missing transaction id.');
-      }
-
-      const [attempt] = await tx
-        .select()
-        .from(paddleCheckoutAttempts)
-        .where(eq(paddleCheckoutAttempts.paddleTransactionId, verified.paddleTransactionId))
-        .limit(1);
-
-      if (!attempt) {
-        // Local record may not be visible yet — ask Paddle to retry (do not claim processed).
-        deps.logger.warn('billing.webhook.unmatched_transaction', {
-          eventType: verified.eventType,
-        });
-        throw new ApiError(
-          'DEPENDENCY_UNAVAILABLE',
-          'No local checkout attempt for transaction yet.',
-        );
-      }
-
-      if (verified.checkoutAttemptId && verified.checkoutAttemptId !== attempt.id) {
-        deps.logger.warn('billing.webhook.correlation_mismatch', {
-          eventType: verified.eventType,
-        });
-        throw new ApiError('FORBIDDEN', 'Checkout correlation mismatch.');
-      }
-
-      if (existing) {
-        await tx
-          .update(paddleWebhookEvents)
-          .set({
-            processingStatus: 'processed',
-            processedAt: now,
-            checkoutAttemptId: attempt.id,
-            paddleTransactionId: verified.paddleTransactionId,
-          })
-          .where(eq(paddleWebhookEvents.id, existing.id));
-      } else {
-        await tx.insert(paddleWebhookEvents).values({
-          id: eventRowId,
-          paddleEventId: verified.eventId,
-          eventType: verified.eventType,
-          paddleTransactionId: verified.paddleTransactionId,
-          checkoutAttemptId: attempt.id,
-          processingStatus: 'processed',
-          processedAt: now,
-          createdAt: now,
-        });
-      }
-
-      await tx
-        .update(paddleCheckoutAttempts)
-        .set({
-          status: 'completed',
-          failureCode: null,
-          updatedAt: now,
-        })
-        .where(eq(paddleCheckoutAttempts.id, attempt.id));
-
-      // M59: record verified completion only. Entitlement / subscription sync is M60.
-      deps.logger.info('billing.webhook.transaction_completed', {
-        checkoutAttemptId: attempt.id,
-        eventType: verified.eventType,
-      });
-
-      return { duplicate: Boolean(existing), processingStatus: 'processed' as const };
-    });
-  }
-
   return {
     publicConfig,
     getAttemptForUser,
     createCheckoutTransaction,
-    processWebhook,
   };
 }
 

@@ -11,6 +11,7 @@ import { toUserFacingApiMessage } from '../../../lib/api/api-error';
 import { ensurePaddleSandbox } from '../../../lib/paddle/paddle-js';
 import {
   billingService,
+  type BillingState,
   type CheckoutAttemptStatus,
   type CheckoutConfig,
 } from '../services/billing-service';
@@ -25,28 +26,52 @@ type UiStatus =
   | 'unavailable'
   | 'error';
 
+function formatStatusLabel(status: string): string {
+  switch (status) {
+    case 'active':
+      return 'Active';
+    case 'trialing':
+      return 'Trialing';
+    case 'past_due':
+      return 'Past due — payment attention required';
+    case 'paused':
+      return 'Paused';
+    case 'canceled':
+      return 'Canceled';
+    default:
+      return status;
+  }
+}
+
 export function AccountBillingPanel() {
   const [config, setConfig] = useState<CheckoutConfig | null>(null);
+  const [billingState, setBillingState] = useState<BillingState | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [uiStatus, setUiStatus] = useState<UiStatus>('idle');
   const [actionError, setActionError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState<CheckoutAttemptStatus | null>(null);
+  const [portalPending, setPortalPending] = useState(false);
   const startingRef = useRef(false);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setLoadError(null);
     try {
-      const next = await billingService.getCheckoutConfig(signal);
-      setConfig(next);
-      setUiStatus(next.available ? 'idle' : 'unavailable');
+      const [nextConfig, nextState] = await Promise.all([
+        billingService.getCheckoutConfig(signal),
+        billingService.getBillingState(signal),
+      ]);
+      setConfig(nextConfig);
+      setBillingState(nextState);
+      setUiStatus(nextConfig.available ? 'idle' : 'unavailable');
     } catch (err) {
       if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) {
         return;
       }
       setLoadError(toUserFacingApiMessage(err));
       setConfig(null);
+      setBillingState(null);
     } finally {
       if (!signal?.aborted) {
         setLoading(false);
@@ -66,6 +91,7 @@ export function AccountBillingPanel() {
       setAttempt(next);
       if (next.status === 'completed') {
         setUiStatus('completed');
+        setBillingState(await billingService.getBillingState());
       }
       return next;
     } catch (err) {
@@ -97,8 +123,6 @@ export function AccountBillingPanel() {
         const paddle = await ensurePaddleSandbox(config.clientToken);
         setUiStatus('overlay_open');
         paddle.Checkout.open({ transactionId: created.transactionId });
-
-        // Browser overlay / return is not payment proof — poll authorized backend status.
         setUiStatus('waiting_confirmation');
         await refreshAttempt(created.checkoutAttemptId);
       } catch (err) {
@@ -110,6 +134,19 @@ export function AccountBillingPanel() {
     },
     [config, refreshAttempt],
   );
+
+  const openPortal = useCallback(async () => {
+    setPortalPending(true);
+    setActionError(null);
+    try {
+      const { portalUrl } = await billingService.createPortalSession();
+      window.open(portalUrl, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      setActionError(toUserFacingApiMessage(err));
+    } finally {
+      setPortalPending(false);
+    }
+  }, []);
 
   if (loading) {
     return <LoadingState label="Loading billing…" />;
@@ -126,11 +163,13 @@ export function AccountBillingPanel() {
     );
   }
 
+  const subscription = billingState?.subscription ?? null;
+
   return (
     <Stack gap="md">
       <PageHeader
         title="Billing"
-        subtitle="Sandbox checkout via Paddle. Browser success is not payment confirmation."
+        subtitle="Sandbox checkout and subscription status via Paddle. Browser success is not payment confirmation."
       />
 
       {!config.available ? (
@@ -140,17 +179,33 @@ export function AccountBillingPanel() {
         </Banner>
       ) : (
         <Banner tone="info">
-          Paddle runs in sandbox mode only. Completing checkout does not grant product entitlements
-          until a later billing milestone.
+          Paddle runs in sandbox mode only. Live billing validation remains a later milestone.
         </Banner>
       )}
 
       {actionError ? <Banner tone="error">{actionError}</Banner> : null}
 
+      {subscription?.status === 'past_due' ? (
+        <Banner tone="error">
+          Your subscription is past due. Access is preserved during Paddle payment recovery — update
+          payment details in the billing portal.
+        </Banner>
+      ) : null}
+
+      {subscription?.scheduledChangeAction === 'cancel' ? (
+        <Banner tone="info">
+          Cancellation is scheduled
+          {subscription.scheduledChangeEffectiveAt
+            ? ` for ${new Date(subscription.scheduledChangeEffectiveAt).toLocaleString()}`
+            : ''}
+          . Access remains active until that change takes effect.
+        </Banner>
+      ) : null}
+
       {uiStatus === 'completed' ? (
         <Banner tone="success">
-          Verified checkout completion was recorded for this account. Subscription access is not
-          activated in this milestone.
+          Verified checkout completion was recorded. Subscription access updates from verified
+          Paddle events, not from the browser overlay.
         </Banner>
       ) : null}
 
@@ -163,10 +218,56 @@ export function AccountBillingPanel() {
 
       <Card>
         <CardHeader>
+          <CardTitle className="text-base">Current subscription</CardTitle>
+          <CardDescription>
+            Status comes from verified server records. Query parameters are not payment proof.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-2 text-sm">
+          {!billingState?.hasSubscription || !subscription ? (
+            <p className="text-muted-foreground">No subscription is linked to this account yet.</p>
+          ) : (
+            <>
+              <p>
+                <span className="text-muted-foreground">Plan:</span> {subscription.planId}
+              </p>
+              <p>
+                <span className="text-muted-foreground">Status:</span>{' '}
+                {formatStatusLabel(subscription.status)}
+              </p>
+              {subscription.nextBilledAt ? (
+                <p>
+                  <span className="text-muted-foreground">Next billing:</span>{' '}
+                  {new Date(subscription.nextBilledAt).toLocaleString()}
+                </p>
+              ) : null}
+              <p>
+                <span className="text-muted-foreground">Entitlement policy:</span>{' '}
+                {billingState.entitlementPolicyKey}
+              </p>
+            </>
+          )}
+          <div className="flex flex-wrap gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!billingState?.hasSubscription || portalPending}
+              onClick={() => void openPortal()}
+            >
+              {portalPending ? 'Opening…' : 'Manage in Paddle portal'}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => void load()}>
+              Refresh status
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle className="text-base">Checkout options</CardTitle>
           <CardDescription>
-            Plans are server-controlled. Prices come from your Paddle sandbox catalog — this app
-            does not publish commercial pricing.
+            Plans are server-controlled. Prices come from your Paddle sandbox catalog.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3">
@@ -198,10 +299,7 @@ export function AccountBillingPanel() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Latest checkout attempt</CardTitle>
-            <CardDescription>
-              Status is loaded from your account record. Transaction ids are not authoritative from
-              the URL.
-            </CardDescription>
+            <CardDescription>Loaded from your account record only.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-2 text-sm">
             <p>
@@ -214,12 +312,8 @@ export function AccountBillingPanel() {
             <p>
               <span className="text-muted-foreground">Status:</span> {attempt.status}
             </p>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => void refreshAttempt(attempt.id)}
-            >
-              Refresh status
+            <Button type="button" variant="outline" onClick={() => void refreshAttempt(attempt.id)}>
+              Refresh attempt
             </Button>
           </CardContent>
         </Card>

@@ -17,6 +17,7 @@ import {
   modelRoutingOverrides,
   notificationDeliveries,
   paddleCheckoutAttempts,
+  paddleSubscriptions,
   paddleWebhookEvents,
   privacyExportRequests,
   productAnalyticsEvents,
@@ -91,6 +92,9 @@ export async function purgeAccountData(
     await tx.delete(paddleCheckoutAttempts).where(eq(paddleCheckoutAttempts.userId, input.userId));
     phases.paddle_checkout_attempts = 'completed';
     phases.paddle_webhook_events = 'completed';
+
+    await tx.delete(paddleSubscriptions).where(eq(paddleSubscriptions.userId, input.userId));
+    phases.paddle_subscriptions = 'completed';
 
     await tx.delete(authSessions).where(eq(authSessions.userId, input.userId));
     await tx.delete(authAccounts).where(eq(authAccounts.userId, input.userId));

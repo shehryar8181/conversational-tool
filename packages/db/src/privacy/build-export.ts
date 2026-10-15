@@ -10,6 +10,7 @@ import {
   devices,
   entitlementAssignments,
   paddleCheckoutAttempts,
+  paddleSubscriptions,
   users,
   userProfessionalProfiles,
   workspaceMembers,
@@ -190,6 +191,19 @@ export async function buildPrivacyExportSnapshot(
     .limit(200);
   categories.paddle_checkout_attempts = 'metadata_only';
 
+  const subscriptions = await db
+    .select({
+      id: paddleSubscriptions.id,
+      planId: paddleSubscriptions.planId,
+      status: paddleSubscriptions.status,
+      createdAt: paddleSubscriptions.createdAt,
+      updatedAt: paddleSubscriptions.updatedAt,
+    })
+    .from(paddleSubscriptions)
+    .where(eq(paddleSubscriptions.userId, userId))
+    .limit(50);
+  categories.paddle_subscriptions = 'metadata_only';
+
   for (const category of DATA_CATEGORY_REGISTRY) {
     if (category.export === 'exclude' && categories[category.id] === undefined) {
       categories[category.id] = 'excluded';
@@ -314,6 +328,13 @@ export async function buildPrivacyExportSnapshot(
       status: a.status,
       createdAt: a.createdAt.toISOString(),
       updatedAt: a.updatedAt.toISOString(),
+    })),
+    paddleSubscriptions: subscriptions.map((s) => ({
+      id: s.id,
+      planId: s.planId,
+      status: s.status,
+      createdAt: s.createdAt.toISOString(),
+      updatedAt: s.updatedAt.toISOString(),
     })),
     categories,
   };

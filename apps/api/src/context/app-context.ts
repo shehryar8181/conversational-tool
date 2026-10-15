@@ -43,4 +43,9 @@ export interface AppContext {
   modelRouting?: ModelRoutingService;
   /** Optional test override for Paddle transaction creation (deterministic fixtures). */
   paddleTransactionProvider?: PaddleTransactionProvider;
+  /** Optional test override for Paddle customer portal session creation. */
+  createPaddlePortalSession?: (input: {
+    readonly customerId: string;
+    readonly subscriptionIds: string[];
+  }) => Promise<{ readonly overviewUrl: string }>;
 }

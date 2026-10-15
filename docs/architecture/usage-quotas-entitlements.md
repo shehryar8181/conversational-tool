@@ -12,6 +12,8 @@ Policy key `default`:
 
 Restrictive policies (for example `test_restricted`) exist for automated tests only and are not product plans.
 
+Paid plan key `pro` is assigned by M60 Paddle subscription sync (`source=paddle`). Until a commercial free/paid capability split is approved, `pro` mirrors the unrestricted capability set of `default`; the assignment still tracks verified subscription state.
+
 ## Admission flow
 
 ```text
@@ -42,4 +44,4 @@ Missing provider usage is never treated as zero: finalized token fields stay nul
 
 ## Out of scope
 
-Feature flags (M39), admin entitlement UI (M42), analytics dashboards (M43), Stripe/subscriptions (M59–M61), monetary quotas.
+Feature flags (M39), admin entitlement UI (M42), analytics dashboards (M43), monetary quotas. Subscription sync is M60 (see [paddle-billing.md](./paddle-billing.md)); production billing validation is M61.

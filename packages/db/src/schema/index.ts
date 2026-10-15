@@ -105,6 +105,11 @@ export {
   type PaddleWebhookEventRow,
 } from './paddle-billing.js';
 export {
+  paddleSubscriptions,
+  type NewPaddleSubscriptionRow,
+  type PaddleSubscriptionRow,
+} from './paddle-subscriptions.js';
+export {
   workspaceMembers,
   type NewWorkspaceMemberRow,
   type WorkspaceMemberRow,

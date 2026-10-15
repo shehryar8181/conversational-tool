@@ -100,6 +100,21 @@ export const DEFAULT_ENTITLEMENT_POLICY: EntitlementPolicy = entitlementPolicySc
   quotas: [],
 });
 
+/**
+ * Paid Pro plan (M60). Capability set currently matches `default` until an approved
+ * commercial free/paid capability split exists — assignment still tracks subscription state.
+ */
+export const PRO_ENTITLEMENT_POLICY: EntitlementPolicy = entitlementPolicySchema.parse({
+  key: 'pro',
+  name: 'Pro',
+  description:
+    'Subscription-derived Pro plan. Capabilities match the current unrestricted product default until paid-only features are commercially defined.',
+  allowAllCapabilities: true,
+  allowedCapabilities: [],
+  deniedCapabilities: [],
+  quotas: [],
+});
+
 /** Restrictive fixture for automated enforcement tests — not a product plan. */
 export const TEST_RESTRICTED_ENTITLEMENT_POLICY: EntitlementPolicy = entitlementPolicySchema.parse({
   key: 'test_restricted',
@@ -120,6 +135,7 @@ export const TEST_RESTRICTED_ENTITLEMENT_POLICY: EntitlementPolicy = entitlement
 
 const BUILTIN_POLICIES: ReadonlyMap<string, EntitlementPolicy> = new Map([
   [DEFAULT_ENTITLEMENT_POLICY.key, DEFAULT_ENTITLEMENT_POLICY],
+  [PRO_ENTITLEMENT_POLICY.key, PRO_ENTITLEMENT_POLICY],
   [TEST_RESTRICTED_ENTITLEMENT_POLICY.key, TEST_RESTRICTED_ENTITLEMENT_POLICY],
 ]);
 

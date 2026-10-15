@@ -5,6 +5,7 @@ export {
   ENTITLEMENT_CAPABILITIES,
   ENTITLEMENT_QUOTA_METRICS,
   ENTITLEMENT_QUOTA_WINDOWS,
+  PRO_ENTITLEMENT_POLICY,
   TEST_RESTRICTED_ENTITLEMENT_POLICY,
   capabilityIsAllowed,
   entitlementPolicySchema,
@@ -19,6 +20,18 @@ export {
   type EntitlementQuotaMetric,
   type EntitlementQuotaWindow,
 } from './entitlement-policy.js';
+
+export {
+  PADDLE_ENTITLEMENT_SOURCE,
+  PADDLE_SUBSCRIPTION_STATUSES,
+  PRO_ENTITLEMENT_POLICY_KEY,
+  PROTECTED_ENTITLEMENT_SOURCES,
+  SUBSCRIPTION_PLAN_PRO,
+  isPaddleSubscriptionStatus,
+  isProtectedEntitlementSource,
+  subscriptionStatusGrantsPaidAccess,
+  type PaddleSubscriptionStatus,
+} from './subscription-access-policy.js';
 
 export {
   CHECKOUT_PLAN_IDS,
@@ -39,6 +52,7 @@ export {
 } from './paddle-transaction-provider.js';
 
 export {
+  SUPPORTED_PADDLE_EVENT_TYPES,
   isSupportedPaddleEventType,
   verifyPaddleWebhookEvent,
   type SupportedPaddleEventType,

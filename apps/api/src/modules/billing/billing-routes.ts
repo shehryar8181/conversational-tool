@@ -14,6 +14,8 @@ import {
 } from '../../lib/in-memory-rate-limit.js';
 import { requireAuthenticated } from '../../lib/require-auth.js';
 import { createCheckoutService } from './checkout-service.js';
+import { createCustomerPortalService } from './customer-portal-service.js';
+import { createSubscriptionLifecycleService } from './subscription-lifecycle-service.js';
 
 const checkoutCreateBodySchema = z
   .object({
@@ -24,6 +26,11 @@ const checkoutCreateBodySchema = z
 const checkoutRateLimit = createAuthenticatedRateLimitPreHandler(
   createInMemoryRateLimiter({ windowMs: 60_000, max: 20 }),
   'billing-checkout',
+);
+
+const portalRateLimit = createAuthenticatedRateLimitPreHandler(
+  createInMemoryRateLimiter({ windowMs: 60_000, max: 10 }),
+  'billing-portal',
 );
 
 const webhookRateLimit = createInMemoryRateLimiter({ windowMs: 60_000, max: 120 });
@@ -45,7 +52,7 @@ function resolveProvider(app: FastifyInstance) {
 }
 
 /**
- * M59 Paddle Billing routes: authenticated checkout + signed webhook intake.
+ * M59/M60 Paddle Billing routes: checkout, subscription state, portal, signed webhooks.
  */
 export async function registerBillingRoutes(app: FastifyInstance): Promise<void> {
   app.get(
@@ -69,6 +76,54 @@ export async function registerBillingRoutes(app: FastifyInstance): Promise<void>
         logger: app.appContext.logger,
       });
       return { data: service.publicConfig() };
+    },
+  );
+
+  app.get(
+    '/billing/subscription',
+    {
+      schema: {
+        tags: ['billing'],
+        summary: 'Verified subscription billing state for the signed-in account',
+      },
+      preHandler: [requireAuthenticated, checkoutRateLimit],
+    },
+    async (request) => {
+      const identity = request.authIdentity;
+      if (!identity) {
+        throw new ApiError('UNAUTHENTICATED');
+      }
+      const lifecycle = createSubscriptionLifecycleService({
+        db: app.appContext.database.db,
+        config: app.appContext.config.paddleBilling,
+        logger: app.appContext.logger,
+      });
+      return { data: await lifecycle.getBillingStateForUser(identity.userId) };
+    },
+  );
+
+  app.post(
+    '/billing/portal-session',
+    {
+      schema: {
+        tags: ['billing'],
+        summary: 'Create a fresh Paddle customer portal session for this account',
+      },
+      preHandler: [requireAuthenticated, portalRateLimit],
+    },
+    async (request) => {
+      const identity = request.authIdentity;
+      if (!identity) {
+        throw new ApiError('UNAUTHENTICATED');
+      }
+      const portal = createCustomerPortalService({
+        db: app.appContext.database.db,
+        config: app.appContext.config.paddleBilling,
+        logger: app.appContext.logger,
+        createPortalSession: app.appContext.createPaddlePortalSession,
+      });
+      const result = await portal.createPortalSessionForUser(identity.userId);
+      return { data: result };
     },
   );
 
@@ -103,7 +158,6 @@ export async function registerBillingRoutes(app: FastifyInstance): Promise<void>
         });
       }
 
-      // Reject client-supplied price/amount/redirect fields if present on a loose body.
       const raw = request.body as Record<string, unknown> | null;
       if (raw && typeof raw === 'object') {
         for (const forbidden of [
@@ -159,9 +213,7 @@ export async function registerBillingRoutes(app: FastifyInstance): Promise<void>
       if (!identity) {
         throw new ApiError('UNAUTHENTICATED');
       }
-      const params = z
-        .object({ attemptId: z.string().uuid() })
-        .safeParse(request.params);
+      const params = z.object({ attemptId: z.string().uuid() }).safeParse(request.params);
       if (!params.success) {
         throw new ApiError('VALIDATION_ERROR', 'Invalid attempt id.');
       }
@@ -178,7 +230,6 @@ export async function registerBillingRoutes(app: FastifyInstance): Promise<void>
     },
   );
 
-  // Encapsulated scope preserves the raw JSON body for Paddle signature verification.
   await app.register(async (webhookScope) => {
     webhookScope.removeContentTypeParser('application/json');
     webhookScope.addContentTypeParser(
@@ -203,9 +254,6 @@ export async function registerBillingRoutes(app: FastifyInstance): Promise<void>
           tags: ['billing'],
           summary: 'Paddle Billing webhook receiver (signed)',
         },
-        config: {
-          // CSRF cookie guard skips requests without cookies; webhooks must not send session cookies.
-        },
       },
       async (request, reply) => {
         const limited = webhookRateLimit.check(request.ip ?? 'unknown');
@@ -226,19 +274,19 @@ export async function registerBillingRoutes(app: FastifyInstance): Promise<void>
               ? signatureHeader[0]
               : undefined;
 
-        const service = createCheckoutService({
+        const lifecycle = createSubscriptionLifecycleService({
           db: webhookScope.appContext.database.db,
           config: webhookScope.appContext.config.paddleBilling,
-          provider: resolveProvider(webhookScope),
           logger: webhookScope.appContext.logger,
         });
 
         try {
-          const result = await service.processWebhook({
+          const result = await lifecycle.processWebhook({
             rawBody,
             signatureHeader: signature,
           });
-          return reply.status(200).send({
+          const statusCode = result.processingStatus === 'pending' ? 503 : 200;
+          return reply.status(statusCode).send({
             data: {
               received: true,
               duplicate: result.duplicate,
@@ -249,7 +297,6 @@ export async function registerBillingRoutes(app: FastifyInstance): Promise<void>
           if (error instanceof ApiError && error.code === 'FORBIDDEN') {
             throw error;
           }
-          // Return non-2xx so Paddle retries when durable processing failed.
           if (error instanceof ApiError) {
             throw error;
           }

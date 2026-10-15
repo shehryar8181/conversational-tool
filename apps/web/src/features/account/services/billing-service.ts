@@ -37,14 +37,60 @@ const attemptStatusSchema = z.object({
   updatedAt: z.string(),
 });
 
+const subscriptionSummarySchema = z.object({
+  id: z.string().uuid(),
+  planId: z.string(),
+  status: z.string(),
+  paddleSubscriptionId: z.string().optional(),
+  nextBilledAt: z.string().nullable().optional(),
+  currentPeriodEndsAt: z.string().nullable().optional(),
+  scheduledChangeAction: z.string().nullable().optional(),
+  scheduledChangeEffectiveAt: z.string().nullable().optional(),
+  canceledAt: z.string().nullable().optional(),
+  pausedAt: z.string().nullable().optional(),
+  updatedAt: z.string().optional(),
+});
+
+const billingStateSchema = z.object({
+  hasSubscription: z.boolean(),
+  effectivePlanId: z.string().nullable(),
+  entitlementPolicyKey: z.string(),
+  entitlementSource: z.string(),
+  subscription: subscriptionSummarySchema.nullable(),
+  subscriptions: z.array(
+    z.object({
+      id: z.string().uuid(),
+      planId: z.string(),
+      status: z.string(),
+      scheduledChangeAction: z.string().nullable(),
+      scheduledChangeEffectiveAt: z.string().nullable(),
+    }),
+  ),
+});
+
+const portalSessionSchema = z.object({
+  portalUrl: z.string().url(),
+});
+
 export type CheckoutConfig = z.infer<typeof checkoutConfigSchema>;
 export type CheckoutAttemptStatus = z.infer<typeof attemptStatusSchema>;
+export type BillingState = z.infer<typeof billingStateSchema>;
 
 export function createBillingService(client: ApiClient = apiClient) {
   return {
     async getCheckoutConfig(signal?: AbortSignal): Promise<CheckoutConfig> {
       const response = await client.get<Envelope<unknown>>('/billing/checkout/config', { signal });
       return checkoutConfigSchema.parse(response.data);
+    },
+
+    async getBillingState(signal?: AbortSignal): Promise<BillingState> {
+      const response = await client.get<Envelope<unknown>>('/billing/subscription', { signal });
+      return billingStateSchema.parse(response.data);
+    },
+
+    async createPortalSession(signal?: AbortSignal): Promise<{ portalUrl: string }> {
+      const response = await client.post<Envelope<unknown>>('/billing/portal-session', {}, { signal });
+      return portalSessionSchema.parse(response.data);
     },
 
     async createCheckoutTransaction(

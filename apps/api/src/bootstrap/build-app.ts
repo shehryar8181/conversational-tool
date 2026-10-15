@@ -85,6 +85,11 @@ export interface BuildAppOptions {
   languageBarrierTranslationEngineFactory?: () => TranslationEngine | null;
   /** Optional Paddle transaction provider (tests). */
   paddleTransactionProvider?: PaddleTransactionProvider;
+  /** Optional Paddle customer portal session factory (tests). */
+  createPaddlePortalSession?: (input: {
+    readonly customerId: string;
+    readonly subscriptionIds: string[];
+  }) => Promise<{ readonly overviewUrl: string }>;
 }
 
 /**
@@ -185,6 +190,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     screenVisionAnswerEngineFactory: options.screenVisionAnswerEngineFactory,
     languageBarrierTranslationEngineFactory: options.languageBarrierTranslationEngineFactory,
     paddleTransactionProvider: options.paddleTransactionProvider,
+    createPaddlePortalSession: options.createPaddlePortalSession,
     modelRouting,
   };
 
