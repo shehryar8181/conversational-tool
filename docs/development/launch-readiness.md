@@ -77,7 +77,7 @@ Statuses below reflect the M58 assessment against commit evidence produced by th
 | LR-23 | Incident runbook published | required gate | [incident-runbook.md](../operations/incident-runbook.md) | PASS | |
 | LR-24 | Desktop unpackaged authenticity / signing | deferred roadmap | Authenticode | DEFERRED | M62 |
 | LR-25 | Desktop package generate + inspect | controlled limitation | `desktop:package` + `desktop:package:inspect` | BLOCKED unless run on Windows | Unsigned ≠ release-ready |
-| LR-26 | Stripe / subscriptions | deferred roadmap | M59–M61 | DEFERRED | Marketing correctly states pricing unpublished |
+| LR-26 | Paddle Billing / subscriptions | deferred roadmap | M59–M61 | DEFERRED* | *M58 deferred payment; M59 adds sandbox checkout — subscriptions remain M60. Marketing correctly states pricing unpublished |
 | LR-27 | Public DNS / TLS / cutover | deferred roadmap | M62 checklist | DEFERRED | |
 | LR-28 | Production dependency audit (shipped paths) | required gate | `pnpm audit --prod` + remediation | PASS* | Nodemailer upgraded in M58; remaining findings triaged in risk register |
 | LR-29 | Formal privacy policy / ToS legal approval | human review | Trust page discloses absence | BLOCKED | Product owner / counsel before public launch |
@@ -94,12 +94,12 @@ Statuses below reflect the M58 assessment against commit evidence produced by th
 | Mic / screen picker | Controlled limitation — Windows manual smoke |
 | Password-reset email link | Controlled limitation — feature exists; inbox oracle missing |
 | Packed installer / Authenticode | DEFERRED M62 |
-| Stripe | DEFERRED M59+ |
+| Paddle Billing | M59 sandbox; M60–M61 remaining |
 | Desktop E2E not in Ubuntu CI | Controlled limitation — Windows gate available |
 
 ## Go / no-go (M58 scope)
 
-**Decision: READY WITH CONDITIONS** to proceed to **M59 (Stripe/payment integration)**.
+**Decision: READY WITH CONDITIONS** to proceed to **M59 (Paddle Billing checkout)**.
 
 Public **paid** launch remains **not approved** until M59–M61 and M62 cutover gates pass.
 

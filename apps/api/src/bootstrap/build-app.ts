@@ -21,6 +21,7 @@ import type {
   LiveTranscriptionProvider,
   TranslationEngine,
 } from '@project/ai';
+import type { PaddleTransactionProvider } from '@project/billing';
 
 import type { ApiConfig } from '../config/api-config.js';
 import type { AppContext } from '../context/app-context.js';
@@ -55,8 +56,9 @@ const REDACT_PATHS = [
   '*.BETTER_AUTH_SECRET',
   '*.OPENAI_API_KEY',
   '*.GEMINI_API_KEY',
-  '*.STRIPE_SECRET_KEY',
-  '*.STRIPE_WEBHOOK_SECRET',
+  '*.PADDLE_API_KEY',
+  '*.PADDLE_WEBHOOK_SECRET',
+  '*.PADDLE_CLIENT_TOKEN',
   '*.OBSERVABILITY_ERROR_REPORT_URL',
 ];
 
@@ -81,6 +83,8 @@ export interface BuildAppOptions {
   screenVisionAnswerEngineFactory?: () => AnswerEngine | null;
   /** Optional language-barrier translation engine factory (tests). */
   languageBarrierTranslationEngineFactory?: () => TranslationEngine | null;
+  /** Optional Paddle transaction provider (tests). */
+  paddleTransactionProvider?: PaddleTransactionProvider;
 }
 
 /**
@@ -180,6 +184,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     assistanceServiceFactory: options.assistanceServiceFactory,
     screenVisionAnswerEngineFactory: options.screenVisionAnswerEngineFactory,
     languageBarrierTranslationEngineFactory: options.languageBarrierTranslationEngineFactory,
+    paddleTransactionProvider: options.paddleTransactionProvider,
     modelRouting,
   };
 

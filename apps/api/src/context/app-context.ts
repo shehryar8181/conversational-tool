@@ -5,6 +5,7 @@ import type {
   TranslationEngine,
 } from '@project/ai';
 import type { AuthInstance } from '@project/auth';
+import type { PaddleTransactionProvider } from '@project/billing';
 import type { ErrorReporter, Logger, OperationalMetrics } from '@project/telemetry';
 import type { DatabaseHandle } from '@project/db';
 
@@ -40,4 +41,6 @@ export interface AppContext {
   languageBarrierTranslationEngineFactory?: () => TranslationEngine | null;
   /** Hydrated M41 model catalog + router (set when admin model routes register). */
   modelRouting?: ModelRoutingService;
+  /** Optional test override for Paddle transaction creation (deterministic fixtures). */
+  paddleTransactionProvider?: PaddleTransactionProvider;
 }

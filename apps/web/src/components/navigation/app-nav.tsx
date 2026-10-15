@@ -15,6 +15,7 @@ const links = [
   { href: routes.account, label: 'Account' },
   { href: routes.accountSecurity, label: 'Security' },
   { href: routes.accountUsage, label: 'Usage' },
+  { href: routes.accountBilling, label: 'Billing' },
   { href: routes.workspaces, label: 'Workspaces' },
   { href: routes.devices, label: 'Devices' },
   { href: routes.sessions, label: 'Sessions' },
@@ -76,7 +77,8 @@ export function AppNav({ email }: { email?: string | null }) {
                 (link.href === routes.account &&
                   pathname?.startsWith(routes.account) &&
                   pathname !== routes.accountSecurity &&
-                  pathname !== routes.accountUsage)) &&
+                  pathname !== routes.accountUsage &&
+                  pathname !== routes.accountBilling)) &&
                 'bg-accent font-medium text-accent-foreground',
             )}
           >

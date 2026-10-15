@@ -9,6 +9,7 @@ import {
   conversationTurns,
   devices,
   entitlementAssignments,
+  paddleCheckoutAttempts,
   users,
   userProfessionalProfiles,
   workspaceMembers,
@@ -176,6 +177,19 @@ export async function buildPrivacyExportSnapshot(
     .limit(200);
   categories.quota_reservations = 'metadata_only';
 
+  const checkoutAttempts = await db
+    .select({
+      id: paddleCheckoutAttempts.id,
+      planId: paddleCheckoutAttempts.planId,
+      status: paddleCheckoutAttempts.status,
+      createdAt: paddleCheckoutAttempts.createdAt,
+      updatedAt: paddleCheckoutAttempts.updatedAt,
+    })
+    .from(paddleCheckoutAttempts)
+    .where(eq(paddleCheckoutAttempts.userId, userId))
+    .limit(200);
+  categories.paddle_checkout_attempts = 'metadata_only';
+
   for (const category of DATA_CATEGORY_REGISTRY) {
     if (category.export === 'exclude' && categories[category.id] === undefined) {
       categories[category.id] = 'excluded';
@@ -192,6 +206,7 @@ export async function buildPrivacyExportSnapshot(
   categories.model_routing_actor_metadata = 'excluded';
   categories.privacy_export_artifacts = 'excluded';
   categories.electron_local_prefs = 'excluded_local_device';
+  categories.paddle_webhook_events = 'excluded';
 
   const payload = {
     schemaVersion: PRIVACY_EXPORT_SCHEMA_VERSION,
@@ -292,6 +307,13 @@ export async function buildPrivacyExportSnapshot(
       status: r.status,
       createdAt: r.createdAt.toISOString(),
       windowEnd: r.windowEnd.toISOString(),
+    })),
+    paddleCheckoutAttempts: checkoutAttempts.map((a) => ({
+      id: a.id,
+      planId: a.planId,
+      status: a.status,
+      createdAt: a.createdAt.toISOString(),
+      updatedAt: a.updatedAt.toISOString(),
     })),
     categories,
   };

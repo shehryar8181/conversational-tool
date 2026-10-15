@@ -2,7 +2,7 @@
 
 SaaS monorepo for a conversational desktop + web product.
 
-Payment integration (Stripe) is intentionally postponed until the end of the project.
+Paddle Billing sandbox checkout is implemented in M59; subscription enforcement and live payments remain later milestones.
 
 ## Monorepo structure
 
@@ -37,7 +37,7 @@ tests/          Cross-cutting architecture validation
 | `@project/auth`       | Better Auth server, sessions, email abstraction |
 | `@project/ai`         | AI + live transcription provider adapters       |
 | `@project/realtime`   | Versioned realtime + transcription protocol     |
-| `@project/billing`    | Plans/entitlements abstractions (no Stripe yet) |
+| `@project/billing`    | Plans/entitlements + Paddle sandbox checkout (M59) |
 | `@project/config`     | Typed configuration helpers                     |
 | `@project/telemetry`  | Logging/observability abstractions              |
 
@@ -126,7 +126,7 @@ The API listens on `API_HOST`/`API_PORT` (default `127.0.0.1:3001`).
 | `/documentation`        | Swagger UI (dev/test; off in production)         |
 | `/documentation/json`   | OpenAPI document                                 |
 
-The backend supports authenticated account/profile APIs, idempotent personal-workspace provisioning, session management, a device registry, and a separate administrative authorization boundary. The customer web app (`apps/web`) provides registration, sign-in, and account management. The internal admin app (`apps/admin`) reuses Better Auth identity but requires an active `admin_users` grant. The Electron desktop app authenticates against the same Better Auth session API. Marketing site, team management, full admin operations, and billing remain later milestones. Production onboarding also requires the future transactional email provider.
+The backend supports authenticated account/profile APIs, idempotent personal-workspace provisioning, session management, a device registry, and a separate administrative authorization boundary. The customer web app (`apps/web`) provides registration, sign-in, and account management. The internal admin app (`apps/admin`) reuses Better Auth identity but requires an active `admin_users` grant. The Electron desktop app authenticates against the same Better Auth session API. Marketing site, team management, full admin operations, and subscription lifecycle remain later milestones. Production onboarding also requires the future transactional email provider.
 
 Request correlation uses `x-request-id`. Configuration lives in root `.env` / `@project/config`. Generate `BETTER_AUTH_SECRET` locally (`openssl rand -base64 32`). Set `NEXT_PUBLIC_API_URL=http://localhost:3001` for web and admin apps. Include `http://localhost:3002` in `API_CORS_ORIGINS` and `AUTH_TRUSTED_ORIGINS`.
 

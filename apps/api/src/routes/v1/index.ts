@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 
 import { registerAccountRoutes } from '../../modules/account/index.js';
+import { registerBillingRoutes } from '../../modules/billing/index.js';
 import { registerAdminObservabilityRoutes } from '../../modules/admin-observability/admin-observability-routes.js';
 import { registerPrivacyRoutes } from '../../modules/privacy/index.js';
 import {
@@ -72,6 +73,7 @@ export async function registerV1Routes(app: FastifyInstance): Promise<void> {
       );
 
       await registerAccountRoutes(v1);
+      await registerBillingRoutes(v1);
       await registerPrivacyRoutes(v1);
       await registerProductAnalyticsRoutes(v1);
       await registerProfessionalProfileRoutes(v1);

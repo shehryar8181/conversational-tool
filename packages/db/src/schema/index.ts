@@ -97,6 +97,14 @@ export {
   type ProductAnalyticsEventRow,
 } from './product-analytics-events.js';
 export {
+  paddleCheckoutAttempts,
+  paddleWebhookEvents,
+  type NewPaddleCheckoutAttemptRow,
+  type NewPaddleWebhookEventRow,
+  type PaddleCheckoutAttemptRow,
+  type PaddleWebhookEventRow,
+} from './paddle-billing.js';
+export {
   workspaceMembers,
   type NewWorkspaceMemberRow,
   type WorkspaceMemberRow,

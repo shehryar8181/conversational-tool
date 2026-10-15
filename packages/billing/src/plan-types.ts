@@ -1,6 +1,7 @@
 /**
- * Future billing concepts.
- * Stripe SDK and payment processing are intentionally not implemented.
+ * Plan / entitlement concept types.
+ * Payment processing uses Paddle Billing (M59 sandbox checkout).
+ * Subscription lifecycle and entitlement enforcement remain M60.
  */
 
 export type PlanId = 'free' | 'pro' | 'enterprise';

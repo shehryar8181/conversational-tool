@@ -163,8 +163,11 @@ Unit/architecture tests may not need infrastructure. Redis/queue integration tes
 | `TRANSCRIPTION_COMMIT_SILENCE_MS`   | api          | No (M14 speech-end; default 1000)                       |
 | `ASSISTANCE_CONTINUATION_WINDOW_MS` | api          | No (incomplete-turn wait; default 2000)                 |
 | `GEMINI_API_KEY`                    | api, worker  | No                                                      |
-| `STRIPE_SECRET_KEY`                 | api          | No                                                      |
-| `STRIPE_WEBHOOK_SECRET`             | api          | No                                                      |
+| `PADDLE_ENVIRONMENT`                | api          | No (sandbox only in M59)                                |
+| `PADDLE_API_KEY`                    | api          | No                                                      |
+| `PADDLE_WEBHOOK_SECRET`             | api          | No                                                      |
+| `PADDLE_CLIENT_TOKEN`               | api          | No (returned to authenticated clients for Paddle.js)    |
+| `PADDLE_PRICE_ID_PRO`               | api          | No                                                      |
 | `S3_*`                              | api, worker  | No                                                      |
 | `NEXT_PUBLIC_API_BASE_URL`          | web, admin   | Yes                                                     |
 

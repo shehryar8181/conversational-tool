@@ -201,4 +201,4 @@ Documented from day one. Advanced security systems arrive in later milestones.
 
 ## Payment note
 
-Stripe/payment processing is intentionally postponed. Do not add payment credentials or SDK integration until the dedicated billing milestone.
+Paddle Billing is the selected payment provider (M59 sandbox). Keep API keys and webhook secrets server-side only. Live Paddle mode and subscription enforcement remain M61/M62 and M60 respectively. See [paddle-billing.md](../architecture/paddle-billing.md).

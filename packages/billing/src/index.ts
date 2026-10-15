@@ -19,3 +19,28 @@ export {
   type EntitlementQuotaMetric,
   type EntitlementQuotaWindow,
 } from './entitlement-policy.js';
+
+export {
+  CHECKOUT_PLAN_IDS,
+  isCheckoutPlanId,
+  listCheckoutPlanOptions,
+  type CheckoutPlanId,
+  type CheckoutPlanOption,
+} from './checkout-catalog.js';
+
+export {
+  createPaddleSdkTransactionProvider,
+  createUnavailablePaddleTransactionProvider,
+  type CreateCheckoutTransactionInput,
+  type CreateCheckoutTransactionResult,
+  type CreatePaddleSdkProviderOptions,
+  type PaddleTransactionOutcome,
+  type PaddleTransactionProvider,
+} from './paddle-transaction-provider.js';
+
+export {
+  isSupportedPaddleEventType,
+  verifyPaddleWebhookEvent,
+  type SupportedPaddleEventType,
+  type VerifiedPaddleWebhookEvent,
+} from './paddle-webhook.js';

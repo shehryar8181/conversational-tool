@@ -12,6 +12,12 @@ if (!process.env.BETTER_AUTH_SECRET) {
 if (!process.env.BETTER_AUTH_URL) {
   process.env.BETTER_AUTH_URL = 'http://127.0.0.1:3001';
 }
+// Integration inject() uses these origins. Force them so ambient shell variables
+// (which dotenv does not override) cannot poison the isolated test harness.
+process.env.AUTH_TRUSTED_ORIGINS =
+  'http://localhost:3000,http://localhost:3002,http://localhost:5173';
+process.env.API_CORS_ORIGINS =
+  'http://localhost:3000,http://localhost:3002,http://localhost:5173';
 process.env.AUTH_REQUIRE_EMAIL_VERIFICATION ??= 'false';
 process.env.AUTH_EMAIL_DELIVERY_ENABLED ??= 'false';
 process.env.AUTH_RATE_LIMIT_ENABLED ??= 'true';

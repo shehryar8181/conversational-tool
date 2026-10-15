@@ -120,6 +120,13 @@
       "when": 1791870000000,
       "tag": "0016_product_analytics_user_name_idx",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1791880000000,
+      "tag": "0017_paddle_billing",
+      "breakpoints": true
     }
   ]
 }

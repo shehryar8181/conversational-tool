@@ -7,6 +7,7 @@ import {
   loadEmailConfig,
   loadFeatureFlagsConfig,
   loadObservabilityConfig,
+  loadPaddleBillingConfig,
   loadQueueConfig,
   loadRealtimeConfig,
   loadRedisConfig,
@@ -20,6 +21,7 @@ import {
   type EmailConfig,
   type FeatureFlagsConfig,
   type ObservabilityConfig,
+  type PaddleBillingConfig,
   type QueueConfig,
   type RealtimeConfig,
   type RedisConfig,
@@ -47,6 +49,7 @@ export interface ApiConfig {
   resumeImport: ResumeImportConfig;
   featureFlags: FeatureFlagsConfig;
   observability: ObservabilityConfig;
+  paddleBilling: PaddleBillingConfig;
 }
 
 export function loadApiConfig(): ApiConfig {
@@ -90,5 +93,6 @@ export function loadApiConfig(): ApiConfig {
     resumeImport: loadResumeImportConfig(),
     featureFlags: loadFeatureFlagsConfig(),
     observability: loadObservabilityConfig(),
+    paddleBilling: loadPaddleBillingConfig(),
   };
 }

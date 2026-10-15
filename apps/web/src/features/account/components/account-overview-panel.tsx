@@ -31,6 +31,11 @@ const portalLinks = [
     description: 'Usage totals and entitlement limits. Not a bill.',
   },
   {
+    href: routes.accountBilling,
+    title: 'Billing',
+    description: 'Sandbox Paddle checkout. Not subscription management.',
+  },
+  {
     href: routes.accountPreferences,
     title: 'Preferences',
     description: 'Personalization and product analytics consent.',
@@ -117,8 +122,8 @@ export function AccountOverviewPanel() {
         <CardHeader>
           <CardTitle className="text-base">Overview</CardTitle>
           <CardDescription>
-            Identity is taken from your signed-in session. Billing and subscriptions are not part of
-            this portal.
+            Identity is taken from your signed-in session. Sandbox checkout lives under Billing;
+            subscription management is not available yet.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 text-sm sm:grid-cols-2">

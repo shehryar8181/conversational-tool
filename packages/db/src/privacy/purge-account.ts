@@ -1,4 +1,4 @@
-import { and, eq, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 
 import type { AppDatabase } from '../client/index.js';
 import { withTransaction } from '../client/transaction.js';
@@ -16,6 +16,8 @@ import {
   entitlementAssignments,
   modelRoutingOverrides,
   notificationDeliveries,
+  paddleCheckoutAttempts,
+  paddleWebhookEvents,
   privacyExportRequests,
   productAnalyticsEvents,
   promptActiveVersions,
@@ -75,6 +77,20 @@ export async function purgeAccountData(
 
     await tx.delete(entitlementAssignments).where(eq(entitlementAssignments.userId, input.userId));
     phases.entitlement_assignments = 'completed';
+
+    const attemptIds = await tx
+      .select({ id: paddleCheckoutAttempts.id })
+      .from(paddleCheckoutAttempts)
+      .where(eq(paddleCheckoutAttempts.userId, input.userId));
+    if (attemptIds.length > 0) {
+      const ids = attemptIds.map((row) => row.id);
+      await tx
+        .delete(paddleWebhookEvents)
+        .where(inArray(paddleWebhookEvents.checkoutAttemptId, ids));
+    }
+    await tx.delete(paddleCheckoutAttempts).where(eq(paddleCheckoutAttempts.userId, input.userId));
+    phases.paddle_checkout_attempts = 'completed';
+    phases.paddle_webhook_events = 'completed';
 
     await tx.delete(authSessions).where(eq(authSessions.userId, input.userId));
     await tx.delete(authAccounts).where(eq(authAccounts.userId, input.userId));

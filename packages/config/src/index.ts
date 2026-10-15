@@ -41,4 +41,13 @@ export {
   loadObservabilityConfig,
   type ObservabilityConfig,
 } from './observability-config.js';
+export {
+  CHECKOUT_PLAN_IDS,
+  isCheckoutPlanIdValue,
+  loadPaddleBillingConfig,
+  resolveConfiguredPriceId,
+  type CheckoutPlanId,
+  type PaddleBillingConfig,
+  type PaddleBillingEnvironment,
+} from './paddle-billing-config.js';
 export { assertProductionRuntimeGuards } from './production-guards.js';

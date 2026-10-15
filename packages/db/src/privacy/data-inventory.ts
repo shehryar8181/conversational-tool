@@ -26,6 +26,8 @@ export const DATA_CATEGORIES = [
   'observability_logs',
   'observability_error_events',
   'product_analytics_events',
+  'paddle_checkout_attempts',
+  'paddle_webhook_events',
 ] as const;
 
 export type DataCategoryId = (typeof DATA_CATEGORIES)[number];
@@ -274,6 +276,28 @@ export const DATA_CATEGORY_REGISTRY: readonly DataCategoryDefinition[] = [
     retentionPolicyKey: 'product_analytics_ttl',
     notes:
       'Defaults OFF. No prompts/transcripts/PII. Deleted on account purge; expired by retention cleanup (365d).',
+  },
+  {
+    id: 'paddle_checkout_attempts',
+    description: 'Local Paddle checkout attempt correlation (plan id, transaction id, status)',
+    purpose: 'Sandbox checkout correlation (M59); not payment card data',
+    storage: 'paddle_checkout_attempts',
+    export: 'metadata_only',
+    deletion: 'delete',
+    retentionPolicyKey: 'account_deletion',
+    notes:
+      'No raw Paddle payloads or secrets. Deleted on account purge. External Paddle records are outside this boundary.',
+  },
+  {
+    id: 'paddle_webhook_events',
+    description: 'Verified Paddle webhook event ids and processing outcome',
+    purpose: 'Idempotent webhook processing (M59)',
+    storage: 'paddle_webhook_events',
+    export: 'exclude',
+    deletion: 'delete',
+    retentionPolicyKey: 'account_deletion',
+    notes:
+      'Stores provider event id + type + correlation only. No raw payloads. Deleted with related checkout attempts on purge.',
   },
 ] as const;
 

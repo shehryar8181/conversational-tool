@@ -18,6 +18,7 @@ export const routes = {
   accountPreferences: '/app/account/preferences',
   accountProfessionalProfile: '/app/account/professional-profile',
   accountPrivacy: '/app/account/privacy',
+  accountBilling: '/app/account/billing',
   workspaces: '/app/workspaces',
   devices: '/app/devices',
   sessions: '/app/sessions',

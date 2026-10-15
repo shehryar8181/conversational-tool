@@ -9,6 +9,7 @@ import type {
   TranslationEngine,
 } from '@project/ai';
 import { FakeEmailSender, type AuthEmailSender, type AuthInstance } from '@project/auth';
+import type { PaddleTransactionProvider } from '@project/billing';
 import { createDatabase, type DatabaseHandle } from '@project/db';
 
 import { buildApp } from '../../src/bootstrap/build-app.js';
@@ -29,13 +30,19 @@ export interface TestAppBundle {
 export interface BuildTestAppOptions {
   config?: Omit<
     Partial<ApiConfig>,
-    'assistance' | 'transcription' | 'observability' | 'auth' | 'featureFlags'
+    | 'assistance'
+    | 'transcription'
+    | 'observability'
+    | 'auth'
+    | 'featureFlags'
+    | 'paddleBilling'
   > & {
     assistance?: Partial<ApiConfig['assistance']>;
     transcription?: Partial<ApiConfig['transcription']>;
     observability?: Partial<ApiConfig['observability']>;
     auth?: Partial<ApiConfig['auth']>;
     featureFlags?: Partial<ApiConfig['featureFlags']>;
+    paddleBilling?: Partial<ApiConfig['paddleBilling']>;
   };
   database?: DatabaseHandle;
   redisService?: ApiRedisService;
@@ -50,6 +57,7 @@ export interface BuildTestAppOptions {
   assistanceServiceFactory?: () => ConversationAssistanceService | null;
   screenVisionAnswerEngineFactory?: () => AnswerEngine | null;
   languageBarrierTranslationEngineFactory?: () => TranslationEngine | null;
+  paddleTransactionProvider?: PaddleTransactionProvider;
 }
 
 export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<TestAppBundle> {
@@ -93,6 +101,10 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
       ...base.observability,
       ...options.config?.observability,
     },
+    paddleBilling: {
+      ...base.paddleBilling,
+      ...options.config?.paddleBilling,
+    },
   };
 
   const database = options.database ?? createDatabase(config.database);
@@ -120,6 +132,7 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
     assistanceServiceFactory: options.assistanceServiceFactory,
     screenVisionAnswerEngineFactory: options.screenVisionAnswerEngineFactory,
     languageBarrierTranslationEngineFactory: options.languageBarrierTranslationEngineFactory,
+    paddleTransactionProvider: options.paddleTransactionProvider,
   });
 
   const ownsDatabase = !options.database;
