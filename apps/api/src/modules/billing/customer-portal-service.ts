@@ -24,7 +24,8 @@ export interface CustomerPortalServiceDeps {
  */
 export function createCustomerPortalService(deps: CustomerPortalServiceDeps) {
   async function createPortalSessionForUser(userId: string) {
-    if (!deps.config.checkoutEnabled || !deps.config.apiKey) {
+    // Portal needs a configured API key; it must not require live checkout to be enabled.
+    if (!deps.config.apiKey) {
       throw new ApiError(
         'DEPENDENCY_UNAVAILABLE',
         deps.config.unavailableReason ?? 'Paddle billing is not configured.',
@@ -61,7 +62,12 @@ export function createCustomerPortalService(deps: CustomerPortalServiceDeps) {
         return { portalUrl: session.overviewUrl };
       }
 
-      const paddle = new Paddle(deps.config.apiKey, { environment: Environment.sandbox });
+      const paddle = new Paddle(deps.config.apiKey, {
+        environment:
+          deps.config.environment === 'production'
+            ? Environment.production
+            : Environment.sandbox,
+      });
       const session = await paddle.customerPortalSessions.create(customerId, subscriptionIds);
       const portalUrl = session.urls?.general?.overview;
       if (!portalUrl) {

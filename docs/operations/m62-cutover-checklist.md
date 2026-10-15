@@ -8,7 +8,7 @@
 - [ ] Final public DNS routing / traffic cutover
 - [ ] Final production TLS certificate provisioning and activation
 - [ ] Authenticode certificate acquisition and release signing
-- [ ] Live Paddle configuration (after M59–M61)
+- [ ] Live Paddle configuration after M61 `productionBillingApproved=true` (`PADDLE_ALLOW_LIVE_CHECKOUT=1`, live notification destination, verified domain)
 - [ ] Optional remote alert-webhook configuration
 - [ ] Final public production launch announcement / traffic
 

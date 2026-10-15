@@ -201,4 +201,4 @@ Documented from day one. Advanced security systems arrive in later milestones.
 
 ## Payment note
 
-Paddle Billing is the selected payment provider (M59 sandbox). Keep API keys and webhook secrets server-side only. Live Paddle mode and subscription enforcement remain M61/M62 and M60 respectively. See [paddle-billing.md](../architecture/paddle-billing.md).
+Paddle Billing is the selected payment provider (M59–M61). Keep API keys and webhook secrets server-side only. Live public checkout remains M62 (`PADDLE_ALLOW_LIVE_CHECKOUT`). Validate with `pnpm billing:validate`. See [paddle-billing.md](../architecture/paddle-billing.md) and [paddle-production-billing.md](../operations/paddle-production-billing.md).

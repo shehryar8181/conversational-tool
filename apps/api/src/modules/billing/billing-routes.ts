@@ -45,7 +45,7 @@ function resolveProvider(app: FastifyInstance) {
   if (billing.checkoutEnabled && billing.apiKey) {
     return createPaddleSdkTransactionProvider({
       apiKey: billing.apiKey,
-      environment: 'sandbox',
+      environment: billing.environment,
     });
   }
   return createUnavailablePaddleTransactionProvider();

@@ -16,7 +16,7 @@ const planOptionSchema = z.object({
 const checkoutConfigSchema = z.object({
   available: z.boolean(),
   unavailableReason: z.string().nullable(),
-  environment: z.literal('sandbox'),
+  environment: z.enum(['sandbox', 'production']),
   clientToken: z.string().nullable(),
   plans: z.array(planOptionSchema),
 });

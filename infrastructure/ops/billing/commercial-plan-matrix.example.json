@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "approved": false,
+  "approvedAt": null,
+  "approvedBy": null,
+  "environment": "production",
+  "notes": "Copy to commercial-plan-matrix.json only after product-owner approval. Do not invent prices, trials, or free/paid capability splits. Implement the matching M38 entitlement distinction before setting approved=true.",
+  "plans": [
+    {
+      "planId": "pro",
+      "paddlePriceId": "pri_REPLACE_WITH_LIVE_PRICE_ID",
+      "currency": "USD",
+      "billingInterval": "month",
+      "entitlementPolicyKey": "pro",
+      "customerFacingDescription": "REPLACE_WITH_APPROVED_CUSTOMER_COPY",
+      "trialSupported": false
+    }
+  ]
+}

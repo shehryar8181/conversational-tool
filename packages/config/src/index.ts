@@ -45,9 +45,13 @@ export {
   CHECKOUT_PLAN_IDS,
   isCheckoutPlanIdValue,
   loadPaddleBillingConfig,
+  loadPaddleLiveValidationCredentials,
   resolveConfiguredPriceId,
+  summarizePaddleBillingConfig,
   type CheckoutPlanId,
   type PaddleBillingConfig,
+  type PaddleBillingConfigSummary,
   type PaddleBillingEnvironment,
+  type PaddleLiveValidationCredentials,
 } from './paddle-billing-config.js';
 export { assertProductionRuntimeGuards } from './production-guards.js';

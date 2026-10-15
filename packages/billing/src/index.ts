@@ -58,3 +58,31 @@ export {
   type SupportedPaddleEventType,
   type VerifiedPaddleWebhookEvent,
 } from './paddle-webhook.js';
+
+export {
+  assessCommercialEntitlementReadiness,
+  type CommercialEntitlementReadiness,
+  type CommercialMatrixAssessmentStatus,
+  type CommercialPlanMatrixDocument,
+  type CommercialPlanMatrixEntry,
+} from './commercial-plan-matrix.js';
+
+export {
+  detectPaddleApiKeyEnvironment,
+  detectPaddleClientTokenEnvironment,
+  findPaddleCredentialEnvironmentMismatches,
+  normalizePaddleEnvironment,
+  redactSecretPresence,
+  type PaddleCredentialMismatch,
+  type PaddleProviderEnvironment,
+} from './paddle-environment.js';
+
+export {
+  probePaddleApiAuthentication,
+  probePaddleNotificationSettings,
+  probePaddlePrice,
+  type PaddleApiAuthResult,
+  type PaddleNotificationSettingsResult,
+  type PaddlePriceReadinessResult,
+  type PaddleReadinessErrorClass,
+} from './paddle-readiness.js';

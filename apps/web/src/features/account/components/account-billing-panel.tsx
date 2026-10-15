@@ -8,7 +8,7 @@ import { Banner } from '../../../components/feedback/banner';
 import { LoadingState } from '../../../components/feedback/loading-state';
 import { PageHeader } from '../../../components/layout/page-header';
 import { toUserFacingApiMessage } from '../../../lib/api/api-error';
-import { ensurePaddleSandbox } from '../../../lib/paddle/paddle-js';
+import { ensurePaddleCheckout } from '../../../lib/paddle/paddle-js';
 import {
   billingService,
   type BillingState,
@@ -120,7 +120,7 @@ export function AccountBillingPanel() {
           updatedAt: new Date().toISOString(),
         });
 
-        const paddle = await ensurePaddleSandbox(config.clientToken);
+        const paddle = await ensurePaddleCheckout(config.clientToken, config.environment);
         setUiStatus('overlay_open');
         paddle.Checkout.open({ transactionId: created.transactionId });
         setUiStatus('waiting_confirmation');

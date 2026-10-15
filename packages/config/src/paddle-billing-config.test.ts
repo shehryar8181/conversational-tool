@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { loadPaddleBillingConfig, resolveConfiguredPriceId } from './paddle-billing-config.js';
+import {
+  loadPaddleBillingConfig,
+  loadPaddleLiveValidationCredentials,
+  resolveConfiguredPriceId,
+  summarizePaddleBillingConfig,
+} from './paddle-billing-config.js';
 
 const KEYS = [
   'PADDLE_API_KEY',
@@ -8,6 +13,11 @@ const KEYS = [
   'PADDLE_WEBHOOK_SECRET',
   'PADDLE_CLIENT_TOKEN',
   'PADDLE_PRICE_ID_PRO',
+  'PADDLE_ALLOW_LIVE_CHECKOUT',
+  'PADDLE_LIVE_API_KEY',
+  'PADDLE_LIVE_WEBHOOK_SECRET',
+  'PADDLE_LIVE_CLIENT_TOKEN',
+  'PADDLE_LIVE_PRICE_ID_PRO',
 ] as const;
 
 const originals: Record<string, string | undefined> = {};
@@ -38,23 +48,39 @@ describe('loadPaddleBillingConfig', () => {
     expect(config.unavailableReason).toMatch(/not configured/i);
   });
 
-  it('rejects non-sandbox environment without enabling live mode', () => {
+  it('loads production secrets without enabling live checkout by default', () => {
     snapshotEnv();
     process.env.PADDLE_ENVIRONMENT = 'production';
-    process.env.PADDLE_API_KEY = 'test_key';
+    process.env.PADDLE_API_KEY = 'pdl_live_apikey_01abcdefghijklmnopqrstuvwxyz_ABCDEFGHIJKLMNOPQRSTUV_XYZ';
+    process.env.PADDLE_WEBHOOK_SECRET = 'pdl_ntfsec_live_test';
+    process.env.PADDLE_CLIENT_TOKEN = 'live_client_token';
+    process.env.PADDLE_PRICE_ID_PRO = 'pri_01live';
+    const config = loadPaddleBillingConfig();
+    expect(config.environment).toBe('production');
+    expect(config.checkoutEnabled).toBe(false);
+    expect(config.apiKey).toBeTruthy();
+    expect(config.liveCheckoutAuthorized).toBe(false);
+    expect(config.unavailableReason).toMatch(/live checkout is disabled/i);
+  });
+
+  it('rejects sandbox environment with live API key prefix', () => {
+    snapshotEnv();
+    process.env.PADDLE_ENVIRONMENT = 'sandbox';
+    process.env.PADDLE_API_KEY = 'pdl_live_apikey_01abcdefghijklmnopqrstuvwxyz_ABCDEFGHIJKLMNOPQRSTUV_XYZ';
     process.env.PADDLE_WEBHOOK_SECRET = 'whsec_test';
     process.env.PADDLE_CLIENT_TOKEN = 'test_client';
     process.env.PADDLE_PRICE_ID_PRO = 'pri_test';
     const config = loadPaddleBillingConfig();
     expect(config.checkoutEnabled).toBe(false);
     expect(config.apiKey).toBeNull();
-    expect(config.unavailableReason).toMatch(/sandbox/i);
+    expect(config.credentialMismatches.length).toBeGreaterThan(0);
+    expect(config.unavailableReason).toMatch(/do not match/i);
   });
 
-  it('enables checkout only when sandbox secrets and catalog are complete', () => {
+  it('enables sandbox checkout only when secrets and catalog are complete', () => {
     snapshotEnv();
     process.env.PADDLE_ENVIRONMENT = 'sandbox';
-    process.env.PADDLE_API_KEY = 'test_api_key';
+    process.env.PADDLE_API_KEY = 'pdl_sdbx_apikey_01abcdefghijklmnopqrstuvwxyz_ABCDEFGHIJKLMNOPQRSTUV_XYZ';
     process.env.PADDLE_WEBHOOK_SECRET = 'test_webhook_secret';
     process.env.PADDLE_CLIENT_TOKEN = 'test_client_token';
     process.env.PADDLE_PRICE_ID_PRO = 'pri_01sandbox';
@@ -63,6 +89,9 @@ describe('loadPaddleBillingConfig', () => {
     expect(config.priceIds.pro).toBe('pri_01sandbox');
     expect(resolveConfiguredPriceId(config, 'pro')).toBe('pri_01sandbox');
     expect(resolveConfiguredPriceId(config, 'enterprise')).toBeNull();
+    const summary = summarizePaddleBillingConfig(config);
+    expect(summary.apiKey.present).toBe(true);
+    expect(JSON.stringify(summary)).not.toContain(config.apiKey!);
   });
 
   it('keeps checkout disabled when catalog Price ID is missing', () => {
@@ -73,5 +102,23 @@ describe('loadPaddleBillingConfig', () => {
     const config = loadPaddleBillingConfig();
     expect(config.checkoutEnabled).toBe(false);
     expect(config.unavailableReason).toMatch(/incomplete/i);
+  });
+
+  it('does not inherit sandbox secrets into live validation credentials', () => {
+    snapshotEnv();
+    process.env.PADDLE_API_KEY = 'sandbox_key';
+    process.env.PADDLE_PRICE_ID_PRO = 'pri_sandbox';
+    const live = loadPaddleLiveValidationCredentials();
+    expect(live.apiKey).toBeNull();
+    expect(live.priceIds.pro).toBeUndefined();
+  });
+
+  it('loads live validation credentials only from PADDLE_LIVE_*', () => {
+    snapshotEnv();
+    process.env.PADDLE_LIVE_API_KEY = 'live_only_key';
+    process.env.PADDLE_LIVE_PRICE_ID_PRO = 'pri_live_only';
+    const live = loadPaddleLiveValidationCredentials();
+    expect(live.apiKey).toBe('live_only_key');
+    expect(live.priceIds.pro).toBe('pri_live_only');
   });
 });

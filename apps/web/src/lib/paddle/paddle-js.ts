@@ -1,5 +1,6 @@
 /**
- * Singleton Paddle.js loader for sandbox overlay checkout (M59).
+ * Singleton Paddle.js loader for overlay checkout (M59+).
+ * Environment must follow the authenticated server checkout config.
  * Initializes at most once per page lifetime.
  */
 
@@ -47,9 +48,13 @@ function loadScript(): Promise<void> {
 }
 
 /**
- * Load Paddle.js once and initialize sandbox with the public client token.
+ * Load Paddle.js once and initialize with the public client token.
+ * Pass `production` only when the server enabled live checkout (M62).
  */
-export async function ensurePaddleSandbox(clientToken: string): Promise<PaddleJsApi> {
+export async function ensurePaddleCheckout(
+  clientToken: string,
+  environment: 'sandbox' | 'production' = 'sandbox',
+): Promise<PaddleJsApi> {
   if (!clientToken.trim()) {
     throw new Error('Paddle client token is missing.');
   }
@@ -70,13 +75,17 @@ export async function ensurePaddleSandbox(clientToken: string): Promise<PaddleJs
 
   const paddle = await scriptPromise;
   if (initializedToken !== clientToken) {
-    paddle.Environment.set('sandbox');
+    paddle.Environment.set(environment);
     paddle.Initialize({ token: clientToken });
     initializedToken = clientToken;
   }
   return paddle;
 }
 
+/** @deprecated Use ensurePaddleCheckout — retained for existing imports. */
+export async function ensurePaddleSandbox(clientToken: string): Promise<PaddleJsApi> {
+  return ensurePaddleCheckout(clientToken, 'sandbox');
+}
 /** Test helper — reset singleton between unit tests. */
 export function resetPaddleJsForTests(): void {
   scriptPromise = null;

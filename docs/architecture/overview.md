@@ -62,7 +62,7 @@ Background consumer for BullMQ jobs via `@project/queue`. Reports readiness (`ST
 | Object storage      | S3-compatible storage for later media/document needs         |
 | AI provider layer   | `@project/ai` text + transcription + answer engine (M14–M17) |
 | Realtime layer      | Contracts in `@project/realtime`; transport later            |
-| Billing | `@project/billing` + Paddle sandbox checkout (M59); subscriptions M60 |
+| Billing | `@project/billing` + Paddle checkout/subscriptions (M59–M60); production validation M61 |
 
 ## Shared packages
 

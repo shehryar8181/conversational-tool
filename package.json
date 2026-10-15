@@ -58,7 +58,9 @@
     "release:validate": "node scripts/pre-release-validate.mjs",
     "release:validate:quick": "node scripts/pre-release-validate.mjs quick",
     "release:validate:full": "node scripts/pre-release-validate.mjs full",
-    "release:validate:desktop": "node scripts/pre-release-validate.mjs desktop"
+    "release:validate:desktop": "node scripts/pre-release-validate.mjs desktop",
+    "billing:validate": "node scripts/paddle-billing-validate.mjs",
+    "billing:validate:strict": "node scripts/paddle-billing-validate.mjs --strict-approval"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

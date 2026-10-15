@@ -2,7 +2,7 @@
 
 SaaS monorepo for a conversational desktop + web product.
 
-Paddle Billing sandbox checkout is implemented in M59; subscription enforcement and live payments remain later milestones.
+Paddle Billing checkout (M59) and subscription enforcement (M60) are implemented; production billing validation is `pnpm billing:validate` (M61). Live public cutover remains M62.
 
 ## Monorepo structure
 
@@ -37,7 +37,7 @@ tests/          Cross-cutting architecture validation
 | `@project/auth`       | Better Auth server, sessions, email abstraction |
 | `@project/ai`         | AI + live transcription provider adapters       |
 | `@project/realtime`   | Versioned realtime + transcription protocol     |
-| `@project/billing`    | Plans/entitlements + Paddle sandbox checkout (M59) |
+| `@project/billing`    | Plans/entitlements + Paddle checkout/subscriptions (M59–M61) |
 | `@project/config`     | Typed configuration helpers                     |
 | `@project/telemetry`  | Logging/observability abstractions              |
 

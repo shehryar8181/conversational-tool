@@ -28,6 +28,7 @@ infrastructure/ops/backups/
 
 # Generated launch-readiness / RC validation outputs (M58)
 infrastructure/ops/readiness-results/
+infrastructure/ops/billing/commercial-plan-matrix.json
 
 # Logs
 *.log

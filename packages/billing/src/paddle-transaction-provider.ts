@@ -27,20 +27,21 @@ export interface PaddleTransactionProvider {
 
 export interface CreatePaddleSdkProviderOptions {
   readonly apiKey: string;
-  /** Must be sandbox for M59. */
-  readonly environment: 'sandbox';
+  /** Selected by server config; live checkout requires M62 authorization. */
+  readonly environment: 'sandbox' | 'production';
   readonly paddleOptions?: Omit<PaddleOptions, 'environment'>;
 }
 
 /**
- * Official SDK-backed provider. Always initializes Environment.sandbox.
+ * Official SDK-backed provider. Environment follows server configuration.
  */
 export function createPaddleSdkTransactionProvider(
   options: CreatePaddleSdkProviderOptions,
 ): PaddleTransactionProvider {
   const paddle = new Paddle(options.apiKey, {
     ...options.paddleOptions,
-    environment: Environment.sandbox,
+    environment:
+      options.environment === 'production' ? Environment.production : Environment.sandbox,
   });
 
   return {

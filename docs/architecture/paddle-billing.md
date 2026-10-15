@@ -1,4 +1,4 @@
-# Paddle Billing (M59–M60)
+# Paddle Billing (M59–M61)
 
 Paddle Billing is the sole payment provider for Interview AI Assistant.
 
@@ -6,20 +6,24 @@ Paddle Billing is the sole payment provider for Interview AI Assistant.
 | --- | --- |
 | **M59** | Sandbox checkout, signed webhooks, checkout attempt correlation |
 | **M60** | Subscription lifecycle, entitlement sync, customer portal |
-| **M61** | Production billing validation |
-| **M62** | Live cutover |
+| **M61** | Production billing validation runner + commercial readiness evidence |
+| **M62** | Live cutover / public checkout activation |
 
 ## Configuration
 
 | Variable | Notes |
 | --- | --- |
-| `PADDLE_ENVIRONMENT` | Must be `sandbox` until M61 |
-| `PADDLE_API_KEY` | Server-only |
+| `PADDLE_ENVIRONMENT` | `sandbox` (default) or `production` |
+| `PADDLE_API_KEY` | Server-only; must match environment prefix when detectable |
 | `PADDLE_WEBHOOK_SECRET` | Notification-destination secret |
-| `PADDLE_CLIENT_TOKEN` | Returned to authenticated clients for Paddle.js |
-| `PADDLE_PRICE_ID_PRO` | Maps internal plan `pro` → sandbox Price ID |
+| `PADDLE_CLIENT_TOKEN` | Returned to authenticated clients for Paddle.js when checkout enabled |
+| `PADDLE_PRICE_ID_PRO` | Maps internal plan `pro` → Price ID |
+| `PADDLE_ALLOW_LIVE_CHECKOUT` | Must be `1` to enable live checkout (M62 only) |
+| `PADDLE_LIVE_*` | Optional live credentials for M61 read-only validation only |
 
 Missing configuration keeps checkout unavailable without blocking the API.
+
+Live secrets may be loaded when `PADDLE_ENVIRONMENT=production`, but **checkout stays disabled** until M62 sets `PADDLE_ALLOW_LIVE_CHECKOUT=1`. Sandbox and live credentials must never be silently substituted.
 
 ## Data model
 
@@ -44,7 +48,7 @@ Subscription fields include provider status, plan id, customer id, period/next b
 
 Unknown / unmapped Price IDs never grant new paid access.
 
-**Capability note:** Builtin policies `default` and `pro` currently share the unrestricted capability set from M38. Subscription sync still assigns the correct `policyKey` so future paid-only splits can be configured without changing the webhook pipeline.
+**Capability note:** Builtin policies `default` and `pro` currently share the unrestricted capability set from M38. Subscription sync still assigns the correct `policyKey`. **M61 treats the missing free/paid commercial distinction as a production-billing BLOCKER** until an approved matrix exists and policies differ. See [paddle-production-billing.md](../operations/paddle-production-billing.md).
 
 **Protected sources:** Assignments with `source` `admin` or `manual` are not overwritten by Paddle revoke/grant.
 
@@ -74,16 +78,22 @@ Portal URLs are generated on demand and must not be logged or cached.
 
 `/app/account/billing` shows subscription status, scheduled cancellation notices, past-due attention, checkout, and portal handoff. Browser overlay callbacks are never treated as payment authority.
 
-## Testing
+## Testing and M61 validation
 
 ```bash
 pnpm --filter @project/billing test
 pnpm --filter @project/api exec vitest run test/integration/paddle-billing.integration.test.ts
 pnpm --filter @project/api exec vitest run test/integration/paddle-subscription-lifecycle.integration.test.ts
 pnpm --filter @project/web test:e2e -- billing-checkout.spec.ts
+
+# M61 billing readiness runner (deterministic by default)
+pnpm billing:validate
+pnpm billing:validate -- --sandbox
+pnpm billing:validate -- --live-readonly
+pnpm billing:validate:strict
 ```
 
-Default CI uses deterministic fixtures only. Live sandbox smoke requires explicit operator credentials and is not part of ordinary CI.
+Default CI uses deterministic fixtures only. Sandbox/live provider probes and live financial smoke are opt-in and never fall back across environments. See [paddle-production-billing.md](../operations/paddle-production-billing.md).
 
 ## Operator diagnostics
 

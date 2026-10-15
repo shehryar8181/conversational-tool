@@ -22,7 +22,7 @@ const PLAN_META: Record<
 > = {
   pro: {
     label: 'Pro',
-    description: 'Checkout opens the operator-configured Pro price in Paddle sandbox.',
+    description: 'Checkout opens the operator-configured Pro price in the active Paddle environment.',
   },
 };
 
