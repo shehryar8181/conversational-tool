@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
 
 import { HowItWorksMarketingPage } from '../../../features/marketing/components/how-it-works-marketing-page';
-import { PRODUCT_NAME } from '../../../features/marketing/content/product-claims';
 
 export const metadata: Metadata = {
-  title: `How it works — ${PRODUCT_NAME}`,
+  title: 'How it works',
   description:
-    'Sign in, start a desktop session, choose your microphone or screen source, and review AI suggestions.',
+    'Create an account, sign in on the Cue desktop app, press Start listening, and review answers as each question lands.',
 };
 
 export default function HowItWorksPage() {

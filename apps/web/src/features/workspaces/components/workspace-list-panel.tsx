@@ -1,5 +1,6 @@
 'use client';
 
+import { Building2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
 import {
@@ -60,7 +61,7 @@ export function WorkspaceListPanel() {
   if (error) {
     return (
       <Stack gap="md">
-        <PageHeader title="Workspaces" />
+        <PageHeader icon={Building2} eyebrow="Connections" title="Workspaces" />
         <Banner tone="error">{error}</Banner>
         <Button variant="outline" type="button" onClick={() => void load()}>
           Retry
@@ -72,7 +73,7 @@ export function WorkspaceListPanel() {
   if (!items || items.length === 0) {
     return (
       <Stack gap="md">
-        <PageHeader title="Workspaces" />
+        <PageHeader icon={Building2} eyebrow="Connections" title="Workspaces" />
         <EmptyState title="No workspaces yet">
           Your personal workspace is provisioned by the backend after onboarding. If this persists,
           try reloading or contact support.
@@ -84,6 +85,8 @@ export function WorkspaceListPanel() {
   return (
     <Stack gap="md">
       <PageHeader
+        icon={Building2}
+        eyebrow="Connections"
         title="Workspaces"
         subtitle="Memberships for your account. Team invitations are not available in this milestone."
       />

@@ -73,7 +73,7 @@ export function RegisterForm({ returnPath }: { returnPath?: string | null }) {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
-        <CardTitle className="text-2xl tracking-tight">Create account</CardTitle>
+        <CardTitle className="text-2xl tracking-tight">Create your Cue account</CardTitle>
         <CardDescription>
           Passwords must be {WEB_PASSWORD_POLICY.minLength}–{WEB_PASSWORD_POLICY.maxLength}{' '}
           characters.

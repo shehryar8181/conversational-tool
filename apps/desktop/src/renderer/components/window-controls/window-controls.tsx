@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { Minus, Pin, PinOff, X } from 'lucide-react';
 
-import { Button, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@project/ui';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@project/ui';
 
 export interface WindowControlsProps {
   readonly alwaysOnTop: boolean;
@@ -21,54 +21,52 @@ export function WindowControls({
   return (
     <TooltipProvider>
       <div
-        className="window-controls flex items-center gap-1"
+        className="window-controls flex items-center gap-0.5"
         style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
       >
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button
+            <button
               type="button"
-              variant={alwaysOnTop ? 'secondary' : 'ghost'}
-              size="icon-sm"
+              className="cue-window-btn"
               aria-label={alwaysOnTop ? 'Disable always on top' : 'Enable always on top'}
               aria-pressed={alwaysOnTop}
               disabled={disabled}
               onClick={onToggleAlwaysOnTop}
             >
               {alwaysOnTop ? <Pin aria-hidden="true" /> : <PinOff aria-hidden="true" />}
-            </Button>
+            </button>
           </TooltipTrigger>
           <TooltipContent>Always on top</TooltipContent>
         </Tooltip>
 
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button
+            <button
               type="button"
-              variant="ghost"
-              size="icon-sm"
+              className="cue-window-btn"
               aria-label="Minimize window"
               disabled={disabled}
               onClick={onMinimize}
             >
               <Minus aria-hidden="true" />
-            </Button>
+            </button>
           </TooltipTrigger>
           <TooltipContent>Minimize</TooltipContent>
         </Tooltip>
 
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button
+            <button
               type="button"
-              variant="ghost"
-              size="icon-sm"
+              className="cue-window-btn"
+              data-intent="close"
               aria-label="Close window"
               disabled={disabled}
               onClick={onClose}
             >
               <X aria-hidden="true" />
-            </Button>
+            </button>
           </TooltipTrigger>
           <TooltipContent>Close</TooltipContent>
         </Tooltip>

@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
 
 import { ProductMarketingPage } from '../../../features/marketing/components/product-marketing-page';
-import { PRODUCT_NAME } from '../../../features/marketing/content/product-claims';
 
 export const metadata: Metadata = {
-  title: `Product — ${PRODUCT_NAME}`,
+  title: 'Product',
   description:
-    'Shipped capabilities for live transcription, reply suggestions, interview modes, screen assistance, multilingual help, and more.',
+    'Live transcription, streaming answer suggestions, nine conversation modes, screen understanding, and multilingual help, each with its honest limit.',
 };
 
 export default function ProductPage() {

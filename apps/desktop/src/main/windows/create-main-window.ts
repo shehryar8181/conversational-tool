@@ -46,7 +46,7 @@ export function createMainWindow(options: CreateMainWindowOptions): BrowserWindo
     maximizable: false,
     fullscreenable: false,
     alwaysOnTop: settings.alwaysOnTop,
-    backgroundColor: '#0b1220',
+    backgroundColor: '#0b0a14',
     autoHideMenuBar: true,
     webPreferences: {
       preload: options.preloadPath,

@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 
 import { FaqMarketingPage } from '../../../features/marketing/components/faq-marketing-page';
-import { PRODUCT_NAME } from '../../../features/marketing/content/product-claims';
 
 export const metadata: Metadata = {
-  title: `FAQ — ${PRODUCT_NAME}`,
-  description: 'Common questions about capabilities, accounts, desktop access, and limitations.',
+  title: 'FAQ',
+  description:
+    'What Cue does, what it does not do, which languages it supports, and where its limits are today.',
 };
 
 export default function FaqPage() {

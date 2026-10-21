@@ -1,4 +1,4 @@
-import { Badge, Button } from '@project/ui';
+import { Eye, EyeOff } from 'lucide-react';
 
 import type { DesktopScreenChangeSnapshot } from '../../../../shared/types/screen-change-types.js';
 
@@ -62,16 +62,15 @@ export function ScreenChangeControls({
 
   return (
     <div
-      className="flex flex-col gap-1.5 rounded-md border border-border/80 bg-muted/10 px-2 py-2"
+      className="cue-surface flex flex-col gap-1.5 rounded-2xl px-2.5 py-2"
       data-testid="screen-change-controls"
       aria-label="Screen change monitoring"
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
         {active ? (
-          <Button
+          <button
             type="button"
-            size="sm"
-            variant="outline"
+            className="cue-pill-btn"
             disabled={disabled || starting}
             onClick={() => {
               void onStop();
@@ -79,13 +78,13 @@ export function ScreenChangeControls({
             aria-label="Stop screen change monitoring"
             data-testid="screen-change-stop"
           >
+            <EyeOff aria-hidden="true" />
             Stop monitoring
-          </Button>
+          </button>
         ) : (
-          <Button
+          <button
             type="button"
-            size="sm"
-            variant="outline"
+            className="cue-pill-btn"
             disabled={disabled || !canStart}
             onClick={() => {
               void onStart();
@@ -93,20 +92,26 @@ export function ScreenChangeControls({
             aria-label="Start screen change monitoring"
             data-testid="screen-change-start"
           >
+            <Eye aria-hidden="true" />
             Start monitoring
-          </Button>
+          </button>
         )}
-        <Badge
-          variant={snapshot.phase === 'change_detected' ? 'default' : 'secondary'}
+        <span
+          className="cue-chip"
+          data-tone={snapshot.phase === 'change_detected' ? 'brand' : active ? 'live' : undefined}
           role="status"
           aria-live="polite"
           data-testid="screen-change-status"
         >
+          <span className="cue-dot" data-pulse={active} />
           {statusLabel(snapshot)}
-        </Badge>
+        </span>
       </div>
 
-      <p className="text-[11px] text-muted-foreground" data-testid="screen-change-help">
+      <p
+        className="text-[11px] leading-snug text-muted-foreground"
+        data-testid="screen-change-help"
+      >
         {active
           ? `Sampling ${sourceLabel ?? snapshot.sourceLabel ?? 'the selected source'} for visual changes while monitoring is on.`
           : 'Optionally monitor the selected screen or window for visual changes. Off by default.'}

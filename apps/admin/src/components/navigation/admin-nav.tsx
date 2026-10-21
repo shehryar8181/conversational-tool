@@ -1,130 +1,99 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { LogOut } from 'lucide-react';
 
-import { Badge, Button, cn } from '@project/ui';
-
-import { Banner } from '../feedback/banner';
-import { authClient } from '../../lib/auth/auth-client';
+import { BRAND } from '../../brand/brand';
+import { CueMark } from '../../brand/cue-mark';
 import { routes } from '../../lib/routes/routes';
+import { Banner } from '../feedback/banner';
+import { ADMIN_NAV, initialsFor, isNavItemActive } from './nav-items';
+import { useAdminSignOut } from './use-admin-sign-out';
 
-export function AdminNav({ email, role }: { email?: string | null; role?: string | null }) {
+export interface AdminNavProps {
+  readonly email?: string | null;
+  readonly displayName?: string | null;
+  readonly role?: string | null;
+  /** Called after a link is chosen (used to close the mobile drawer). */
+  readonly onNavigate?: () => void;
+}
+
+export function AdminNav({ email, displayName, role, onNavigate }: AdminNavProps) {
   const pathname = usePathname();
-  const router = useRouter();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function onSignOut() {
-    if (pending) {
-      return;
-    }
-    setPending(true);
-    setError(null);
-    try {
-      const result = await authClient.signOut();
-      if (result.error) {
-        setError(result.error.message || 'Sign-out failed. Your session may still be active.');
-        return;
-      }
-      router.replace(routes.login);
-      router.refresh();
-    } catch {
-      setError('Sign-out failed. Your session may still be active.');
-    } finally {
-      setPending(false);
-    }
-  }
+  const { signOut, pending, error } = useAdminSignOut();
 
   return (
-    <aside
-      className="flex flex-col gap-4 border-b border-border bg-card p-4 md:min-h-screen md:border-r md:border-b-0"
-      aria-label="Administration"
-    >
-      <div className="space-y-2">
-        <strong className="text-foreground">Internal Admin</strong>
-        {email ? <p className="text-sm text-muted-foreground">{email}</p> : null}
-        {role ? <Badge variant="secondary">{role}</Badge> : null}
-      </div>
-      <nav className="flex flex-col gap-1" aria-label="Admin sections">
-        <Link
-          href={routes.admin}
-          aria-current={pathname === routes.admin ? 'page' : undefined}
-          className={cn(
-            'rounded-md px-3 py-2 text-sm text-foreground no-underline hover:bg-accent',
-            pathname === routes.admin && 'bg-accent font-semibold',
-          )}
-        >
-          Overview
-        </Link>
-        <Link
-          href={routes.users}
-          aria-current={pathname?.startsWith(routes.users) ? 'page' : undefined}
-          className={cn(
-            'rounded-md px-3 py-2 text-sm text-foreground no-underline hover:bg-accent',
-            pathname?.startsWith(routes.users) && 'bg-accent font-semibold',
-          )}
-        >
-          Users
-        </Link>
-        <Link
-          href={routes.analytics}
-          aria-current={pathname === routes.analytics ? 'page' : undefined}
-          className={cn(
-            'rounded-md px-3 py-2 text-sm text-foreground no-underline hover:bg-accent',
-            pathname === routes.analytics && 'bg-accent font-semibold',
-          )}
-        >
-          AI analytics
-        </Link>
-        <Link
-          href={routes.productAnalytics}
-          aria-current={pathname?.startsWith(routes.productAnalytics) ? 'page' : undefined}
-          className={cn(
-            'rounded-md px-3 py-2 text-sm text-foreground no-underline hover:bg-accent',
-            pathname?.startsWith(routes.productAnalytics) && 'bg-accent font-semibold',
-          )}
-        >
-          Product analytics
-        </Link>
-        <Link
-          href={routes.audit}
-          aria-current={pathname?.startsWith(routes.audit) ? 'page' : undefined}
-          className={cn(
-            'rounded-md px-3 py-2 text-sm text-foreground no-underline hover:bg-accent',
-            pathname?.startsWith(routes.audit) && 'bg-accent font-semibold',
-          )}
-        >
-          Audit
-        </Link>
-        <Link
-          href={routes.prompts}
-          aria-current={pathname?.startsWith(routes.prompts) ? 'page' : undefined}
-          className={cn(
-            'rounded-md px-3 py-2 text-sm text-foreground no-underline hover:bg-accent',
-            pathname?.startsWith(routes.prompts) && 'bg-accent font-semibold',
-          )}
-        >
-          Prompts
-        </Link>
-        <Link
-          href={routes.models}
-          aria-current={pathname?.startsWith(routes.models) ? 'page' : undefined}
-          className={cn(
-            'rounded-md px-3 py-2 text-sm text-foreground no-underline hover:bg-accent',
-            pathname?.startsWith(routes.models) && 'bg-accent font-semibold',
-          )}
-        >
-          Models
-        </Link>
+    <div className="flex h-full min-h-0 flex-col">
+      <Link
+        href={routes.admin}
+        onClick={onNavigate}
+        className="flex items-center gap-3 px-5 pt-5 pb-6 text-foreground no-underline hover:no-underline"
+      >
+        <CueMark className="size-9 drop-shadow-[0_8px_18px_rgba(109,91,255,0.45)]" />
+        <span className="flex min-w-0 flex-col leading-tight">
+          <span className="text-[17px] font-semibold tracking-[-0.03em]">{BRAND.name}</span>
+          <span className="text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
+            Console
+          </span>
+        </span>
+      </Link>
+
+      <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-4" aria-label="Admin sections">
+        {ADMIN_NAV.map((group) => (
+          <div key={group.label} className="admin-nav-group">
+            <p className="admin-nav-group__label">{group.label}</p>
+            <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+              {group.items.map((item) => {
+                const active = isNavItemActive(item, pathname);
+                const Icon = item.icon;
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={onNavigate}
+                      aria-current={active ? 'page' : undefined}
+                      className="admin-nav-item"
+                    >
+                      <Icon aria-hidden="true" />
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
       </nav>
-      <div className="mt-auto flex flex-col gap-2">
+
+      <div className="space-y-2 border-t border-[var(--surface-border)] p-3">
         {error ? <Banner tone="error">{error}</Banner> : null}
-        <Button type="button" variant="outline" onClick={onSignOut} disabled={pending}>
-          {pending ? 'Signing out…' : 'Sign out'}
-        </Button>
+        <div className="cue-surface flex items-center gap-3 p-2.5 shadow-none">
+          <span className="admin-avatar" aria-hidden="true">
+            <span>{initialsFor(displayName, email)}</span>
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13px] font-medium text-foreground">
+              {displayName?.trim() || email || 'Administrator'}
+            </p>
+            {role ? (
+              <p className="truncate font-mono text-[10.5px] tracking-wide text-muted-foreground">
+                {role}
+              </p>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            className="admin-icon-btn size-8"
+            onClick={() => void signOut()}
+            disabled={pending}
+            aria-label={pending ? 'Signing out…' : 'Sign out'}
+            title="Sign out"
+          >
+            <LogOut aria-hidden="true" />
+          </button>
+        </div>
       </div>
-    </aside>
+    </div>
   );
 }

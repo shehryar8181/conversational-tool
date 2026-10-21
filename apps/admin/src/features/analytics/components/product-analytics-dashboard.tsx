@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { Activity, MousePointerClick, UsersRound } from 'lucide-react';
 
 import {
   Button,
@@ -13,8 +14,14 @@ import {
   Stack,
 } from '@project/ui';
 
+import { BreakdownChart } from '../../../components/charts/breakdown-chart';
+import { CHART_COLORS } from '../../../components/charts/chart-primitives';
+import { DonutChart } from '../../../components/charts/donut-chart';
+import { TrendChart } from '../../../components/charts/trend-chart';
 import { Banner } from '../../../components/feedback/banner';
+import { StatTile } from '../../../components/data/stat-tile';
 import { LoadingState } from '../../../components/feedback/loading-state';
+import { PageHeader } from '../../../components/layout/page-header';
 import { toUserFacingApiMessage } from '../../../lib/api/api-error';
 import { routes } from '../../../lib/routes/routes';
 import {
@@ -37,6 +44,20 @@ function fromLocalInputValue(value: string): string {
   return new Date(value).toISOString();
 }
 
+function formatDayTick(day: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) {
+    return day;
+  }
+  return new Intl.DateTimeFormat(undefined, {
+    timeZone: 'UTC',
+    month: 'short',
+    day: 'numeric',
+  }).format(date);
+}
+
+const COUNT_SERIES = [{ key: 'count', label: 'Events', color: CHART_COLORS.brand }] as const;
+
 export function ProductAnalyticsDashboard() {
   const [preset, setPreset] = useState<ProductAnalyticsPreset>('7d');
   const [customFrom, setCustomFrom] = useState('');
@@ -46,10 +67,7 @@ export function ProductAnalyticsDashboard() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(
-    async (
-      signal?: AbortSignal,
-      overrides?: { readonly from?: string; readonly to?: string },
-    ) => {
+    async (signal?: AbortSignal, overrides?: { readonly from?: string; readonly to?: string }) => {
       setLoading(true);
       setError(null);
       try {
@@ -58,12 +76,11 @@ export function ProductAnalyticsDashboard() {
             preset,
             from:
               preset === 'custom'
-                ? overrides?.from ??
-                  (customFrom ? fromLocalInputValue(customFrom) : undefined)
+                ? (overrides?.from ?? (customFrom ? fromLocalInputValue(customFrom) : undefined))
                 : undefined,
             to:
               preset === 'custom'
-                ? overrides?.to ?? (customTo ? fromLocalInputValue(customTo) : undefined)
+                ? (overrides?.to ?? (customTo ? fromLocalInputValue(customTo) : undefined))
                 : undefined,
           },
           signal,
@@ -89,7 +106,7 @@ export function ProductAnalyticsDashboard() {
     [preset, customFrom, customTo],
   );
 
-  // Auto-load only when the preset changes — not when synced custom date fields update.
+  // Auto-load only when the preset changes â€” not when synced custom date fields update.
   useEffect(() => {
     if (preset === 'custom') {
       return;
@@ -106,21 +123,25 @@ export function ProductAnalyticsDashboard() {
   }
 
   if (loading && !report) {
-    return <LoadingState label="Loading product analytics…" />;
+    return <LoadingState label="Loading product analyticsâ€¦" />;
   }
 
   return (
-    <Stack gap="md">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-foreground">Product analytics</h1>
-        <p className="text-sm text-muted-foreground">
-          Aggregate first-party adoption metrics from consenting users. Distinct from{' '}
-          <Link href={routes.analytics} className="underline">
-            AI usage analytics
-          </Link>
-          . No prompts, transcripts, screenshots, or user identifiers are shown.
-        </p>
-      </header>
+    <Stack gap="lg">
+      <PageHeader
+        icon={MousePointerClick}
+        eyebrow="Insights"
+        title="Product analytics"
+        description={
+          <>
+            Aggregate first-party adoption metrics from consenting users. Distinct from{' '}
+            <Link href={routes.analytics} className="underline">
+              AI usage analytics
+            </Link>
+            . No prompts, transcripts, screenshots, or user identifiers are shown.
+          </>
+        }
+      />
 
       {error ? <Banner tone="error">{error}</Banner> : null}
 
@@ -184,7 +205,7 @@ export function ProductAnalyticsDashboard() {
             ) : null}
             <div className="flex items-end">
               <Button type="submit" disabled={loading}>
-                {loading ? 'Loading…' : 'Apply'}
+                {loading ? 'Loadingâ€¦' : 'Apply'}
               </Button>
             </div>
           </form>
@@ -193,22 +214,22 @@ export function ProductAnalyticsDashboard() {
 
       {report ? (
         <>
-          <div className="grid gap-3 md:grid-cols-2">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base">Event volume</CardTitle>
-                <CardDescription>{report.definitions.eventCount}</CardDescription>
-              </CardHeader>
-              <CardContent className="text-3xl font-semibold">{report.summary.eventCount}</CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base">Active consenting users</CardTitle>
-                <CardDescription>{report.definitions.activeUsers}</CardDescription>
-              </CardHeader>
-              <CardContent className="text-3xl font-semibold">{report.summary.activeUsers}</CardContent>
-            </Card>
-          </div>
+          <dl className="cue-stagger grid gap-3 md:grid-cols-2">
+            <StatTile
+              label="Event volume"
+              icon={Activity}
+              tone="brand"
+              value={report.summary.eventCount.toLocaleString()}
+              hint={report.definitions.eventCount}
+            />
+            <StatTile
+              label="Active consenting users"
+              icon={UsersRound}
+              tone="info"
+              value={report.summary.activeUsers.toLocaleString()}
+              hint={report.definitions.activeUsers}
+            />
+          </dl>
 
           {report.summary.cohortSuppressed ? (
             <Banner tone="info">
@@ -219,118 +240,162 @@ export function ProductAnalyticsDashboard() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">By event name</CardTitle>
+              <CardTitle className="text-base">Daily activity</CardTitle>
+              <CardDescription>Events and active consenting users per UTC day.</CardDescription>
             </CardHeader>
-            <CardContent className="overflow-x-auto">
-              {report.summary.byEventName.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No events in this range.</p>
-              ) : (
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-border">
-                      <th className="py-2 pr-4 font-medium">Event</th>
-                      <th className="py-2 font-medium">Count</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {report.summary.byEventName.map((row) => (
-                      <tr key={row.eventName} className="border-b border-border/60">
-                        <td className="py-2 pr-4 font-mono text-xs">{row.eventName}</td>
-                        <td className="py-2">{row.count}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </CardContent>
-          </Card>
-
-          {report.summary.byFeature ? (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Feature adoption</CardTitle>
-                <CardDescription>{report.definitions.byFeature}</CardDescription>
-              </CardHeader>
-              <CardContent className="overflow-x-auto">
-                {report.summary.byFeature.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No feature events in this range.</p>
-                ) : (
-                  <table className="w-full text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-border">
-                        <th className="py-2 pr-4 font-medium">Feature</th>
-                        <th className="py-2 font-medium">Count</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {report.summary.byFeature.map((row) => (
-                        <tr key={row.feature} className="border-b border-border/60">
-                          <td className="py-2 pr-4 font-mono text-xs">{row.feature}</td>
-                          <td className="py-2">{row.count}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </CardContent>
-            </Card>
-          ) : null}
-
-          {report.summary.bySurface ? (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">By surface</CardTitle>
-              </CardHeader>
-              <CardContent className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-border">
-                      <th className="py-2 pr-4 font-medium">Surface</th>
-                      <th className="py-2 font-medium">Count</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {report.summary.bySurface.map((row) => (
-                      <tr key={row.surface} className="border-b border-border/60">
-                        <td className="py-2 pr-4 font-mono text-xs">{row.surface}</td>
-                        <td className="py-2">{row.count}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </CardContent>
-            </Card>
-          ) : null}
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Daily series</CardTitle>
-            </CardHeader>
-            <CardContent className="overflow-x-auto">
+            <CardContent>
               {report.summary.daily.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No daily buckets in this range.</p>
               ) : (
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-border">
-                      <th className="py-2 pr-4 font-medium">Day (UTC)</th>
-                      <th className="py-2 pr-4 font-medium">Events</th>
-                      <th className="py-2 font-medium">Active users</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {report.summary.daily.map((row) => (
-                      <tr key={row.day} className="border-b border-border/60">
-                        <td className="py-2 pr-4 font-mono text-xs">{row.day}</td>
-                        <td className="py-2 pr-4">{row.eventCount}</td>
-                        <td className="py-2">{row.activeUsers}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <>
+                  <TrendChart
+                    label="Daily product events and active users"
+                    xKey="day"
+                    formatX={formatDayTick}
+                    formatTooltipX={(day) => `${day} (UTC)`}
+                    data={report.summary.daily.map((row) => ({
+                      day: row.day,
+                      events: row.eventCount,
+                      users: row.activeUsers,
+                    }))}
+                    series={[
+                      { key: 'events', label: 'Events', color: CHART_COLORS.brand, kind: 'area' },
+                      {
+                        key: 'users',
+                        label: 'Active users',
+                        color: CHART_COLORS.cyan,
+                        kind: 'line',
+                        axis: 'right',
+                      },
+                    ]}
+                  />
+                  <details className="admin-data-details mt-4">
+                    <summary>View data table</summary>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-sm">
+                        <thead>
+                          <tr className="border-b border-border">
+                            <th className="py-2 pr-4 font-medium">Day (UTC)</th>
+                            <th className="py-2 pr-4 font-medium">Events</th>
+                            <th className="py-2 font-medium">Active users</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {report.summary.daily.map((row) => (
+                            <tr key={row.day} className="border-b border-border/60">
+                              <td className="py-2 pr-4 font-mono text-xs">{row.day}</td>
+                              <td className="py-2 pr-4">{row.eventCount}</td>
+                              <td className="py-2">{row.activeUsers}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </details>
+                </>
               )}
             </CardContent>
           </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">By event name</CardTitle>
+              <CardDescription>Top events by volume in the selected range.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {report.summary.byEventName.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No events in this range.</p>
+              ) : (
+                <>
+                  <BreakdownChart
+                    label="Product events by name"
+                    maxRows={12}
+                    series={COUNT_SERIES}
+                    data={[...report.summary.byEventName]
+                      .sort((a, b) => b.count - a.count)
+                      .map((row) => ({ name: row.eventName, count: row.count }))}
+                  />
+                  <details className="admin-data-details mt-4">
+                    <summary>View data table</summary>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-sm">
+                        <thead>
+                          <tr className="border-b border-border">
+                            <th className="py-2 pr-4 font-medium">Event</th>
+                            <th className="py-2 font-medium">Count</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {report.summary.byEventName.map((row) => (
+                            <tr key={row.eventName} className="border-b border-border/60">
+                              <td className="py-2 pr-4 font-mono text-xs">{row.eventName}</td>
+                              <td className="py-2">{row.count}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </details>
+                </>
+              )}
+            </CardContent>
+          </Card>
+
+          {report.summary.byFeature || report.summary.bySurface ? (
+            <div className="grid gap-4 lg:grid-cols-2">
+              {report.summary.byFeature ? (
+                <Card className="min-w-0">
+                  <CardHeader>
+                    <CardTitle className="text-base">Feature adoption</CardTitle>
+                    <CardDescription>{report.definitions.byFeature}</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {report.summary.byFeature.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">
+                        No feature events in this range.
+                      </p>
+                    ) : (
+                      <BreakdownChart
+                        label="Feature adoption by event count"
+                        series={COUNT_SERIES}
+                        data={[...report.summary.byFeature]
+                          .sort((a, b) => b.count - a.count)
+                          .map((row) => ({ name: row.feature, count: row.count }))}
+                      />
+                    )}
+                  </CardContent>
+                </Card>
+              ) : null}
+
+              {report.summary.bySurface ? (
+                <Card className="min-w-0">
+                  <CardHeader>
+                    <CardTitle className="text-base">By surface</CardTitle>
+                    <CardDescription>Where events originated.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {report.summary.bySurface.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">
+                        No surface data in this range.
+                      </p>
+                    ) : (
+                      <DonutChart
+                        label="Product events by surface"
+                        centerLabel="Events"
+                        slices={[...report.summary.bySurface]
+                          .sort((a, b) => b.count - a.count)
+                          .map((row) => ({
+                            key: row.surface,
+                            label: row.surface,
+                            value: row.count,
+                          }))}
+                      />
+                    )}
+                  </CardContent>
+                </Card>
+              ) : null}
+            </div>
+          ) : null}
         </>
       ) : null}
     </Stack>

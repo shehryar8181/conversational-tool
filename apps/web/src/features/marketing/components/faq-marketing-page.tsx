@@ -1,43 +1,41 @@
-import Link from 'next/link';
+import { Plus } from 'lucide-react';
 
-import { routes } from '../../../lib/routes/routes';
 import { faqItems } from '../content/product-claims';
-import { MarketingCta } from './marketing-cta';
+import { Reveal } from '../motion/reveal';
+import { FinalCta } from './home/home-story';
+import { MarketingPageHero } from './marketing-page-hero';
 
 export function FaqMarketingPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 md:py-16">
-      <p className="text-sm text-muted-foreground">
-        <Link href={routes.home}>Home</Link> / FAQ
-      </p>
-      <h1 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">FAQ</h1>
-      <p className="mt-3 text-muted-foreground">
-        Answers reflect the current implementation. If something is not available yet, we say so.
-      </p>
+    <>
+      <MarketingPageHero
+        crumb="FAQ"
+        kicker="Questions"
+        title={
+          <>
+            Asked often. <em className="mk-serif mk-gradient-text">Answered plainly.</em>
+          </>
+        }
+        lead="What Cue does, what it doesn’t, and where its limits are today."
+      />
 
-      <div className="mt-10 space-y-4">
-        {faqItems.map((item) => (
-          <details
-            key={item.question}
-            className="group rounded-2xl border border-border p-5 open:bg-muted/20"
-          >
-            <summary className="cursor-pointer list-none font-medium text-foreground marker:content-none">
-              <span className="flex items-start justify-between gap-4">
+      <section className="pb-24" aria-label="Frequently asked questions">
+        <Reveal className="mk-container border-t border-white/8" stagger={0.04}>
+          {faqItems.map((item, index) => (
+            <details key={item.question} className="mk-faq" open={index === 0}>
+              <summary>
                 {item.question}
-                <span className="text-muted-foreground group-open:hidden" aria-hidden>
-                  +
+                <span className="mk-faq__icon" aria-hidden="true">
+                  <Plus className="size-4" />
                 </span>
-                <span className="hidden text-muted-foreground group-open:inline" aria-hidden>
-                  −
-                </span>
-              </span>
-            </summary>
-            <p className="mt-3 text-sm text-muted-foreground">{item.answer}</p>
-          </details>
-        ))}
-      </div>
+              </summary>
+              <p className="mk-faq__answer">{item.answer}</p>
+            </details>
+          ))}
+        </Reveal>
+      </section>
 
-      <MarketingCta className="mt-10" />
-    </div>
+      <FinalCta />
+    </>
   );
 }

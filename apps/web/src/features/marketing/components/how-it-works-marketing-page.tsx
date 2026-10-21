@@ -1,48 +1,65 @@
-import Link from 'next/link';
-
-import { routes } from '../../../lib/routes/routes';
-import { PRODUCT_NAME, howItWorksSteps } from '../content/product-claims';
-import { MarketingCta } from './marketing-cta';
+import { controlSettings, howItWorksSteps, momentStages } from '../content/product-claims';
+import { Reveal } from '../motion/reveal';
+import { SplitHeading } from '../motion/split-heading';
+import { FinalCta } from './home/home-story';
+import { MomentWalkthrough } from './home/moment-walkthrough';
+import { MarketingPageHero } from './marketing-page-hero';
 
 export function HowItWorksMarketingPage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 md:py-16">
-      <p className="text-sm text-muted-foreground">
-        <Link href={routes.home}>Home</Link> / How it works
-      </p>
-      <h1 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">How it works</h1>
-      <p className="mt-3 max-w-2xl text-muted-foreground">
-        {PRODUCT_NAME} pairs a desktop assistance session with a web account portal. Live capture
-        and suggestions happen when you start them — not by silently reading every app on your
-        computer.
-      </p>
+    <>
+      <MarketingPageHero
+        crumb="How it works"
+        kicker="From sign-up to first answer"
+        title={
+          <>
+            Question in. <em className="mk-serif mk-gradient-text">Calm answer out.</em>
+          </>
+        }
+        lead={`Cue runs in a floating desktop window, signs in with your web account, and works in ${momentStages.length} quiet beats every time someone asks you something.`}
+      />
 
-      <ol className="mt-10 space-y-4">
-        {howItWorksSteps.map((step, index) => (
-          <li
-            key={step.title}
-            className="grid gap-3 rounded-2xl border border-border p-6 md:grid-cols-[auto_1fr] md:gap-6"
+      <section className="pb-16" aria-label="Setup steps">
+        <div className="mk-container">
+          <ol className="m-0 list-none p-0">
+            {howItWorksSteps.map((step, index) => (
+              <Reveal as="li" key={step.title} className="mk-row">
+                <span className="mk-row__index">{String(index + 1).padStart(2, '0')}</span>
+                <h2 className="mk-row__title">{step.title}</h2>
+                <p className="mk-row__body">{step.body}</p>
+              </Reveal>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <MomentWalkthrough />
+
+      <section className="mk-section border-t border-white/8" aria-labelledby="settings-title">
+        <div className="mk-container">
+          <p className="mk-kicker">Settings you control</p>
+          <SplitHeading id="settings-title" className="mk-heading mt-5 max-w-3xl">
+            Tuned to you, <em className="mk-serif">not the other way around.</em>
+          </SplitHeading>
+          <Reveal
+            className="mt-14 grid gap-px overflow-hidden rounded-[1.75rem] border border-white/8 bg-white/8 sm:grid-cols-2 lg:grid-cols-4"
+            stagger={0.04}
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
-              {index + 1}
-            </span>
-            <div>
-              <h2 className="text-lg font-semibold text-foreground">{step.title}</h2>
-              <p className="mt-2 text-sm text-muted-foreground">{step.body}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
+            {controlSettings.map((setting) => (
+              <article key={setting.title} className="bg-[oklch(0.14_0.024_282)] p-7">
+                <h3 className="text-lg font-semibold tracking-[-0.03em]">{setting.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-white/60">{setting.body}</p>
+              </article>
+            ))}
+          </Reveal>
+          <p className="mt-8 text-sm text-white/45">
+            Cue does not claim integration with every operating system, browser, or meeting app.
+            System audio capture is Windows-only.
+          </p>
+        </div>
+      </section>
 
-      <div className="mt-10 rounded-2xl border border-border bg-muted/25 p-6 text-sm text-muted-foreground">
-        <p>
-          Operating-system support follows the current desktop packaging for this repository (Windows
-          packaging is documented for local builds). We do not claim every OS, browser, or
-          third-party meeting app is integrated.
-        </p>
-      </div>
-
-      <MarketingCta className="mt-10" />
-    </div>
+      <FinalCta />
+    </>
   );
 }

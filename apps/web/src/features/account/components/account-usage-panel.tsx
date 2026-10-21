@@ -1,9 +1,18 @@
 'use client';
 
+import { Gauge } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Stack } from '@project/ui';
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Stack,
+} from '@project/ui';
 
 import { Banner } from '../../../components/feedback/banner';
 import { LoadingState } from '../../../components/feedback/loading-state';
@@ -77,6 +86,8 @@ export function AccountUsagePanel() {
   return (
     <Stack gap="md">
       <PageHeader
+        icon={Gauge}
+        eyebrow="Plan"
         title="AI usage & access"
         subtitle="Measurement and entitlement information for your account. This is not a bill or monetary cost."
       />
@@ -102,8 +113,8 @@ export function AccountUsagePanel() {
             <p>Cancelled: {usage.summary.cancelledCount}</p>
             <p>Incomplete: {usage.summary.incompleteCount}</p>
             <p>
-              Provider-reported measurements:{' '}
-              {usage.summary.eventsWithProviderReportedUsage}/{usage.summary.eventCount || 0}
+              Provider-reported measurements: {usage.summary.eventsWithProviderReportedUsage}/
+              {usage.summary.eventCount || 0}
             </p>
             <p>Known input tokens: {formatToken(usage.summary.inputTokensSum)}</p>
             <p>Known output tokens: {formatToken(usage.summary.outputTokensSum)}</p>

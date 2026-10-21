@@ -1,4 +1,4 @@
-export const PRODUCT_NAME = 'Conversational Tool';
+export const PRODUCT_NAME = 'Cue';
 export const APP_ID = 'com.project.conversationaltool';
 
 /** Compact floating assistant defaults (Windows-first). */

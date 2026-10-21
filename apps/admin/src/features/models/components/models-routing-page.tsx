@@ -13,7 +13,10 @@ import {
   Stack,
 } from '@project/ui';
 
+import { Cpu } from 'lucide-react';
+
 import { Banner } from '../../../components/feedback/banner';
+import { PageHeader } from '../../../components/layout/page-header';
 import { LoadingState } from '../../../components/feedback/loading-state';
 import { ApiClientError, toUserFacingApiMessage } from '../../../lib/api/api-error';
 import {
@@ -150,12 +153,12 @@ export function ModelsRoutingPage() {
 
   return (
     <Stack gap="md">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-foreground">AI models &amp; routing</h1>
-        <p className="text-sm text-muted-foreground">
-          Approved catalog only. Overrides never bypass quotas, entitlements, or feature flags.
-        </p>
-      </header>
+      <PageHeader
+        icon={Cpu}
+        eyebrow="AI configuration"
+        title="AI models & routing"
+        description="Approved catalog only. Overrides never bypass quotas, entitlements, or feature flags."
+      />
 
       {error ? <Banner tone="error">{error}</Banner> : null}
       {message ? <Banner tone="success">{message}</Banner> : null}
@@ -177,7 +180,8 @@ export function ModelsRoutingPage() {
                 <CardContent className="space-y-1 text-sm text-muted-foreground">
                   <p className="font-mono text-xs">{model.id}</p>
                   <p>
-                    Provider model: <span className="font-mono text-xs">{model.providerFacingId}</span>
+                    Provider model:{' '}
+                    <span className="font-mono text-xs">{model.providerFacingId}</span>
                   </p>
                   <p>
                     Caps:{' '}
@@ -210,11 +214,11 @@ export function ModelsRoutingPage() {
                 <Card>
                   <CardHeader>
                     <div className="flex flex-wrap items-center gap-2">
-                      <CardTitle className="text-base font-mono text-sm">{policy.operation}</CardTitle>
+                      <CardTitle className="text-base font-mono text-sm">
+                        {policy.operation}
+                      </CardTitle>
                       <Badge variant={policy.source === 'override' ? 'default' : 'outline'}>
-                        {policy.source === 'override'
-                          ? `override r${policy.revision}`
-                          : 'default'}
+                        {policy.source === 'override' ? `override r${policy.revision}` : 'default'}
                       </Badge>
                     </div>
                     <CardDescription>

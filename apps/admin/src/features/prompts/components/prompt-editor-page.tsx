@@ -15,7 +15,10 @@ import {
   Textarea,
 } from '@project/ui';
 
+import { MessageSquareCode } from 'lucide-react';
+
 import { Banner } from '../../../components/feedback/banner';
+import { PageHeader } from '../../../components/layout/page-header';
 import { LoadingState } from '../../../components/feedback/loading-state';
 import { ApiClientError, toUserFacingApiMessage } from '../../../lib/api/api-error';
 import { routes } from '../../../lib/routes/routes';
@@ -65,9 +68,7 @@ export function PromptEditorPage({ promptKey }: { readonly promptKey: string }) 
           return;
         }
         setError(
-          err instanceof ApiClientError
-            ? toUserFacingApiMessage(err)
-            : 'Unable to load prompt.',
+          err instanceof ApiClientError ? toUserFacingApiMessage(err) : 'Unable to load prompt.',
         );
       } finally {
         if (!controller.signal.aborted) {
@@ -89,9 +90,7 @@ export function PromptEditorPage({ promptKey }: { readonly promptKey: string }) 
       await action();
       await reload();
     } catch (err) {
-      setError(
-        err instanceof ApiClientError ? toUserFacingApiMessage(err) : 'The action failed.',
-      );
+      setError(err instanceof ApiClientError ? toUserFacingApiMessage(err) : 'The action failed.');
     } finally {
       setBusy(false);
     }
@@ -120,11 +119,13 @@ export function PromptEditorPage({ promptKey }: { readonly promptKey: string }) 
           active: {detail.active.versionLabel}
         </Badge>
       </div>
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-foreground">{detail.name}</h1>
-        <p className="text-sm text-muted-foreground">{detail.description}</p>
-        <p className="font-mono text-xs text-muted-foreground">{detail.key}</p>
-      </header>
+      <PageHeader
+        icon={MessageSquareCode}
+        eyebrow="Prompt editor"
+        title={detail.name}
+        description={detail.description}
+        meta={<span className="cue-chip font-mono">{detail.key}</span>}
+      />
       {message ? <Banner tone="success">{message}</Banner> : null}
       {error ? <Banner tone="error">{error}</Banner> : null}
 
@@ -234,7 +235,9 @@ export function PromptEditorPage({ promptKey }: { readonly promptKey: string }) 
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Version history</CardTitle>
-          <CardDescription>Published versions are immutable. Rollback reactivates one.</CardDescription>
+          <CardDescription>
+            Published versions are immutable. Rollback reactivates one.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <ul className="m-0 flex list-none flex-col gap-3 p-0">

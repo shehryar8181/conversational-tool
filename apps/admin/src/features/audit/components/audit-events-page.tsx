@@ -13,7 +13,10 @@ import {
   Stack,
 } from '@project/ui';
 
+import { ShieldCheck } from 'lucide-react';
+
 import { Banner } from '../../../components/feedback/banner';
+import { PageHeader } from '../../../components/layout/page-header';
 import { LoadingState } from '../../../components/feedback/loading-state';
 import { ApiClientError, toUserFacingApiMessage } from '../../../lib/api/api-error';
 import { routes } from '../../../lib/routes/routes';
@@ -111,14 +114,18 @@ export function AuditEventsPage() {
 
   return (
     <Stack gap="md">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-foreground">Audit &amp; security events</h1>
-        <p className="text-sm text-muted-foreground">
-          Append-only administrative audit trail. Requires{' '}
-          <code className="text-xs">audit:read</code>. Secrets, prompts, and transcripts are never
-          stored here.
-        </p>
-      </header>
+      <PageHeader
+        icon={ShieldCheck}
+        eyebrow="Security"
+        title="Audit & security events"
+        description={
+          <>
+            Append-only administrative audit trail. Requires{' '}
+            <code className="text-xs">audit:read</code>. Secrets, prompts, and transcripts are never
+            stored here.
+          </>
+        }
+      />
 
       <Card>
         <CardHeader>
@@ -220,7 +227,7 @@ export function AuditEventsPage() {
                         <td className="px-2 py-2 font-mono text-xs">
                           {event.actorType === 'system'
                             ? 'system'
-                            : event.actorUserId?.slice(0, 8) ?? '—'}
+                            : (event.actorUserId?.slice(0, 8) ?? '—')}
                         </td>
                         <td className="px-2 py-2 font-mono text-xs">
                           {event.targetType}
@@ -282,8 +289,7 @@ export function AuditEventsPage() {
               <span className="text-muted-foreground">Outcome:</span> {selected.outcome}
             </p>
             <p>
-              <span className="text-muted-foreground">Actor:</span>{' '}
-              {selected.actorType}
+              <span className="text-muted-foreground">Actor:</span> {selected.actorType}
               {selected.actorUserId ? ` (${selected.actorUserId})` : ''}
             </p>
             <p>

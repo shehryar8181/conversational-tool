@@ -1,6 +1,10 @@
 'use client';
 
-import { Button, Card, CardContent, CardHeader, CardTitle, Stack } from '@project/ui';
+import { TriangleAlert } from 'lucide-react';
+
+import { Button } from '@project/ui';
+
+import { PublicPanel } from '../components/layout/public-panel';
 
 export default function ErrorPage({
   error,
@@ -10,25 +14,18 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   return (
-    <main className="public-shell">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl tracking-tight">Something went wrong</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Stack gap="md">
-            <p className="text-sm text-muted-foreground">
-              An unexpected error occurred. Please try again.
-            </p>
-            <Button type="button" onClick={reset}>
-              Try again
-            </Button>
-            {error.digest ? (
-              <p className="text-xs text-muted-foreground">Reference: {error.digest}</p>
-            ) : null}
-          </Stack>
-        </CardContent>
-      </Card>
-    </main>
+    <PublicPanel icon={TriangleAlert} tone="danger" title="Something went wrong">
+      <p className="text-center text-sm text-muted-foreground">
+        An unexpected error occurred. Please try again.
+      </p>
+      <Button type="button" onClick={reset}>
+        Try again
+      </Button>
+      {error.digest ? (
+        <p className="text-center font-mono text-xs text-muted-foreground">
+          Reference: {error.digest}
+        </p>
+      ) : null}
+    </PublicPanel>
   );
 }

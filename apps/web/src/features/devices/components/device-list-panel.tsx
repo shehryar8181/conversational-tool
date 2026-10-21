@@ -1,5 +1,6 @@
 'use client';
 
+import { MonitorSmartphone } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { Button, Card, CardContent, Stack } from '@project/ui';
@@ -94,6 +95,8 @@ export function DeviceListPanel() {
   return (
     <Stack gap="md">
       <PageHeader
+        icon={MonitorSmartphone}
+        eyebrow="Connections"
         title="Devices"
         subtitle="Registered installations for your account. Desktop registration arrives with Electron auth."
       />

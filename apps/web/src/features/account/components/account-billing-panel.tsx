@@ -1,8 +1,17 @@
 'use client';
 
+import { CreditCard } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Stack } from '@project/ui';
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Stack,
+} from '@project/ui';
 
 import { Banner } from '../../../components/feedback/banner';
 import { LoadingState } from '../../../components/feedback/loading-state';
@@ -168,6 +177,8 @@ export function AccountBillingPanel() {
   return (
     <Stack gap="md">
       <PageHeader
+        icon={CreditCard}
+        eyebrow="Plan"
         title="Billing"
         subtitle="Sandbox checkout and subscription status via Paddle. Browser success is not payment confirmation."
       />

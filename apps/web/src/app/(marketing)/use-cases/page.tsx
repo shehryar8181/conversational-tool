@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
 
 import { UseCasesMarketingPage } from '../../../features/marketing/components/use-cases-marketing-page';
-import { PRODUCT_NAME } from '../../../features/marketing/content/product-claims';
 
 export const metadata: Metadata = {
-  title: `Use cases — ${PRODUCT_NAME}`,
+  title: 'Use cases',
   description:
-    'Interviews, meetings, client conversations, language barriers, and technical discussions.',
+    'Cue for interviews, meetings, client calls, and conversations across languages, with modes shaped for each moment.',
 };
 
 export default function UseCasesPage() {

@@ -3,9 +3,20 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
-import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, Stack } from '@project/ui';
+import {
+  Badge,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Stack,
+} from '@project/ui';
+
+import { MessageSquareCode } from 'lucide-react';
 
 import { Banner } from '../../../components/feedback/banner';
+import { PageHeader } from '../../../components/layout/page-header';
 import { LoadingState } from '../../../components/feedback/loading-state';
 import { ApiClientError, toUserFacingApiMessage } from '../../../lib/api/api-error';
 import { routes } from '../../../lib/routes/routes';
@@ -50,13 +61,12 @@ export function PromptsCatalog() {
 
   return (
     <Stack gap="md">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-foreground">AI prompts</h1>
-        <p className="text-sm text-muted-foreground">
-          Manage versioned system instructions. Feature flags, entitlements, and quotas remain
-          separate.
-        </p>
-      </header>
+      <PageHeader
+        icon={MessageSquareCode}
+        eyebrow="AI configuration"
+        title="AI prompts"
+        description="Manage versioned system instructions. Feature flags, entitlements, and quotas remain separate."
+      />
       <ul className="m-0 grid list-none gap-3 p-0">
         {prompts.map((prompt) => (
           <li key={prompt.key}>

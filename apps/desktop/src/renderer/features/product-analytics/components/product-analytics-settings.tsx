@@ -2,18 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@project/ui';
+import { Alert, AlertDescription, AlertTitle, Switch } from '@project/ui';
 
+import { SettingsRow } from '../../settings/components/settings-layout.js';
 import { desktopProductAnalytics } from '../lib/product-analytics-tracker.js';
 
 export function ProductAnalyticsSettings() {
@@ -58,48 +49,38 @@ export function ProductAnalyticsSettings() {
   }
 
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-base">Product analytics</CardTitle>
-        <CardDescription>
-          Optional first-party adoption metrics. Off by default. Never includes prompts, transcripts,
-          screenshots, or resume contents. Disabling stops future collection; account deletion removes
-          retained events.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {error ? (
-          <Alert variant="destructive" role="alert">
-            <AlertTitle>Preference update failed</AlertTitle>
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        ) : null}
-        <p className="text-sm text-muted-foreground">
-          Status:{' '}
-          <strong className="text-foreground">
-            {loading ? 'Loading…' : enabled ? 'On' : 'Off (default)'}
-          </strong>
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            size="sm"
-            disabled={loading || pending || enabled}
-            onClick={() => void onToggle(true)}
-          >
-            Enable
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={loading || pending || !enabled}
-            onClick={() => void onToggle(false)}
-          >
-            Disable
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+    <SettingsRow
+      title="Product analytics"
+      htmlFor="settings-product-analytics"
+      description={
+        <>
+          Optional first-party adoption metrics. Never includes prompts, transcripts, screenshots,
+          or resume contents. Disabling stops future collection; account deletion removes retained
+          events.
+          <span className="mt-1.5 flex">
+            <span className="cue-chip h-5 px-2 text-[10px]" data-tone={enabled ? 'ok' : undefined}>
+              <span className="cue-dot" />
+              {loading ? 'Loading…' : enabled ? 'On' : 'Off (default)'}
+            </span>
+          </span>
+        </>
+      }
+      control={
+        <Switch
+          id="settings-product-analytics"
+          checked={enabled}
+          disabled={loading || pending}
+          onCheckedChange={(next) => void onToggle(next)}
+          aria-label="Product analytics"
+        />
+      }
+    >
+      {error ? (
+        <Alert variant="destructive" role="alert">
+          <AlertTitle>Preference update failed</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      ) : null}
+    </SettingsRow>
   );
 }

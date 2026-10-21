@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { BarChart3 } from 'lucide-react';
 
 import {
   Button,
@@ -13,8 +14,14 @@ import {
   Stack,
 } from '@project/ui';
 
+import { BreakdownChart, type BreakdownSeries } from '../../../components/charts/breakdown-chart';
+import { CHART_COLORS, formatCompactNumber } from '../../../components/charts/chart-primitives';
+import { DonutChart } from '../../../components/charts/donut-chart';
+import { TrendChart, type TrendChartProps } from '../../../components/charts/trend-chart';
 import { Banner } from '../../../components/feedback/banner';
+import { StatTile, type StatTone } from '../../../components/data/stat-tile';
 import { LoadingState } from '../../../components/feedback/loading-state';
+import { PageHeader } from '../../../components/layout/page-header';
 import { ApiClientError, toUserFacingApiMessage } from '../../../lib/api/api-error';
 import {
   ANALYTICS_FEATURES,
@@ -40,21 +47,151 @@ function formatTimestamp(value: string): string {
   }
 }
 
+function formatBucketTick(iso: string, bucket: 'hour' | 'day'): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  return new Intl.DateTimeFormat(undefined, {
+    timeZone: 'UTC',
+    ...(bucket === 'hour'
+      ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
+      : { month: 'short', day: 'numeric' }),
+  }).format(date);
+}
+
+const OUTCOME_SERIES: readonly BreakdownSeries[] = [
+  { key: 'succeeded', label: 'Succeeded', color: CHART_COLORS.ok },
+  { key: 'failed', label: 'Failed', color: CHART_COLORS.danger },
+  { key: 'cancelled', label: 'Cancelled', color: CHART_COLORS.warn },
+  { key: 'incomplete', label: 'Incomplete', color: CHART_COLORS.muted },
+];
+
+type TrendView = 'attempts' | 'tokens' | 'latency';
+
+const TREND_VIEWS: readonly { readonly id: TrendView; readonly label: string }[] = [
+  { id: 'attempts', label: 'Attempts' },
+  { id: 'tokens', label: 'Tokens' },
+  { id: 'latency', label: 'Latency' },
+];
+
+const TREND_CONFIG: Record<
+  TrendView,
+  Pick<TrendChartProps, 'series' | 'formatLeft' | 'formatRight'>
+> = {
+  attempts: {
+    series: [
+      {
+        key: 'succeeded',
+        label: 'Succeeded',
+        color: CHART_COLORS.ok,
+        kind: 'area',
+        stackId: 'outcome',
+      },
+      {
+        key: 'failed',
+        label: 'Failed',
+        color: CHART_COLORS.danger,
+        kind: 'area',
+        stackId: 'outcome',
+      },
+      {
+        key: 'other',
+        label: 'Cancelled / incomplete',
+        color: CHART_COLORS.warn,
+        kind: 'area',
+        stackId: 'outcome',
+      },
+    ],
+  },
+  tokens: {
+    formatLeft: formatCompactNumber,
+    series: [
+      {
+        key: 'input',
+        label: 'Input tokens',
+        color: CHART_COLORS.brand,
+        kind: 'bar',
+        stackId: 'tokens',
+      },
+      {
+        key: 'output',
+        label: 'Output tokens',
+        color: CHART_COLORS.cyan,
+        kind: 'bar',
+        stackId: 'tokens',
+      },
+    ],
+  },
+  latency: {
+    formatRight: (value) => formatLatencyMs(value),
+    series: [
+      {
+        key: 'attempts',
+        label: 'Attempts',
+        color: 'color-mix(in oklab, var(--brand-1) 38%, transparent)',
+        kind: 'bar',
+      },
+      {
+        key: 'latency',
+        label: 'Avg latency',
+        color: CHART_COLORS.info,
+        kind: 'line',
+        axis: 'right',
+      },
+    ],
+  },
+};
+
+function OutcomeBreakdown({
+  rows,
+  label,
+}: {
+  rows: readonly (UsageAnalyticsSummary & { key: string })[];
+  label: string;
+}) {
+  if (rows.length === 0) {
+    return null;
+  }
+  const data = [...rows]
+    .sort((a, b) => b.attemptCount - a.attemptCount)
+    .map((row) => ({
+      name: row.key,
+      succeeded: row.succeededCount,
+      failed: row.failedCount,
+      cancelled: row.cancelledCount,
+      incomplete: row.incompleteCount,
+    }));
+  return <BreakdownChart label={label} data={data} series={OUTCOME_SERIES} />;
+}
+
+function DataDetails({ children }: { children: ReactNode }) {
+  return (
+    <details className="admin-data-details mt-4">
+      <summary>View data table</summary>
+      {children}
+    </details>
+  );
+}
+
 function MetricCell({
   label,
   value,
   hint,
+  tone,
 }: {
   label: string;
   value: string | number;
   hint?: string;
+  tone?: StatTone;
 }) {
   return (
-    <div className="rounded-md border border-border bg-muted/30 px-3 py-2">
-      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
-      <dd className="text-lg font-semibold tabular-nums text-foreground">{value}</dd>
-      {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
-    </div>
+    <StatTile
+      label={label}
+      value={typeof value === 'number' ? value.toLocaleString() : value}
+      hint={hint}
+      tone={tone}
+    />
   );
 }
 
@@ -120,10 +257,7 @@ function SummaryTable({
               <td className="px-2 py-2 tabular-nums">{formatTokenSum(row.inputTokensSum)}</td>
               <td className="px-2 py-2 tabular-nums">{formatTokenSum(row.outputTokensSum)}</td>
               <td className="px-2 py-2 text-xs">
-                {formatCompleteness(
-                  row.eventsWithProviderReportedUsage,
-                  row.attemptCount,
-                )}
+                {formatCompleteness(row.eventsWithProviderReportedUsage, row.attemptCount)}
               </td>
             </tr>
           ))}
@@ -150,6 +284,7 @@ export function UsageAnalyticsDashboard() {
     userId: initialUserId || undefined,
   });
   const [refreshKey, setRefreshKey] = useState(0);
+  const [trendView, setTrendView] = useState<TrendView>('attempts');
 
   const [overview, setOverview] = useState<Awaited<
     ReturnType<typeof fetchUsageAnalyticsOverview>
@@ -185,8 +320,16 @@ export function UsageAnalyticsDashboard() {
         const [summary, series, providerRows, featureRows] = await Promise.all([
           fetchUsageAnalyticsOverview(applied, controller.signal),
           fetchUsageAnalyticsTimeSeries(applied, controller.signal),
-          fetchUsageAnalyticsBreakdown(applied, 'provider' satisfies AnalyticsGroupBy, controller.signal),
-          fetchUsageAnalyticsBreakdown(applied, 'feature' satisfies AnalyticsGroupBy, controller.signal),
+          fetchUsageAnalyticsBreakdown(
+            applied,
+            'provider' satisfies AnalyticsGroupBy,
+            controller.signal,
+          ),
+          fetchUsageAnalyticsBreakdown(
+            applied,
+            'feature' satisfies AnalyticsGroupBy,
+            controller.signal,
+          ),
         ]);
         if (requestId !== requestIdRef.current) {
           return;
@@ -257,14 +400,21 @@ export function UsageAnalyticsDashboard() {
       : 'n/a';
 
   return (
-    <Stack gap="md">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-foreground">AI usage analytics</h1>
-        <p className="text-sm text-muted-foreground">
-          Aggregates persisted M37 provider attempts. Missing token measurements are never treated
-          as zero. Monetary cost is not supported by stored data.
-        </p>
-      </header>
+    <Stack gap="lg">
+      <PageHeader
+        icon={BarChart3}
+        eyebrow="Insights"
+        title="AI usage analytics"
+        description="Aggregates persisted M37 provider attempts. Missing token measurements are never treated as zero. Monetary cost is not supported by stored data."
+        actions={
+          summary ? (
+            <span className="cue-chip" data-tone="ok">
+              <span className="cue-dot" />
+              {successRate} success
+            </span>
+          ) : null
+        }
+      />
 
       <Card>
         <CardHeader>
@@ -430,15 +580,16 @@ export function UsageAnalyticsDashboard() {
             </CardHeader>
             <CardContent>
               <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <MetricCell label="Provider attempts" value={summary.attemptCount} />
+                <MetricCell label="Provider attempts" value={summary.attemptCount} tone="brand" />
                 <MetricCell
                   label="Succeeded"
                   value={summary.succeededCount}
                   hint={`Rate vs attempts: ${successRate}`}
+                  tone="ok"
                 />
-                <MetricCell label="Failed" value={summary.failedCount} />
-                <MetricCell label="Cancelled" value={summary.cancelledCount} />
-                <MetricCell label="Incomplete" value={summary.incompleteCount} />
+                <MetricCell label="Failed" value={summary.failedCount} tone="danger" />
+                <MetricCell label="Cancelled" value={summary.cancelledCount} tone="warn" />
+                <MetricCell label="Incomplete" value={summary.incompleteCount} tone="warn" />
                 <MetricCell
                   label="Known input tokens"
                   value={formatTokenSum(summary.inputTokensSum)}
@@ -460,6 +611,7 @@ export function UsageAnalyticsDashboard() {
                   label="Avg attempt latency"
                   value={formatLatencyMs(summary.avgLatencyMs)}
                   hint="completedAt − startedAt (provider attempt)"
+                  tone="info"
                 />
               </dl>
               <p className="mt-3 text-xs text-muted-foreground">{overview.definitions.cost}</p>
@@ -469,14 +621,106 @@ export function UsageAnalyticsDashboard() {
             </CardContent>
           </Card>
 
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Outcome mix</CardTitle>
+                <CardDescription>Share of provider attempts by final outcome.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <DonutChart
+                  label={`Outcome mix of ${summary.attemptCount} provider attempts`}
+                  centerLabel="Attempts"
+                  slices={[
+                    {
+                      key: 'succeeded',
+                      label: 'Succeeded',
+                      value: summary.succeededCount,
+                      color: CHART_COLORS.ok,
+                    },
+                    {
+                      key: 'failed',
+                      label: 'Failed',
+                      value: summary.failedCount,
+                      color: CHART_COLORS.danger,
+                    },
+                    {
+                      key: 'cancelled',
+                      label: 'Cancelled',
+                      value: summary.cancelledCount,
+                      color: CHART_COLORS.warn,
+                    },
+                    {
+                      key: 'incomplete',
+                      label: 'Incomplete',
+                      value: summary.incompleteCount,
+                      color: CHART_COLORS.muted,
+                    },
+                  ]}
+                />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Token mix</CardTitle>
+                <CardDescription>
+                  Known input vs output tokens. Unmeasured attempts are excluded, not counted as
+                  zero.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {summary.inputTokensSum === null && summary.outputTokensSum === null ? (
+                  <p className="text-sm text-muted-foreground">
+                    No provider-reported token measurements in this period.
+                  </p>
+                ) : (
+                  <DonutChart
+                    label="Known input versus output tokens"
+                    centerLabel="Tokens"
+                    format={formatCompactNumber}
+                    slices={[
+                      {
+                        key: 'input',
+                        label: 'Input',
+                        value: summary.inputTokensSum ?? 0,
+                        color: CHART_COLORS.brand,
+                      },
+                      {
+                        key: 'output',
+                        label: 'Output',
+                        value: summary.outputTokensSum ?? 0,
+                        color: CHART_COLORS.cyan,
+                      },
+                    ]}
+                  />
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
           <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Trends</CardTitle>
-              <CardDescription>
-                UTC {timeseries?.bucket ?? overview.bucketHint} buckets. Empty buckets are omitted
-                (absence of matching attempts), not fabricated as zero consumption when metering is
-                incomplete.
-              </CardDescription>
+            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+              <div className="space-y-1.5">
+                <CardTitle className="text-base">Trends</CardTitle>
+                <CardDescription>
+                  UTC {timeseries?.bucket ?? overview.bucketHint} buckets. Empty buckets are omitted
+                  (absence of matching attempts), not fabricated as zero consumption when metering
+                  is incomplete.
+                </CardDescription>
+              </div>
+              <div className="admin-chart-tabs" role="tablist" aria-label="Trend metric">
+                {TREND_VIEWS.map((view) => (
+                  <button
+                    key={view.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={trendView === view.id}
+                    onClick={() => setTrendView(view.id)}
+                  >
+                    {view.label}
+                  </button>
+                ))}
+              </div>
             </CardHeader>
             <CardContent>
               {!timeseries || timeseries.points.length === 0 ? (
@@ -484,95 +728,139 @@ export function UsageAnalyticsDashboard() {
                   No time-series points for this period.
                 </p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
-                    <caption className="sr-only">
-                      Attempt and token trends by UTC {timeseries.bucket}
-                    </caption>
-                    <thead>
-                      <tr className="border-b border-border text-muted-foreground">
-                        <th scope="col" className="px-2 py-2 font-medium">
-                          Bucket start (UTC)
-                        </th>
-                        <th scope="col" className="px-2 py-2 font-medium">
-                          Attempts
-                        </th>
-                        <th scope="col" className="px-2 py-2 font-medium">
-                          Succeeded
-                        </th>
-                        <th scope="col" className="px-2 py-2 font-medium">
-                          Failed
-                        </th>
-                        <th scope="col" className="px-2 py-2 font-medium">
-                          Input tokens
-                        </th>
-                        <th scope="col" className="px-2 py-2 font-medium">
-                          Output tokens
-                        </th>
-                        <th scope="col" className="px-2 py-2 font-medium">
-                          Avg latency
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {timeseries.points.map((point) => (
-                        <tr key={point.bucketStart} className="border-b border-border/60">
-                          <th scope="row" className="px-2 py-2 font-mono text-xs font-normal">
-                            {formatTimestamp(point.bucketStart)}
-                          </th>
-                          <td className="px-2 py-2 tabular-nums">{point.attemptCount}</td>
-                          <td className="px-2 py-2 tabular-nums">{point.succeededCount}</td>
-                          <td className="px-2 py-2 tabular-nums">{point.failedCount}</td>
-                          <td className="px-2 py-2 tabular-nums">
-                            {formatTokenSum(point.inputTokensSum)}
-                          </td>
-                          <td className="px-2 py-2 tabular-nums">
-                            {formatTokenSum(point.outputTokensSum)}
-                          </td>
-                          <td className="px-2 py-2 tabular-nums">
-                            {formatLatencyMs(point.avgLatencyMs)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <>
+                  <TrendChart
+                    key={trendView}
+                    label={`${TREND_VIEWS.find((view) => view.id === trendView)?.label} by UTC ${timeseries.bucket}`}
+                    xKey="bucket"
+                    formatX={(value) => formatBucketTick(value, timeseries.bucket)}
+                    formatTooltipX={formatTimestamp}
+                    data={timeseries.points.map((point) => ({
+                      bucket: point.bucketStart,
+                      attempts: point.attemptCount,
+                      succeeded: point.succeededCount,
+                      failed: point.failedCount,
+                      other: point.cancelledCount + point.incompleteCount,
+                      input: point.inputTokensSum,
+                      output: point.outputTokensSum,
+                      latency: point.avgLatencyMs ?? null,
+                    }))}
+                    {...TREND_CONFIG[trendView]}
+                  />
+                  <DataDetails>
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
+                        <caption className="sr-only">
+                          Attempt and token trends by UTC {timeseries.bucket}
+                        </caption>
+                        <thead>
+                          <tr className="border-b border-border text-muted-foreground">
+                            <th scope="col" className="px-2 py-2 font-medium">
+                              Bucket start (UTC)
+                            </th>
+                            <th scope="col" className="px-2 py-2 font-medium">
+                              Attempts
+                            </th>
+                            <th scope="col" className="px-2 py-2 font-medium">
+                              Succeeded
+                            </th>
+                            <th scope="col" className="px-2 py-2 font-medium">
+                              Failed
+                            </th>
+                            <th scope="col" className="px-2 py-2 font-medium">
+                              Input tokens
+                            </th>
+                            <th scope="col" className="px-2 py-2 font-medium">
+                              Output tokens
+                            </th>
+                            <th scope="col" className="px-2 py-2 font-medium">
+                              Avg latency
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {timeseries.points.map((point) => (
+                            <tr key={point.bucketStart} className="border-b border-border/60">
+                              <th scope="row" className="px-2 py-2 font-mono text-xs font-normal">
+                                {formatTimestamp(point.bucketStart)}
+                              </th>
+                              <td className="px-2 py-2 tabular-nums">{point.attemptCount}</td>
+                              <td className="px-2 py-2 tabular-nums">{point.succeededCount}</td>
+                              <td className="px-2 py-2 tabular-nums">{point.failedCount}</td>
+                              <td className="px-2 py-2 tabular-nums">
+                                {formatTokenSum(point.inputTokensSum)}
+                              </td>
+                              <td className="px-2 py-2 tabular-nums">
+                                {formatTokenSum(point.outputTokensSum)}
+                              </td>
+                              <td className="px-2 py-2 tabular-nums">
+                                {formatLatencyMs(point.avgLatencyMs)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </DataDetails>
+                </>
               )}
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">By provider</CardTitle>
-              <CardDescription>
-                Actual provider attributed on each M37 attempt (including fallbacks as separate
-                attempts).
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <SummaryTable
-                rows={byProvider?.rows ?? []}
-                caption="Usage grouped by provider"
-                keyLabel="Provider"
-              />
-            </CardContent>
-          </Card>
+          <div className="grid gap-4 xl:grid-cols-2">
+            <Card className="min-w-0">
+              <CardHeader>
+                <CardTitle className="text-base">By provider</CardTitle>
+                <CardDescription>
+                  Actual provider attributed on each M37 attempt (including fallbacks as separate
+                  attempts).
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <OutcomeBreakdown
+                  rows={byProvider?.rows ?? []}
+                  label="Provider attempts by outcome"
+                />
+                {byProvider?.rows.length ? (
+                  <DataDetails>
+                    <SummaryTable
+                      rows={byProvider.rows}
+                      caption="Usage grouped by provider"
+                      keyLabel="Provider"
+                    />
+                  </DataDetails>
+                ) : (
+                  <SummaryTable rows={[]} caption="Usage grouped by provider" keyLabel="Provider" />
+                )}
+              </CardContent>
+            </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">By feature</CardTitle>
-              <CardDescription>
-                Controlled feature identifiers from persisted usage events.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <SummaryTable
-                rows={byFeature?.rows ?? []}
-                caption="Usage grouped by feature"
-                keyLabel="Feature"
-              />
-            </CardContent>
-          </Card>
+            <Card className="min-w-0">
+              <CardHeader>
+                <CardTitle className="text-base">By feature</CardTitle>
+                <CardDescription>
+                  Controlled feature identifiers from persisted usage events.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <OutcomeBreakdown
+                  rows={byFeature?.rows ?? []}
+                  label="Feature attempts by outcome"
+                />
+                {byFeature?.rows.length ? (
+                  <DataDetails>
+                    <SummaryTable
+                      rows={byFeature.rows}
+                      caption="Usage grouped by feature"
+                      keyLabel="Feature"
+                    />
+                  </DataDetails>
+                ) : (
+                  <SummaryTable rows={[]} caption="Usage grouped by feature" keyLabel="Feature" />
+                )}
+              </CardContent>
+            </Card>
+          </div>
 
           <Card>
             <CardHeader>

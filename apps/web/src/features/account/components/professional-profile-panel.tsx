@@ -1,5 +1,6 @@
 'use client';
 
+import { Briefcase } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 
@@ -100,6 +101,8 @@ export function ProfessionalProfilePanel() {
   return (
     <Stack gap="md">
       <PageHeader
+        icon={Briefcase}
+        eyebrow="Your account"
         title="Professional profile"
         subtitle="Career context for optional AI personalization. Saving does not enable personalization."
       />

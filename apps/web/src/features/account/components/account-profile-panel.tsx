@@ -1,5 +1,6 @@
 'use client';
 
+import { UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 
@@ -119,6 +120,8 @@ export function AccountProfilePanel() {
   return (
     <Stack gap="md">
       <PageHeader
+        icon={UserRound}
+        eyebrow="Your account"
         title="Account information"
         subtitle="Manage your profile. Email changes require a separate verified workflow."
       />

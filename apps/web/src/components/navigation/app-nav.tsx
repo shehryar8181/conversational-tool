@@ -1,101 +1,105 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { LogOut, X } from 'lucide-react';
 
-import { Button, cn } from '@project/ui';
-
-import { Banner } from '../feedback/banner';
-import { authClient } from '../../lib/auth/auth-client';
+import { CueMark } from '../../brand/cue-mark';
+import { PRODUCT_NAME } from '../../features/marketing/content/product-claims';
 import { routes } from '../../lib/routes/routes';
+import { Banner } from '../feedback/banner';
+import { APP_NAV, initialsFor, isNavItemActive } from './app-nav-items';
+import { useSignOut } from './use-sign-out';
 
-const links = [
-  { href: routes.app, label: 'Dashboard' },
-  { href: routes.account, label: 'Account' },
-  { href: routes.accountSecurity, label: 'Security' },
-  { href: routes.accountUsage, label: 'Usage' },
-  { href: routes.accountBilling, label: 'Billing' },
-  { href: routes.workspaces, label: 'Workspaces' },
-  { href: routes.devices, label: 'Devices' },
-  { href: routes.sessions, label: 'Sessions' },
-];
+export interface AppNavProps {
+  readonly email?: string | null;
+  readonly displayName?: string | null;
+  /** Present when rendered as the mobile drawer. */
+  readonly onClose?: () => void;
+}
 
-export function AppNav({ email }: { email?: string | null }) {
+export function AppNav({ email, displayName, onClose }: AppNavProps) {
   const pathname = usePathname();
-  const router = useRouter();
-  const [collapsed, setCollapsed] = useState(true);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function onSignOut() {
-    setError(null);
-    setPending(true);
-    try {
-      const result = await authClient.signOut();
-      if (result.error) {
-        setError(result.error.message || 'Sign-out failed. Your session may still be active.');
-        await authClient.getSession();
-        return;
-      }
-      router.replace(routes.login);
-      router.refresh();
-    } catch {
-      setError('Sign-out failed. Your session may still be active.');
-    } finally {
-      setPending(false);
-    }
-  }
+  const { signOut, pending, error } = useSignOut();
 
   return (
-    <aside
-      className="sticky top-4 h-fit rounded-xl border border-border bg-card p-4 shadow-sm"
-      data-collapsed={collapsed ? 'true' : 'false'}
-    >
-      <p className="mb-3 font-semibold text-foreground">Customer app</p>
-      {email ? <p className="mb-3 text-sm text-muted-foreground">{email}</p> : null}
-      <Button
-        type="button"
-        variant="outline"
-        className="mb-3 md:hidden"
-        aria-expanded={!collapsed}
-        onClick={() => setCollapsed((value) => !value)}
-      >
-        Menu
-      </Button>
-      <nav
-        className={cn('flex flex-col gap-1', collapsed && 'hidden md:flex')}
-        aria-label="Application"
-      >
-        {links.map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            className={cn(
-              'rounded-md px-3 py-2 text-sm text-foreground no-underline hover:bg-accent hover:text-accent-foreground',
-              (pathname === link.href ||
-                (link.href === routes.account &&
-                  pathname?.startsWith(routes.account) &&
-                  pathname !== routes.accountSecurity &&
-                  pathname !== routes.accountUsage &&
-                  pathname !== routes.accountBilling)) &&
-                'bg-accent font-medium text-accent-foreground',
-            )}
-          >
-            {link.label}
-          </Link>
-        ))}
-        <Button
-          className="mt-2"
-          variant="outline"
-          type="button"
-          onClick={onSignOut}
-          disabled={pending}
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex h-[3.75rem] shrink-0 items-center gap-2.5 px-5">
+        <Link
+          href={routes.app}
+          className="flex items-center gap-2.5 text-foreground no-underline hover:no-underline"
         >
-          {pending ? 'Signing out…' : 'Sign out'}
-        </Button>
-        {error ? <Banner tone="error">{error}</Banner> : null}
+          <CueMark className="size-8" />
+          <span className="text-[17px] font-semibold tracking-[-0.03em]">{PRODUCT_NAME}</span>
+        </Link>
+        {onClose ? (
+          <button
+            type="button"
+            className="cue-icon-btn ml-auto lg:hidden"
+            onClick={onClose}
+            aria-label="Close navigation"
+          >
+            <X aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
+
+      <nav aria-label="Application" className="flex min-h-0 flex-1 flex-col">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-4">
+          {APP_NAV.map((group) => (
+            <div key={group.label} className="app-nav-group">
+              <p className="app-nav-group__label">{group.label}</p>
+              <ul className="m-0 grid list-none gap-0.5 p-0">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = isNavItemActive(item, pathname);
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        className="app-nav-item"
+                        aria-current={active ? 'page' : undefined}
+                      >
+                        <Icon aria-hidden="true" />
+                        {item.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        <div className="shrink-0 border-t border-[var(--surface-border)] p-3">
+          <div className="flex items-center gap-3 rounded-xl p-2">
+            <span className="cue-avatar" aria-hidden="true">
+              <span>{initialsFor(displayName, email)}</span>
+            </span>
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="truncate text-sm font-medium text-foreground">
+                {displayName?.trim() || 'Your account'}
+              </p>
+              {email ? <p className="truncate text-xs text-muted-foreground">{email}</p> : null}
+            </div>
+            <button
+              type="button"
+              className="cue-icon-btn"
+              onClick={() => void signOut()}
+              disabled={pending}
+              aria-label={pending ? 'Signing out…' : 'Sign out'}
+              title="Sign out"
+            >
+              <LogOut aria-hidden="true" />
+            </button>
+          </div>
+          {error ? (
+            <div className="mt-2">
+              <Banner tone="error">{error}</Banner>
+            </div>
+          ) : null}
+        </div>
       </nav>
-    </aside>
+    </div>
   );
 }

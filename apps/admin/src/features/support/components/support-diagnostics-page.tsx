@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { ArrowLeft, LifeBuoy } from 'lucide-react';
 
 import {
   Badge,
+  Button,
   Card,
   CardContent,
   CardDescription,
@@ -15,6 +17,7 @@ import {
 
 import { Banner } from '../../../components/feedback/banner';
 import { LoadingState } from '../../../components/feedback/loading-state';
+import { PageHeader } from '../../../components/layout/page-header';
 import { ApiClientError, toUserFacingApiMessage } from '../../../lib/api/api-error';
 import { routes } from '../../../lib/routes/routes';
 import {
@@ -80,24 +83,29 @@ export function SupportDiagnosticsPage({ userId }: { readonly userId: string }) 
 
   return (
     <Stack gap="md">
-      <header className="flex flex-col gap-1">
-        <p className="text-sm">
-          <Link href={routes.users} className="text-muted-foreground underline">
-            Users
-          </Link>
-          {' / '}
-          <Link href={routes.userDetail(userId)} className="text-muted-foreground underline">
-            Account
-          </Link>
-          {' / Support'}
-        </p>
-        <h1 className="text-2xl font-semibold text-foreground">Support diagnostics</h1>
-        <p className="text-sm text-muted-foreground">
-          Read-only account diagnostics for authorized operators (
-          <code className="text-xs">support:read</code>). Mutations use existing user-management
-          permissions.
-        </p>
-      </header>
+      <PageHeader
+        icon={LifeBuoy}
+        eyebrow="People · Support"
+        title="Support diagnostics"
+        description={
+          <>
+            Read-only account diagnostics for authorized operators (
+            <code className="text-xs">support:read</code>). Mutations use existing user-management
+            permissions.
+          </>
+        }
+        actions={
+          <Button variant="outline" size="sm" asChild>
+            <Link
+              href={routes.userDetail(userId)}
+              className="text-foreground no-underline hover:no-underline"
+            >
+              <ArrowLeft aria-hidden="true" />
+              Back to account
+            </Link>
+          </Button>
+        }
+      />
 
       <Card>
         <CardHeader>

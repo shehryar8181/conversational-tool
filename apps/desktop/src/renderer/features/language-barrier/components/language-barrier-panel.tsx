@@ -1,6 +1,9 @@
 import { useState } from 'react';
 
-import { ASSISTANCE_INPUT_LANGUAGE_PRESETS, ASSISTANCE_LANGUAGE_PRESETS } from '@project/realtime/browser';
+import {
+  ASSISTANCE_INPUT_LANGUAGE_PRESETS,
+  ASSISTANCE_LANGUAGE_PRESETS,
+} from '@project/realtime/browser';
 import { Badge, Button, Card, CardContent } from '@project/ui';
 
 import type { DesktopLanguageBarrierSnapshot } from '../../../../shared/types/language-barrier-types.js';
@@ -68,15 +71,19 @@ export function LanguageBarrierPanel({
   }
 
   return (
-    <Card className="border-dashed" data-testid="language-barrier-panel">
-      <CardContent className="flex flex-col gap-3 pt-4">
+    <Card className="cue-rise shrink-0" data-testid="language-barrier-panel">
+      <CardContent className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2" role="status" aria-live="polite">
           <Badge variant={snapshot.paused ? 'outline' : 'default'}>
             {snapshot.paused ? 'Translation paused' : 'Language barrier'}
           </Badge>
-          <Badge variant="secondary">{labelFor(snapshot.sourceLanguage)} → {labelFor(snapshot.comprehensionLanguage)}</Badge>
+          <Badge variant="secondary">
+            {labelFor(snapshot.sourceLanguage)} → {labelFor(snapshot.comprehensionLanguage)}
+          </Badge>
           {snapshot.phase === 'translating' ? <Badge variant="outline">Translating…</Badge> : null}
-          {snapshot.phase === 'suggesting' ? <Badge variant="outline">Suggesting reply…</Badge> : null}
+          {snapshot.phase === 'suggesting' ? (
+            <Badge variant="outline">Suggesting reply…</Badge>
+          ) : null}
         </div>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -200,7 +207,12 @@ export function LanguageBarrierPanel({
                 </Button>
               ) : null}
               {latest.status === 'failed' ? (
-                <Button type="button" size="sm" variant="secondary" onClick={() => onRetry(latest.segmentId)}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => onRetry(latest.segmentId)}
+                >
                   Retry
                 </Button>
               ) : null}

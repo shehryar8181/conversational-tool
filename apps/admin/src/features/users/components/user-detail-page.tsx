@@ -15,6 +15,7 @@ import {
 } from '@project/ui';
 
 import { Banner } from '../../../components/feedback/banner';
+import { initialsFor } from '../../../components/navigation/nav-items';
 import { LoadingState } from '../../../components/feedback/loading-state';
 import { ApiClientError, toUserFacingApiMessage } from '../../../lib/api/api-error';
 import { routes } from '../../../lib/routes/routes';
@@ -163,9 +164,7 @@ export function UserDetailPage({ userId }: { readonly userId: string }) {
       setMessage(`Revoked ${count} session(s).`);
     } catch (err) {
       setError(
-        err instanceof ApiClientError
-          ? toUserFacingApiMessage(err)
-          : 'Unable to revoke sessions.',
+        err instanceof ApiClientError ? toUserFacingApiMessage(err) : 'Unable to revoke sessions.',
       );
     } finally {
       setBusy(false);
@@ -193,23 +192,30 @@ export function UserDetailPage({ userId }: { readonly userId: string }) {
           Back to users
         </Link>
         {canSupport ? (
-          <Link
-            href={routes.supportUser(userId)}
-            className="text-sm text-foreground underline"
-          >
+          <Link href={routes.supportUser(userId)} className="text-sm text-foreground underline">
             Support diagnostics
           </Link>
         ) : null}
       </div>
 
-      <header className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold text-foreground">
-            {user.displayName?.trim() || user.email}
-          </h1>
-          <Badge variant={user.status === 'ACTIVE' ? 'secondary' : 'outline'}>{user.status}</Badge>
+      <header className="page-header">
+        <div className="flex min-w-0 items-center gap-4">
+          <span className="admin-avatar size-14" aria-hidden="true">
+            <span className="text-base">{initialsFor(user.displayName, user.email)}</span>
+          </span>
+          <div className="min-w-0">
+            <p className="cue-eyebrow">Account</p>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <h1 className="truncate text-[1.75rem] leading-tight font-semibold tracking-[-0.03em] text-foreground">
+                {user.displayName?.trim() || user.email}
+              </h1>
+              <Badge variant={user.status === 'ACTIVE' ? 'secondary' : 'outline'}>
+                {user.status}
+              </Badge>
+            </div>
+            <p className="mt-0.5 text-sm text-muted-foreground">{user.email}</p>
+          </div>
         </div>
-        <p className="text-sm text-muted-foreground">{user.email}</p>
       </header>
 
       {error ? <Banner tone="error">{error}</Banner> : null}
@@ -329,8 +335,7 @@ export function UserDetailPage({ userId }: { readonly userId: string }) {
                   >
                     <div className="space-y-1 text-muted-foreground">
                       <p className="text-foreground">
-                        {device.name}{' '}
-                        <Badge variant="outline">{device.platform}</Badge>{' '}
+                        {device.name} <Badge variant="outline">{device.platform}</Badge>{' '}
                         {device.revokedAt ? <Badge variant="outline">revoked</Badge> : null}
                       </p>
                       <p className="font-mono text-xs">{device.id}</p>

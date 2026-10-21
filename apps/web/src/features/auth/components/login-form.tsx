@@ -67,8 +67,10 @@ export function LoginForm({ returnPath }: { returnPath?: string | null }) {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
-        <CardTitle className="text-2xl tracking-tight">Sign in</CardTitle>
-        <CardDescription>Use your email and password for this application.</CardDescription>
+        <CardTitle className="text-2xl tracking-tight">Welcome back</CardTitle>
+        <CardDescription>
+          Sign in to your Cue account to manage your profile, devices, and sessions.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <form

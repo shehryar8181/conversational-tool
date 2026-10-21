@@ -4,16 +4,11 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { z } from 'zod';
 
-import {
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  Stack,
-} from '@project/ui';
+import { ArrowRight, Lock } from 'lucide-react';
 
+import { Button, Stack } from '@project/ui';
+
+import { CueMark } from '../../../brand/cue-mark';
 import { Banner } from '../../../components/feedback/banner';
 import { FormField } from '../../../components/forms/form-field';
 import { PasswordField } from '../../../components/forms/password-field';
@@ -73,49 +68,57 @@ export function AdminLoginForm({ returnPath }: { returnPath?: string | null }) {
   }
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle className="text-2xl tracking-tight">Administrator sign in</CardTitle>
-        <CardDescription>
-          Sign in with an existing account that has an active administrative grant. Customer
-          accounts without admin authorization cannot access this application.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form
-          onSubmit={onSubmit}
-          noValidate
-          method="post"
-          action="#"
-          data-hydrated={hydrated ? 'true' : 'false'}
-        >
-          <Stack gap="md">
-            {error ? <Banner tone="error">{error}</Banner> : null}
-            <FormField
-              label="Email"
-              name="email"
-              type="email"
-              autoComplete="username"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              error={fieldErrors.email}
-              required
-            />
-            <PasswordField
-              label="Password"
-              name="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              error={fieldErrors.password}
-              required
-            />
-            <Button type="submit" disabled={pending || !hydrated} className="w-full">
-              {pending ? 'Signing in…' : 'Sign in'}
-            </Button>
-          </Stack>
-        </form>
-      </CardContent>
-    </Card>
+    <div className="cue-rise w-full max-w-[25rem]">
+      <CueMark className="mb-8 size-11 drop-shadow-[0_12px_28px_rgba(109,91,255,0.5)] lg:hidden" />
+      <p className="cue-eyebrow mb-2">Administrator access</p>
+      <h1 className="text-[2rem] leading-tight font-semibold tracking-[-0.04em] text-foreground">
+        Welcome back
+      </h1>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        Sign in with an existing account that has an active administrative grant. Customer accounts
+        without admin authorization cannot access this application.
+      </p>
+
+      <form
+        onSubmit={onSubmit}
+        noValidate
+        method="post"
+        action="#"
+        data-hydrated={hydrated ? 'true' : 'false'}
+        className="mt-8"
+      >
+        <Stack gap="md">
+          {error ? <Banner tone="error">{error}</Banner> : null}
+          <FormField
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="username"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            error={fieldErrors.email}
+            required
+          />
+          <PasswordField
+            label="Password"
+            name="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            error={fieldErrors.password}
+            required
+          />
+          <Button type="submit" disabled={pending || !hydrated} className="mt-1 h-11 w-full">
+            {pending ? 'Signing in…' : 'Sign in'}
+            {pending ? null : <ArrowRight aria-hidden="true" />}
+          </Button>
+        </Stack>
+      </form>
+
+      <p className="mt-8 flex items-start gap-2 border-t border-[var(--surface-border)] pt-5 text-xs leading-relaxed text-muted-foreground">
+        <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+        Sessions are validated by the central API and every administrative action is audited.
+      </p>
+    </div>
   );
 }

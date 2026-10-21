@@ -7,6 +7,7 @@ import {
   fetchAdminMe,
   type AdminMeData,
 } from '../../features/administration/services/admin-me-service';
+import { CueMark } from '../../brand/cue-mark';
 import { AdminMeProvider } from '../../features/administration/state/admin-me-context';
 import { ApiClientError } from '../../lib/api/api-error';
 import { useSession } from '../../lib/auth/auth-client';
@@ -14,6 +15,7 @@ import { routes } from '../../lib/routes/routes';
 import { withReturnPath } from '../../lib/routes/safe-return-url';
 import { LoadingState } from '../feedback/loading-state';
 import { AdminNav } from './admin-nav';
+import { AdminTopbar } from './admin-topbar';
 
 type AuthzState =
   | { status: 'pending' }
@@ -74,27 +76,48 @@ export function ProtectedAdminShell({ children }: { children: ReactNode }) {
   }, [isPending, pathname, sessionData?.session]);
 
   if (isPending || authz.status === 'pending') {
-    return (
-      <div className="mx-auto w-full max-w-3xl px-4 py-6">
-        <LoadingState label="Verifying administrative access…" />
-      </div>
-    );
+    return <ShellSplash label="Verifying administrative access…" />;
   }
 
   if (authz.status !== 'ready') {
-    return (
-      <div className="mx-auto w-full max-w-3xl px-4 py-6">
-        <LoadingState label="Redirecting…" />
-      </div>
-    );
+    return <ShellSplash label="Redirecting…" />;
   }
+
+  const identity = {
+    email: authz.data.user.email,
+    displayName: authz.data.user.displayName,
+    role: authz.data.admin.role,
+  };
 
   return (
     <AdminMeProvider value={authz.data}>
-      <div className="grid min-h-screen md:grid-cols-[240px_1fr]">
-        <AdminNav email={authz.data.user.email} role={authz.data.admin.role} />
-        <main className="min-w-0 p-6 md:p-7">{children}</main>
+      <div className="cue-canvas admin-shell">
+        <div className="cue-aurora" aria-hidden="true">
+          <span />
+        </div>
+        <div className="cue-grid" aria-hidden="true" />
+        <aside className="admin-sidebar" aria-label="Administration">
+          <AdminNav {...identity} />
+        </aside>
+        <div className="flex min-w-0 flex-col">
+          <AdminTopbar {...identity} />
+          <main className="admin-main">{children}</main>
+        </div>
       </div>
     </AdminMeProvider>
+  );
+}
+
+function ShellSplash({ label }: { label: string }) {
+  return (
+    <div className="cue-canvas grid place-items-center">
+      <div className="cue-aurora" aria-hidden="true">
+        <span />
+      </div>
+      <div className="cue-rise flex flex-col items-center gap-5">
+        <CueMark className="size-14 animate-pulse drop-shadow-[0_14px_30px_rgba(109,91,255,0.5)]" />
+        <LoadingState label={label} />
+      </div>
+    </div>
   );
 }

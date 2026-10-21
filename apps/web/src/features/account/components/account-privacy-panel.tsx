@@ -1,5 +1,6 @@
 'use client';
 
+import { Lock } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -29,9 +30,7 @@ import {
   type PrivacyOverview,
 } from '../services/privacy-service';
 
-function exportTone(
-  status: string | undefined,
-): 'ok' | 'warn' | 'danger' | 'neutral' {
+function exportTone(status: string | undefined): 'ok' | 'warn' | 'danger' | 'neutral' {
   if (status === 'ready') return 'ok';
   if (status === 'failed' || status === 'expired') return 'danger';
   if (status === 'processing' || status === 'requested') return 'warn';
@@ -89,7 +88,10 @@ export function AccountPrivacyPanel() {
       return;
     }
     const timer = window.setInterval(() => {
-      void privacyService.getExportStatus().then(setExportStatus).catch(() => undefined);
+      void privacyService
+        .getExportStatus()
+        .then(setExportStatus)
+        .catch(() => undefined);
     }, 2_500);
     return () => window.clearInterval(timer);
   }, [exportStatus]);
@@ -165,6 +167,8 @@ export function AccountPrivacyPanel() {
   return (
     <Stack gap="md">
       <PageHeader
+        icon={Lock}
+        eyebrow="Your account"
         title="Privacy & data"
         subtitle="Export your application data or delete your account. Personalization consent is separate from deletion."
       />
@@ -217,7 +221,9 @@ export function AccountPrivacyPanel() {
         <CardContent className="space-y-3">
           {exportStatus ? (
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              <StatusLabel tone={exportTone(exportStatus.status)}>{exportStatus.status}</StatusLabel>
+              <StatusLabel tone={exportTone(exportStatus.status)}>
+                {exportStatus.status}
+              </StatusLabel>
               <span className="text-muted-foreground">
                 Requested {new Date(exportStatus.createdAt).toLocaleString()}
               </span>
@@ -278,7 +284,9 @@ export function AccountPrivacyPanel() {
           ) : null}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="privacy-delete-email">Confirm email ({email || 'your account'})</Label>
+              <Label htmlFor="privacy-delete-email">
+                Confirm email ({email || 'your account'})
+              </Label>
               <Input
                 id="privacy-delete-email"
                 type="email"
@@ -303,7 +311,9 @@ export function AccountPrivacyPanel() {
             type="button"
             variant="destructive"
             onClick={() => void onRequestDeletion()}
-            disabled={deletionPending || Boolean(deletionStatus && deletionStatus.status !== 'failed')}
+            disabled={
+              deletionPending || Boolean(deletionStatus && deletionStatus.status !== 'failed')
+            }
           >
             {deletionPending ? 'Deleting…' : 'Delete my account'}
           </Button>

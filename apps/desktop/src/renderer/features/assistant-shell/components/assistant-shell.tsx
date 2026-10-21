@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { BRAND } from '../../../brand/brand.js';
 import { getDesktopApi } from '../../../hooks/use-desktop-api.js';
 import { useDesktopAssistance } from '../../assistance/state/use-desktop-assistance.js';
 import { useDesktopAuth } from '../../auth/state/use-desktop-auth.js';
@@ -45,9 +46,9 @@ export function AssistantShell() {
 
   const conversationSessionGenerationRef = useRef(1);
   const conversationSessionIdRef = useRef('');
-  const [activeView, setActiveView] = useState<
-    'assistant' | 'history' | 'profile' | 'settings'
-  >('assistant');
+  const [activeView, setActiveView] = useState<'assistant' | 'history' | 'profile' | 'settings'>(
+    'assistant',
+  );
   const conversationHistory = useDesktopConversationHistory({
     api,
     authenticated,
@@ -93,6 +94,7 @@ export function AssistantShell() {
   });
 
   const languageBarrierClearRef = useRef<() => void>(() => undefined);
+  const stopLiveScreenRef = useRef<() => void>(() => undefined);
 
   // Recreated each render; useDesktopConversationSession keeps a ref to the latest handlers.
   const conversationCleanup = {
@@ -107,6 +109,7 @@ export function AssistantShell() {
     },
     stopScreenChangeMonitoring: () => {
       void screenChange.stopMonitoring();
+      stopLiveScreenRef.current();
     },
     clearScreenCapture: screenCapture.clearCapture,
     clearLanguageBarrier: () => {
@@ -154,6 +157,11 @@ export function AssistantShell() {
     assistance.snapshot.conversationMode,
   ]);
 
+  const [liveScreenEnabled, setLiveScreenEnabled] = useState(false);
+  const liveScreenEnabledRef = useRef(false);
+  liveScreenEnabledRef.current = liveScreenEnabled;
+  const lastHandledChangeSeqRef = useRef(0);
+
   const screenVision = useDesktopScreenVision({
     api,
     authenticated,
@@ -161,9 +169,130 @@ export function AssistantShell() {
     getCapturePngBytes: screenCapture.getCapturePngBytes,
     assistanceSnapshot: assistance.snapshot,
     onVisionSuggestion: assistance.applyVisionSuggestion,
+    onScreenContextUpdate: assistance.setScreenContextSummary,
     getConversationSessionGeneration: () => conversationSessionGenerationRef.current,
   });
-  const productName = state.applicationInfo?.productName ?? 'Conversational Tool';
+
+  const liveScreenStatusLabel = useMemo(() => {
+    if (!liveScreenEnabled) {
+      return 'Off';
+    }
+    if (
+      screenCapture.snapshot.phase === 'capturing' ||
+      screenVision.snapshot.phase === 'analyzing' ||
+      screenVision.snapshot.phase === 'preparing'
+    ) {
+      return 'Reading screen…';
+    }
+    if (screenVision.snapshot.phase === 'error') {
+      return 'Screen read failed';
+    }
+    if (screenVision.snapshot.phase === 'ready' || assistance.snapshot.screenContextSummary) {
+      return 'Screen updated';
+    }
+    if (screenChange.snapshot.monitoring) {
+      return 'Watching for changes';
+    }
+    return 'Reading screen…';
+  }, [
+    liveScreenEnabled,
+    screenCapture.snapshot.phase,
+    screenVision.snapshot.phase,
+    screenChange.snapshot.monitoring,
+    assistance.snapshot.screenContextSummary,
+  ]);
+
+  const stopLiveScreen = useCallback(() => {
+    setLiveScreenEnabled(false);
+    liveScreenEnabledRef.current = false;
+    lastHandledChangeSeqRef.current = 0;
+    void screenChange.stopMonitoring();
+    screenVision.cancelInFlight();
+    assistance.setScreenContextSummary(null);
+    screenCapture.clearCapture();
+  }, [screenChange, screenVision, assistance, screenCapture]);
+  stopLiveScreenRef.current = stopLiveScreen;
+
+  const handleToggleLiveScreen = useCallback(() => {
+    if (liveScreenEnabledRef.current) {
+      stopLiveScreen();
+      return;
+    }
+    setLiveScreenEnabled(true);
+    liveScreenEnabledRef.current = true;
+    if (screenCapture.snapshot.capture) {
+      void screenChange.startMonitoring();
+      void screenVision.analyzeLiveContext();
+      return;
+    }
+    void screenCapture.openSourcePicker();
+  }, [stopLiveScreen, screenCapture, screenChange, screenVision]);
+
+  // After the user picks a source and captures while live mode is enabling.
+  useEffect(() => {
+    if (!liveScreenEnabled) {
+      return;
+    }
+    if (!screenCapture.snapshot.capture) {
+      return;
+    }
+    void screenChange.startMonitoring();
+    void screenVision.analyzeLiveContext();
+  }, [liveScreenEnabled, screenCapture.snapshot.capture?.captureId]);
+
+  // Meaningful screen changes → recapture + refresh context (single-flight inside vision hook).
+  useEffect(() => {
+    if (!liveScreenEnabled) {
+      return;
+    }
+    const change = screenChange.snapshot.lastChange;
+    if (!change) {
+      return;
+    }
+    if (change.sequence <= lastHandledChangeSeqRef.current) {
+      return;
+    }
+    lastHandledChangeSeqRef.current = change.sequence;
+    void (async () => {
+      await screenCapture.recapture();
+      if (!liveScreenEnabledRef.current) {
+        return;
+      }
+      await screenVision.analyzeLiveContext();
+    })();
+  }, [liveScreenEnabled, screenChange.snapshot.lastChange?.sequence]);
+
+  // If the picker is cancelled before a capture exists, do not leave a false ON state.
+  useEffect(() => {
+    if (!liveScreenEnabled) {
+      return;
+    }
+    if (
+      screenCapture.snapshot.phase === 'idle' &&
+      !screenCapture.snapshot.capture &&
+      !screenCapture.snapshot.selectedSourceId
+    ) {
+      // User closed picker without selecting.
+      if (!screenVision.snapshot.disclosureAcknowledged || screenVision.snapshot.phase === 'idle') {
+        // Keep enabled only while picker/disclosure is active.
+      }
+    }
+  }, [
+    liveScreenEnabled,
+    screenCapture.snapshot.phase,
+    screenCapture.snapshot.capture,
+    screenCapture.snapshot.selectedSourceId,
+    screenVision.snapshot.disclosureAcknowledged,
+    screenVision.snapshot.phase,
+  ]);
+
+  useEffect(() => {
+    if (!authenticated && liveScreenEnabled) {
+      stopLiveScreen();
+    }
+  }, [authenticated, liveScreenEnabled, stopLiveScreen]);
+
+  const productName = state.applicationInfo?.productName ?? BRAND.name;
   const environmentLabel =
     state.applicationInfo?.environment === 'packaged' ? 'Packaged' : 'Development';
   const alwaysOnTop = state.windowState?.isAlwaysOnTop ?? false;
@@ -181,8 +310,21 @@ export function AssistantShell() {
   };
 
   const handleClearScreenCapture = () => {
-    void screenChange.stopMonitoring();
-    screenCapture.clearCapture();
+    stopLiveScreen();
+  };
+
+  const handleCancelScreenCapturePicker = () => {
+    screenCapture.cancelSourcePicker();
+    if (liveScreenEnabled && !screenCapture.snapshot.capture) {
+      stopLiveScreen();
+    }
+  };
+
+  const handleCancelVisionDisclosure = () => {
+    screenVision.cancelDisclosure();
+    if (liveScreenEnabled && !assistance.snapshot.screenContextSummary) {
+      stopLiveScreen();
+    }
   };
 
   const handleNewSession = () => {
@@ -194,7 +336,11 @@ export function AssistantShell() {
   };
 
   return (
-    <div className="assistant-shell flex h-screen flex-col overflow-hidden bg-background text-foreground">
+    <div className="assistant-shell cue-app flex h-screen flex-col overflow-hidden text-foreground">
+      <div className="cue-aurora" aria-hidden="true">
+        <span />
+      </div>
+      <div className="cue-grid" aria-hidden="true" />
       <AssistantHeader
         productName={productName}
         environmentLabel={environmentLabel}
@@ -243,6 +389,8 @@ export function AssistantShell() {
         screenVisionShowDisclosure={screenVision.showDisclosure}
         screenVisionCodingInstruction={screenVision.codingInstruction}
         screenVisionDebuggingInstruction={screenVision.debuggingInstruction}
+        liveScreenEnabled={liveScreenEnabled}
+        liveScreenStatusLabel={liveScreenStatusLabel}
         updaterSnapshot={updater.snapshot}
         updaterBusy={updater.busy}
         updaterActionMessage={updater.actionMessage}
@@ -349,9 +497,10 @@ export function AssistantShell() {
         }}
         onDismissSuggestion={assistance.dismissSuggestion}
         onOpenScreenCapture={() => {
-          void screenCapture.openSourcePicker();
+          void handleToggleLiveScreen();
         }}
-        onCancelScreenCapturePicker={screenCapture.cancelSourcePicker}
+        onToggleLiveScreen={handleToggleLiveScreen}
+        onCancelScreenCapturePicker={handleCancelScreenCapturePicker}
         onSelectScreenCaptureSource={screenCapture.selectSource}
         onCaptureScreen={() => {
           void screenCapture.captureSelected();
@@ -367,7 +516,7 @@ export function AssistantShell() {
           void screenChange.stopMonitoring();
         }}
         onUnderstandScreen={() => {
-          void screenVision.requestUnderstand();
+          void screenVision.analyzeLiveContext();
         }}
         onScreenCoding={() => {
           void screenVision.requestScreenCoding();
@@ -380,7 +529,7 @@ export function AssistantShell() {
         onAcknowledgeVisionDisclosure={() => {
           void screenVision.acknowledgeAndContinue();
         }}
-        onCancelVisionDisclosure={screenVision.cancelDisclosure}
+        onCancelVisionDisclosure={handleCancelVisionDisclosure}
         languageBarrierSnapshot={languageBarrier.snapshot}
         onToggleLanguageBarrier={languageBarrier.setEnabled}
         onLanguageBarrierSourceChange={languageBarrier.setSourceLanguage}

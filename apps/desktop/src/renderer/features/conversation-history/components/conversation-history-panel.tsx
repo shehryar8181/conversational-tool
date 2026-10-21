@@ -107,13 +107,13 @@ function HistoryDetail({
       <Alert>
         <AlertTitle>Historical record</AlertTitle>
         <AlertDescription>
-          This view does not resume the conversation or send content to AI providers. Screenshots and
-          audio from the original session are not stored in history.
+          This view does not resume the conversation or send content to AI providers. Screenshots
+          and audio from the original session are not stored in history.
         </AlertDescription>
       </Alert>
 
-      <div className="min-h-0 flex-1 overflow-auto rounded-md border border-border">
-        <div className="space-y-4 p-3" data-testid="conversation-history-detail">
+      <div className="cue-surface min-h-0 flex-1 overflow-auto">
+        <div className="space-y-3 p-3" data-testid="conversation-history-detail">
           {session.turns.length === 0 ? (
             <EmptyState
               title="No saved turns"
@@ -123,7 +123,7 @@ function HistoryDetail({
             session.turns.map((turn) => (
               <article
                 key={turn.id}
-                className="space-y-2 rounded-md border border-border/70 bg-card/40 p-3"
+                className="space-y-2 rounded-xl border border-border bg-foreground/[0.03] p-3"
                 data-testid="conversation-history-turn"
               >
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -168,13 +168,15 @@ export function ConversationHistoryPanel({ history, onBack }: ConversationHistor
 
   return (
     <section
-      className="flex h-full min-h-0 flex-col gap-3 p-3"
+      className="cue-rise flex h-full min-h-0 flex-col gap-3"
       aria-label="Conversation history"
       data-testid="conversation-history-panel"
     >
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h1 className="text-base font-semibold text-foreground">Conversation history</h1>
+          <h1 className="text-lg font-semibold tracking-[-0.02em] text-foreground">
+            Conversation history
+          </h1>
           <p className="text-xs text-muted-foreground">
             Browse finalized past conversations without changing your active session.
           </p>
@@ -252,13 +254,13 @@ export function ConversationHistoryPanel({ history, onBack }: ConversationHistor
               }
             />
           ) : (
-            <div className="min-h-0 flex-1 overflow-auto rounded-md border border-border">
-              <ul className="divide-y divide-border" data-testid="conversation-history-list">
+            <div className="cue-surface min-h-0 flex-1 overflow-auto p-1">
+              <ul className="flex flex-col gap-0.5" data-testid="conversation-history-list">
                 {history.sessions.map((session) => (
                   <li key={session.id}>
                     <button
                       type="button"
-                      className="flex w-full flex-col items-start gap-1 px-3 py-3 text-left hover:bg-muted/50"
+                      className="flex w-full flex-col items-start gap-1 rounded-[0.875rem] px-3 py-2.5 text-left transition-colors hover:bg-primary/10"
                       data-testid="conversation-history-item"
                       onClick={() => void history.openSession(session.id)}
                     >

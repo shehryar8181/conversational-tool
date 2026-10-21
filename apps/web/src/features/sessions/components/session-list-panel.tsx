@@ -1,5 +1,6 @@
 'use client';
 
+import { History } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -103,6 +104,8 @@ export function SessionListPanel() {
   return (
     <Stack gap="md">
       <PageHeader
+        icon={History}
+        eyebrow="Connections"
         title="Sessions"
         subtitle="Active sessions for your account. Session tokens are never shown."
         actions={

@@ -1,9 +1,18 @@
 'use client';
 
+import { SlidersHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Stack } from '@project/ui';
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Stack,
+} from '@project/ui';
 
 import { Banner } from '../../../components/feedback/banner';
 import { LoadingState } from '../../../components/feedback/loading-state';
@@ -102,6 +111,8 @@ export function AccountPreferencesPanel() {
   return (
     <Stack gap="md">
       <PageHeader
+        icon={SlidersHorizontal}
+        eyebrow="Your account"
         title="Preferences"
         subtitle="Personalization and product analytics stay off by default. Turning them off does not delete saved data — use Privacy & data to export or delete account data."
       />
@@ -129,18 +140,13 @@ export function AccountPreferencesPanel() {
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <p>
-            Status:{' '}
-            <strong>{enabled ? 'On' : 'Off'}</strong>
+            Status: <strong>{enabled ? 'On' : 'Off'}</strong>
             {!hasProfile && !enabled
               ? ' (no professional profile saved yet — enabling will create preference storage).'
               : null}
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              disabled={pending || enabled}
-              onClick={() => void onToggle(true)}
-            >
+            <Button type="button" disabled={pending || enabled} onClick={() => void onToggle(true)}>
               Enable personalization
             </Button>
             <Button
@@ -165,8 +171,8 @@ export function AccountPreferencesPanel() {
             Optional, first-party product analytics help us understand feature adoption and
             onboarding — not AI metering, crash reports, or marketing. Collection is off by default.
             We never store prompts, transcripts, screenshots, resumes, or free-text content in
-            analytics. Disabling stops future collection; it does not delete past events (use account
-            deletion for that).
+            analytics. Disabling stops future collection; it does not delete past events (use
+            account deletion for that).
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">

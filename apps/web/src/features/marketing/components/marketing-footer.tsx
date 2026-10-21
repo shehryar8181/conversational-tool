@@ -1,68 +1,73 @@
 import Link from 'next/link';
 
+import { CueMark } from '../../../brand/cue-mark';
 import { routes } from '../../../lib/routes/routes';
-import { PRODUCT_NAME } from '../content/product-claims';
+import { PRODUCT_NAME, productDescriptor, productTagline } from '../content/product-claims';
+
+const columns = [
+  {
+    title: 'Product',
+    links: [
+      { href: routes.product, label: 'Capabilities' },
+      { href: routes.useCases, label: 'Use cases' },
+      { href: routes.howItWorks, label: 'How it works' },
+    ],
+  },
+  {
+    title: 'Trust',
+    links: [
+      { href: routes.trust, label: 'Privacy & control' },
+      { href: routes.faq, label: 'FAQ' },
+    ],
+  },
+  {
+    title: 'Account',
+    links: [
+      { href: routes.register, label: 'Create account' },
+      { href: routes.login, label: 'Sign in' },
+    ],
+  },
+] as const;
 
 export function MarketingFooter() {
   return (
-    <footer className="border-t border-border bg-muted/30">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:grid-cols-[1.2fr_1fr_1fr]">
-        <div>
-          <p className="text-base font-semibold text-foreground">{PRODUCT_NAME}</p>
-          <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-            Assistance for interviews, meetings, and professional conversations. Suggestions are
-            yours to review — not automatic replies.
-          </p>
+    <footer className="mk-footer">
+      <div className="mk-container">
+        <div className="grid gap-12 border-b border-white/8 pb-16 md:grid-cols-[1.5fr_repeat(3,1fr)]">
+          <div className="max-w-sm">
+            <Link href={routes.home} className="mk-logo" aria-label={`${PRODUCT_NAME} home`}>
+              <CueMark className="size-8" />
+              <span>{PRODUCT_NAME}</span>
+            </Link>
+            <p className="mt-5 text-[15px] leading-relaxed text-white/55">
+              {productDescriptor} for interviews, meetings, client calls, and conversations across
+              languages. Suggestions you review, never replies sent for you.
+            </p>
+          </div>
+          {columns.map((column) => (
+            <div key={column.title}>
+              <p className="mk-kicker">{column.title}</p>
+              <ul className="mt-5 grid list-none gap-3 p-0">
+                {column.links.map((link) => (
+                  <li key={link.href}>
+                    <Link href={link.href} className="mk-footer__link">
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
-        <div>
-          <p className="text-sm font-medium text-foreground">Explore</p>
-          <ul className="mt-3 space-y-2 text-sm">
-            <li>
-              <Link href={routes.product} className="text-muted-foreground">
-                Product
-              </Link>
-            </li>
-            <li>
-              <Link href={routes.useCases} className="text-muted-foreground">
-                Use cases
-              </Link>
-            </li>
-            <li>
-              <Link href={routes.howItWorks} className="text-muted-foreground">
-                How it works
-              </Link>
-            </li>
-            <li>
-              <Link href={routes.faq} className="text-muted-foreground">
-                FAQ
-              </Link>
-            </li>
-          </ul>
+
+        <p className="mk-footer__wordmark" aria-hidden="true">
+          {productTagline}
+        </p>
+
+        <div className="flex flex-col gap-2 border-t border-white/8 py-6 text-xs text-white/40 sm:flex-row sm:justify-between">
+          <p>{`© ${new Date().getFullYear()} ${PRODUCT_NAME}. All rights reserved.`}</p>
+          <p>No invented customer counts, prices, or compliance badges. Ever.</p>
         </div>
-        <div>
-          <p className="text-sm font-medium text-foreground">Account</p>
-          <ul className="mt-3 space-y-2 text-sm">
-            <li>
-              <Link href={routes.login} className="text-muted-foreground">
-                Sign in
-              </Link>
-            </li>
-            <li>
-              <Link href={routes.register} className="text-muted-foreground">
-                Create account
-              </Link>
-            </li>
-            <li>
-              <Link href={routes.trust} className="text-muted-foreground">
-                Trust &amp; privacy
-              </Link>
-            </li>
-          </ul>
-        </div>
-      </div>
-      <div className="border-t border-border/70 px-4 py-4 text-center text-xs text-muted-foreground">
-        {PRODUCT_NAME}. No fabricated customer counts, pricing plans, or compliance badges on this
-        site.
       </div>
     </footer>
   );

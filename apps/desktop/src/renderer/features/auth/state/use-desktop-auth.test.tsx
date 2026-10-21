@@ -7,7 +7,7 @@ import { useDesktopAuth } from './use-desktop-auth.js';
 function createAuthApi(overrides?: Partial<DesktopAPI['auth']>): DesktopAPI {
   return {
     getApplicationInfo: vi.fn(async () => ({
-      productName: 'Conversational Tool',
+      productName: 'Cue',
       version: '0.0.0',
       environment: 'development' as const,
     })),
@@ -100,7 +100,13 @@ function createAuthApi(overrides?: Partial<DesktopAPI['auth']>): DesktopAPI {
       discard: vi.fn(async () => ({ ok: true as const, discarded: false })),
     },
     conversationHistory: {
-      list: vi.fn(async () => ({ ok: true as const, sessions: [], page: 1, pageSize: 20, total: 0 })),
+      list: vi.fn(async () => ({
+        ok: true as const,
+        sessions: [],
+        page: 1,
+        pageSize: 20,
+        total: 0,
+      })),
       get: vi.fn(async () => ({ ok: false as const, message: 'unused' })),
       ensureSession: vi.fn(async () => ({ ok: true as const })),
       endSession: vi.fn(async () => ({ ok: true as const })),

@@ -1,6 +1,7 @@
 import type { RealtimeClientSnapshot } from '@project/realtime/browser';
 import { Alert, AlertDescription, AlertTitle, Button, Card, CardContent, Stack } from '@project/ui';
 
+import { CueMark } from '../../../brand/cue-mark.js';
 import { SignInForm } from '../../auth/components/sign-in-form.js';
 import { ConversationHistoryPanel } from '../../conversation-history/components/conversation-history-panel.js';
 import type { DesktopConversationHistoryApi } from '../../conversation-history/state/use-desktop-conversation-history.js';
@@ -8,6 +9,7 @@ import { ProfessionalProfilePanel } from '../../profile/components/professional-
 import type { DesktopAPI } from '../../../../shared/types/desktop-api.js';
 import type { ProfessionalProfileDraft } from '../../../../shared/types/professional-profile-types.js';
 import type { ProfileSaveState } from '../../profile/state/use-desktop-professional-profile.js';
+import { SettingsAbout } from '../../settings/components/settings-about.js';
 import { SettingsPanel } from '../../settings/components/settings-panel.js';
 import { UpdaterPanel } from '../../updater/components/updater-panel.js';
 import type { DesktopAssistanceSnapshot } from '../../../../shared/types/assistance-types.js';
@@ -48,6 +50,8 @@ export interface AssistantContentProps {
   readonly screenVisionShowDisclosure: boolean;
   readonly screenVisionCodingInstruction: string;
   readonly screenVisionDebuggingInstruction: string;
+  readonly liveScreenEnabled: boolean;
+  readonly liveScreenStatusLabel: string;
   readonly updaterSnapshot: DesktopUpdaterSnapshot;
   readonly updaterBusy: boolean;
   readonly updaterActionMessage: string | null;
@@ -101,6 +105,7 @@ export interface AssistantContentProps {
   readonly onCopySuggestion: () => void;
   readonly onDismissSuggestion: () => void;
   readonly onOpenScreenCapture: () => void;
+  readonly onToggleLiveScreen: () => void;
   readonly onCancelScreenCapturePicker: () => void;
   readonly onSelectScreenCaptureSource: (sourceId: string) => void;
   readonly onCaptureScreen: () => void;
@@ -155,6 +160,8 @@ export function AssistantContent({
   screenVisionShowDisclosure,
   screenVisionCodingInstruction,
   screenVisionDebuggingInstruction,
+  liveScreenEnabled,
+  liveScreenStatusLabel,
   updaterSnapshot,
   updaterBusy,
   updaterActionMessage,
@@ -205,6 +212,7 @@ export function AssistantContent({
   onCopySuggestion,
   onDismissSuggestion,
   onOpenScreenCapture,
+  onToggleLiveScreen,
   onCancelScreenCapturePicker,
   onSelectScreenCaptureSource,
   onCaptureScreen,
@@ -248,18 +256,24 @@ export function AssistantContent({
       ) : null}
 
       {authSnapshot.phase === 'initializing' ? (
-        <Card>
-          <CardContent className="py-8">
-            <p className="text-center text-sm text-muted-foreground" role="status">
+        <div className="cue-rise flex flex-1 flex-col items-center justify-center gap-5">
+          <div className="cue-halo cue-float">
+            <CueMark className="size-16" />
+          </div>
+          <div className="flex flex-col items-center gap-2">
+            <p className="text-sm font-medium text-foreground" role="status">
               Checking your session…
             </p>
-          </CardContent>
-        </Card>
+            <div className="flex w-32 flex-col gap-1.5" aria-hidden="true">
+              <div className="cue-shimmer h-1" />
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {authSnapshot.phase === 'error' ? (
-        <Card>
-          <CardContent className="py-6">
+        <Card className="cue-rise">
+          <CardContent className="py-2">
             <Stack gap="md">
               <Alert variant="destructive" role="alert">
                 <AlertTitle>Connection issue</AlertTitle>
@@ -277,7 +291,7 @@ export function AssistantContent({
       ) : null}
 
       {authSnapshot.phase === 'signed-out' || authSnapshot.phase === 'authenticating' ? (
-        <div className="overflow-auto">
+        <div className="-mx-3 overflow-auto px-3">
           <SignInForm
             pending={authSnapshot.phase === 'authenticating'}
             errorMessage={authSnapshot.errorMessage}
@@ -322,6 +336,8 @@ export function AssistantContent({
                   screenVisionShowDisclosure={screenVisionShowDisclosure}
                   screenVisionCodingInstruction={screenVisionCodingInstruction}
                   screenVisionDebuggingInstruction={screenVisionDebuggingInstruction}
+                  liveScreenEnabled={liveScreenEnabled}
+                  liveScreenStatusLabel={liveScreenStatusLabel}
                   busy={
                     assistanceSnapshot.phase === 'evaluating' ||
                     assistanceSnapshot.phase === 'generating' ||
@@ -342,6 +358,7 @@ export function AssistantContent({
                   onClientFollowUpDraft={onClientFollowUpDraft}
                   onCopy={onCopySuggestion}
                   onOpenScreenCapture={onOpenScreenCapture}
+                  onToggleLiveScreen={onToggleLiveScreen}
                   onCancelScreenCapturePicker={onCancelScreenCapturePicker}
                   onSelectScreenCaptureSource={onSelectScreenCaptureSource}
                   onCaptureScreen={onCaptureScreen}
@@ -370,10 +387,7 @@ export function AssistantContent({
                   onLanguageBarrierCopyText={onLanguageBarrierCopyText}
                 />
               ) : activeView === 'history' ? (
-                <ConversationHistoryPanel
-                  history={conversationHistory}
-                  onBack={onOpenAssistant}
-                />
+                <ConversationHistoryPanel history={conversationHistory} onBack={onOpenAssistant} />
               ) : activeView === 'profile' ? (
                 <ProfessionalProfilePanel
                   user={authSnapshot.user}
@@ -395,7 +409,7 @@ export function AssistantContent({
                   onBack={onOpenAssistant}
                 />
               ) : (
-                <div className="min-h-0 flex-1 space-y-4 overflow-auto">
+                <div className="cue-rise -mx-3 min-h-0 flex-1 overflow-auto px-3">
                   <SettingsPanel
                     assistance={assistanceSnapshot}
                     audio={audioSourceSnapshot}
@@ -422,15 +436,17 @@ export function AssistantContent({
                     onLanguageBarrierSourceChange={onLanguageBarrierSourceChange}
                     onLanguageBarrierComprehensionChange={onLanguageBarrierComprehensionChange}
                     onLanguageBarrierReplyChange={onLanguageBarrierReplyChange}
-                  />
-                  <UpdaterPanel
-                    snapshot={updaterSnapshot}
-                    busy={updaterBusy}
-                    actionMessage={updaterActionMessage}
-                    onCheck={onUpdaterCheck}
-                    onDownload={onUpdaterDownload}
-                    onInstall={onUpdaterInstall}
-                  />
+                  >
+                    <UpdaterPanel
+                      snapshot={updaterSnapshot}
+                      busy={updaterBusy}
+                      actionMessage={updaterActionMessage}
+                      onCheck={onUpdaterCheck}
+                      onDownload={onUpdaterDownload}
+                      onInstall={onUpdaterInstall}
+                    />
+                    <SettingsAbout version={updaterSnapshot.currentVersion} />
+                  </SettingsPanel>
                 </div>
               )}
             </>

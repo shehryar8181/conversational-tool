@@ -31,7 +31,7 @@ function createMockApi(overrides?: {
 
   return {
     getApplicationInfo: vi.fn(async () => ({
-      productName: 'Conversational Tool',
+      productName: 'Cue',
       version: '0.0.0',
       environment: 'development' as const,
     })),
@@ -125,7 +125,13 @@ function createMockApi(overrides?: {
       discard: vi.fn(async () => ({ ok: true as const, discarded: false })),
     },
     conversationHistory: {
-      list: vi.fn(async () => ({ ok: true as const, sessions: [], page: 1, pageSize: 20, total: 0 })),
+      list: vi.fn(async () => ({
+        ok: true as const,
+        sessions: [],
+        page: 1,
+        pageSize: 20,
+        total: 0,
+      })),
       get: vi.fn(async () => ({ ok: false as const, message: 'not implemented in mock' })),
       ensureSession: vi.fn(async () => ({ ok: true as const })),
       endSession: vi.fn(async () => ({ ok: true as const })),
@@ -295,7 +301,7 @@ describe('AssistantShell', () => {
 
     render(<AssistantShell />);
 
-    expect(await screen.findAllByText('Conversational Tool')).not.toHaveLength(0);
+    expect(await screen.findAllByText('Cue')).not.toHaveLength(0);
     expect(await screen.findByLabelText(/^email/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^sign in$/i })).toBeInTheDocument();
     expect(screen.queryByText(/not available yet/i)).not.toBeInTheDocument();

@@ -1,9 +1,18 @@
 'use client';
 
+import { ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Stack } from '@project/ui';
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Stack,
+} from '@project/ui';
 
 import { Banner } from '../../../components/feedback/banner';
 import { PasswordField } from '../../../components/forms/password-field';
@@ -52,9 +61,7 @@ export function AccountSecurityPanel() {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      setSuccess(
-        'Password updated. Other sessions were revoked; this session remains signed in.',
-      );
+      setSuccess('Password updated. Other sessions were revoked; this session remains signed in.');
     } catch {
       setError('Unable to change password.');
     } finally {
@@ -65,6 +72,8 @@ export function AccountSecurityPanel() {
   return (
     <Stack gap="md">
       <PageHeader
+        icon={ShieldCheck}
+        eyebrow="Your account"
         title="Security"
         subtitle="Password and session controls for your account. Email changes are not available in this portal."
       />
@@ -128,7 +137,8 @@ export function AccountSecurityPanel() {
         <CardHeader>
           <CardTitle className="text-base">Sessions &amp; devices</CardTitle>
           <CardDescription>
-            Revocation uses the existing account session and device services. Tokens are never shown.
+            Revocation uses the existing account session and device services. Tokens are never
+            shown.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">

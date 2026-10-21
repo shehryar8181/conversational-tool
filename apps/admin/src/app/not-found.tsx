@@ -1,27 +1,22 @@
 import Link from 'next/link';
+import { Compass } from 'lucide-react';
 
-import { Button, Card, CardContent, CardHeader, CardTitle, Stack } from '@project/ui';
+import { Button } from '@project/ui';
 
+import { PublicPanel } from '../components/layout/public-panel';
 import { routes } from '../lib/routes/routes';
 
 export default function NotFound() {
   return (
-    <main className="public-shell">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl tracking-tight">Page not found</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Stack gap="md">
-            <p className="text-sm text-muted-foreground">
-              That administration route does not exist.
-            </p>
-            <Button variant="outline" asChild>
-              <Link href={routes.home}>Return home</Link>
-            </Button>
-          </Stack>
-        </CardContent>
-      </Card>
-    </main>
+    <PublicPanel icon={Compass} eyebrow="404" title="Page not found">
+      <p className="text-center text-sm text-muted-foreground">
+        That administration route does not exist.
+      </p>
+      <Button variant="outline" asChild>
+        <Link href={routes.home} className="text-foreground no-underline hover:no-underline">
+          Return home
+        </Link>
+      </Button>
+    </PublicPanel>
   );
 }

@@ -1,6 +1,8 @@
 'use client';
 
-import { Button, Card, CardContent, CardHeader, CardTitle, Stack } from '@project/ui';
+import { RotateCcw, TriangleAlert } from 'lucide-react';
+
+import { Button } from '@project/ui';
 
 export default function ErrorPage({
   reset,
@@ -9,22 +11,23 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   return (
-    <div className="public-shell">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl tracking-tight">Something went wrong</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Stack gap="md">
-            <p className="text-sm text-muted-foreground">
-              An unexpected error occurred. Please try again.
-            </p>
-            <Button type="button" onClick={reset}>
-              Try again
-            </Button>
-          </Stack>
-        </CardContent>
-      </Card>
+    <div className="cue-canvas public-shell">
+      <div className="cue-aurora" aria-hidden="true">
+        <span />
+      </div>
+      <div className="cue-surface cue-rise p-8 text-center">
+        <span className="cue-icon-tile mx-auto" aria-hidden="true">
+          <TriangleAlert />
+        </span>
+        <h1 className="mt-5 text-2xl font-semibold tracking-[-0.03em]">Something went wrong</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          An unexpected error occurred. Please try again.
+        </p>
+        <Button type="button" className="mt-6" onClick={reset}>
+          <RotateCcw aria-hidden="true" />
+          Try again
+        </Button>
+      </div>
     </div>
   );
 }

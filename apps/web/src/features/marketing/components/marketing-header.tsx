@@ -1,16 +1,18 @@
 'use client';
 
+import { ArrowUpRight, Menu, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import { Button, cn } from '@project/ui';
-
+import { CueMark } from '../../../brand/cue-mark';
 import { routes } from '../../../lib/routes/routes';
+import { EASE_OUT, gsap, prefersReducedMotion, useGSAP } from '../motion/gsap';
+import { Magnetic } from '../motion/magnetic';
+import { useLenis } from '../motion/smooth-scroll';
 import { PRODUCT_NAME } from '../content/product-claims';
 
-const navLinks = [
-  { href: routes.home, label: 'Home' },
+export const MARKETING_NAV = [
   { href: routes.product, label: 'Product' },
   { href: routes.useCases, label: 'Use cases' },
   { href: routes.howItWorks, label: 'How it works' },
@@ -20,59 +22,119 @@ const navLinks = [
 
 export function MarketingHeader() {
   const pathname = usePathname();
+  const lenis = useLenis();
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const overlayRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 24);
+      setHidden(y > 320 && y > last + 4);
+      if (y < last - 4) setHidden(false);
+      last = y;
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (open) lenis?.stop();
+    else lenis?.start();
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, lenis]);
+
+  useGSAP(
+    () => {
+      if (!open || !overlayRef.current || prefersReducedMotion()) return;
+      gsap.from(overlayRef.current.querySelectorAll('[data-menu-item]'), {
+        yPercent: 120,
+        duration: 0.9,
+        ease: EASE_OUT,
+        stagger: 0.05,
+      });
+    },
+    { dependencies: [open], scope: overlayRef },
+  );
 
   return (
-    <header className="relative border-b border-border/80 bg-background/90 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4">
-        <Link
-          href={routes.home}
-          className="text-lg font-semibold tracking-tight text-foreground no-underline hover:no-underline"
-        >
-          {PRODUCT_NAME}
+    <header className="mk-header" data-scrolled={scrolled} data-hidden={hidden && !open}>
+      <div className="mk-container mk-header__bar flex items-center gap-6">
+        <Link href={routes.home} className="mk-logo" aria-label={`${PRODUCT_NAME} home`}>
+          <CueMark className="size-8" />
+          <span>{PRODUCT_NAME}</span>
         </Link>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="md:hidden"
-          aria-expanded={open}
-          aria-controls="marketing-nav"
-          onClick={() => setOpen((value) => !value)}
-        >
-          Menu
-        </Button>
-        <nav
-          id="marketing-nav"
-          className={cn(
-            'absolute left-0 right-0 top-[3.75rem] z-20 border-b border-border bg-background px-4 py-3 md:static md:flex md:items-center md:gap-1 md:border-0 md:bg-transparent md:p-0',
-            open ? 'flex flex-col gap-1' : 'hidden md:flex',
-          )}
-          aria-label="Marketing"
-        >
-          {navLinks.map((link) => (
+
+        <nav aria-label="Marketing" className="mk-nav hidden lg:flex">
+          {MARKETING_NAV.map((item) => (
             <Link
-              key={link.href}
-              href={link.href}
-              onClick={() => setOpen(false)}
-              className={cn(
-                'rounded-md px-3 py-2 text-sm text-foreground no-underline hover:bg-accent hover:no-underline',
-                pathname === link.href && 'bg-accent font-medium',
-              )}
+              key={item.href}
+              href={item.href}
+              className="mk-nav__link"
+              aria-current={pathname === item.href ? 'page' : undefined}
             >
-              {link.label}
+              {item.label}
             </Link>
           ))}
-          <div className="mt-2 flex flex-wrap gap-2 md:mt-0 md:ml-3">
-            <Button variant="ghost" size="sm" asChild>
-              <Link href={routes.login}>Sign in</Link>
-            </Button>
-            <Button size="sm" asChild>
-              <Link href={routes.register}>Create account</Link>
-            </Button>
-          </div>
         </nav>
+
+        <div className="relative z-[2] ml-auto flex items-center gap-2">
+          <Link href={routes.login} className="mk-link-quiet">
+            Sign in
+          </Link>
+          <Magnetic>
+            <Link
+              href={routes.register}
+              className="mk-btn mk-btn--light mk-btn--sm hidden sm:inline-flex"
+            >
+              Get started
+              <ArrowUpRight className="size-4" aria-hidden="true" />
+            </Link>
+          </Magnetic>
+          <button
+            type="button"
+            className="mk-icon-btn lg:hidden"
+            aria-expanded={open}
+            aria-controls="marketing-menu"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? <X className="size-5" /> : <Menu className="size-5" />}
+          </button>
+        </div>
       </div>
+
+      {open ? (
+        <div ref={overlayRef} id="marketing-menu" className="mk-menu lg:hidden">
+          <nav aria-label="Marketing mobile" className="mk-container flex flex-col gap-1 pt-28">
+            {MARKETING_NAV.map((item, index) => (
+              <span key={item.href} className="overflow-hidden">
+                <Link href={item.href} className="mk-menu__link" data-menu-item>
+                  <span className="mk-menu__index">{String(index + 1).padStart(2, '0')}</span>
+                  {item.label}
+                </Link>
+              </span>
+            ))}
+            <span className="mt-10 overflow-hidden">
+              <Link href={routes.register} className="mk-btn mk-btn--brand" data-menu-item>
+                Create your account
+                <ArrowUpRight className="size-4" aria-hidden="true" />
+              </Link>
+            </span>
+          </nav>
+        </div>
+      ) : null}
     </header>
   );
 }
