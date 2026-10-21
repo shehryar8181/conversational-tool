@@ -66,4 +66,34 @@ describe('loadAuthConfig', () => {
     setBaseAuthEnv({ AUTH_TRUSTED_ORIGINS: '*' });
     expect(() => loadAuthConfig({ environment: 'development' })).toThrow(/wildcard/);
   });
+
+  it('defaults AUTH_RATE_LIMIT_ENABLED to true when unset', () => {
+    setBaseAuthEnv({ AUTH_RATE_LIMIT_ENABLED: undefined });
+    const config = loadAuthConfig({ environment: 'development' });
+    expect(config.rateLimitEnabled).toBe(true);
+  });
+
+  it('allows disabling rate limits outside production', () => {
+    setBaseAuthEnv({ AUTH_RATE_LIMIT_ENABLED: 'false' });
+    const config = loadAuthConfig({ environment: 'development' });
+    expect(config.rateLimitEnabled).toBe(false);
+  });
+
+  it('rejects production when AUTH_RATE_LIMIT_ENABLED is false', () => {
+    setBaseAuthEnv({
+      AUTH_REQUIRE_EMAIL_VERIFICATION: 'true',
+      AUTH_EMAIL_DELIVERY_ENABLED: 'true',
+      AUTH_RATE_LIMIT_ENABLED: 'false',
+    });
+    expect(() => loadAuthConfig({ environment: 'production' })).toThrow(
+      /AUTH_RATE_LIMIT_ENABLED must remain enabled in production/,
+    );
+  });
+
+  it('rejects invalid AUTH_RATE_LIMIT_ENABLED values', () => {
+    setBaseAuthEnv({ AUTH_RATE_LIMIT_ENABLED: 'maybe' });
+    expect(() => loadAuthConfig({ environment: 'development' })).toThrow(
+      /Invalid boolean configuration value/,
+    );
+  });
 });

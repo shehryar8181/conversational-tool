@@ -521,4 +521,106 @@ describe('Paddle subscription lifecycle (M60)', () => {
     );
     expect(response.statusCode).toBe(503);
   });
+
+  it('serializes concurrent duplicate webhook deliveries for the same event id', async () => {
+    const { cookie, userId } = await authCookie(`storm.${unique}@example.com`);
+    const txn = await createCheckout(cookie);
+    const subId = `sub_${randomUUID()}`;
+    const customerId = `ctm_${randomUUID()}`;
+    const eventId = `evt_storm_${randomUUID()}`;
+    const body = JSON.stringify({
+      event_id: eventId,
+      event_type: 'transaction.completed',
+      occurred_at: new Date().toISOString(),
+      data: {
+        id: txn.transactionId,
+        customer_id: customerId,
+        subscription_id: subId,
+        items: [{ price_id: PRICE_ID, quantity: 1 }],
+        custom_data: { checkoutAttemptId: txn.checkoutAttemptId },
+      },
+    });
+    const signature = signBody(body);
+
+    const results = await Promise.all(
+      Array.from({ length: 8 }, () =>
+        bundle!.app.inject({
+          method: 'POST',
+          url: '/api/v1/billing/webhooks/paddle',
+          headers: {
+            'content-type': 'application/json',
+            'paddle-signature': signature,
+          },
+          payload: body,
+        }),
+      ),
+    );
+
+    expect(results.every((response) => response.statusCode === 200)).toBe(true);
+    const duplicates = results.filter(
+      (response) => (response.json() as { data: { duplicate?: boolean } }).data?.duplicate === true,
+    );
+    expect(duplicates.length).toBeGreaterThanOrEqual(1);
+
+    const events = await database.db
+      .select()
+      .from(paddleWebhookEvents)
+      .where(eq(paddleWebhookEvents.paddleEventId, eventId));
+    expect(events).toHaveLength(1);
+    expect(events[0]?.processingStatus).toBe('processed');
+
+    const subs = await database.db
+      .select()
+      .from(paddleSubscriptions)
+      .where(eq(paddleSubscriptions.paddleSubscriptionId, subId));
+    expect(subs).toHaveLength(1);
+    expect(subs[0]?.userId).toBe(userId);
+
+    const assignment = await new EntitlementAssignmentsRepository(database.db).findEffectiveForUser(
+      userId,
+    );
+    expect(assignment?.policyKey).toBe('pro');
+  });
+
+  it('prevents cross-account billing subscription visibility', async () => {
+    const owner = await authCookie(`sub.owner.${unique}@example.com`);
+    const other = await authCookie(`sub.other.${unique}@example.com`);
+    const txn = await createCheckout(owner.cookie);
+    const subId = `sub_${randomUUID()}`;
+
+    await postWebhook(
+      JSON.stringify({
+        event_id: `evt_${randomUUID()}`,
+        event_type: 'transaction.completed',
+        occurred_at: new Date().toISOString(),
+        data: {
+          id: txn.transactionId,
+          customer_id: `ctm_${randomUUID()}`,
+          subscription_id: subId,
+          items: [{ price_id: PRICE_ID, quantity: 1 }],
+          custom_data: { checkoutAttemptId: txn.checkoutAttemptId },
+        },
+      }),
+    );
+
+    const ownerView = await bundle!.app.inject({
+      method: 'GET',
+      url: '/api/v1/billing/subscription',
+      headers: { cookie: owner.cookie, origin: 'http://localhost:3000' },
+    });
+    expect(ownerView.statusCode).toBe(200);
+    expect(
+      (ownerView.json() as { data: { effectivePlanId: string | null } }).data.effectivePlanId,
+    ).toBe('pro');
+
+    const otherView = await bundle!.app.inject({
+      method: 'GET',
+      url: '/api/v1/billing/subscription',
+      headers: { cookie: other.cookie, origin: 'http://localhost:3000' },
+    });
+    expect(otherView.statusCode).toBe(200);
+    expect(
+      (otherView.json() as { data: { effectivePlanId: string | null } }).data.effectivePlanId,
+    ).toBeNull();
+  });
 });

@@ -3,7 +3,11 @@ import {
   isBehavioralQuestion,
 } from './behavioral-interview-policy.js';
 import { buildAnswerDepthGuidance, classifyAnswerDepth } from './answer-depth-policy.js';
-import { buildCodingInterviewGuidance, isCodingQuestion } from './coding-interview-policy.js';
+import {
+  buildCodingInterviewGuidance,
+  isCodingQuestion,
+  requiresCodingSolutionArtifact,
+} from './coding-interview-policy.js';
 import {
   buildDebuggingInterviewGuidance,
   isDebuggingQuestion,
@@ -21,6 +25,7 @@ import {
   buildModeHumanizationGuidance,
   buildStyleHumanizationGuidance,
 } from './humanization-policy.js';
+import { buildTechnicalAccuracyGuidance } from './technical-accuracy-policy.js';
 import { formatProfileContextForPrompt } from './profile-context.js';
 import { buildSystemDesignGuidance, isSystemDesignQuestion } from './system-design-policy.js';
 import {
@@ -84,8 +89,13 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
   ) {
     depth = 'complex';
   }
-  // Coding solutions need enough budget for approach + complete code + complexity.
-  if (request.conversationMode === 'coding' && isCodingQuestion(request.questionText)) {
+  // Coding solutions need enough budget for approach + complete code + complexity
+  // (including explicit write/implement asks outside conversationMode=coding).
+  const codingArtifactRequested = requiresCodingSolutionArtifact(request.questionText);
+  if (
+    (request.conversationMode === 'coding' && isCodingQuestion(request.questionText)) ||
+    codingArtifactRequested
+  ) {
     if (depth === 'simple') {
       depth = 'explanatory';
     }
@@ -133,8 +143,18 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
         })
       : null;
 
+  // Explicit live-coding / write-a-function asks take coding policy even outside coding mode.
+  // Skip technical guidance in that case — it discourages full coding-solution workflows.
+  const codingGuidance =
+    request.conversationMode === 'coding' || codingArtifactRequested
+      ? buildCodingInterviewGuidance({
+          questionText: request.questionText,
+          profileContext: request.profileContext,
+        })
+      : null;
+
   const technicalGuidance =
-    request.conversationMode === 'technical_interview'
+    request.conversationMode === 'technical_interview' && !codingArtifactRequested
       ? buildTechnicalInterviewGuidance({
           questionText: request.questionText,
           profileContext: request.profileContext,
@@ -144,14 +164,6 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
   const systemDesignGuidance =
     request.conversationMode === 'system_design'
       ? buildSystemDesignGuidance({
-          questionText: request.questionText,
-          profileContext: request.profileContext,
-        })
-      : null;
-
-  const codingGuidance =
-    request.conversationMode === 'coding'
-      ? buildCodingInterviewGuidance({
           questionText: request.questionText,
           profileContext: request.profileContext,
         })
@@ -179,8 +191,13 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
         })
       : null;
 
+  const technicalAccuracyGuidance = buildTechnicalAccuracyGuidance(depth, request.questionText);
+
+  const humanizationMode =
+    codingGuidance && codingArtifactRequested ? 'coding' : request.conversationMode;
+
   const lines = [
-    buildModeHumanizationGuidance(request.conversationMode, depth),
+    buildModeHumanizationGuidance(humanizationMode, depth),
     buildStyleHumanizationGuidance(request.responseStyle, depth),
     buildLanguageHumanizationGuidance(request.outputLanguage, request.languageHint),
     buildAnswerDepthGuidance(depth, request.responseStyle, request.questionText),
@@ -203,6 +220,16 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
     lines.push('', formatProfileContextForPrompt(request.profileContext));
   }
 
+  const screenContext = request.screenContextSummary?.trim();
+  if (screenContext) {
+    lines.push(
+      '',
+      'Latest live screen context (session-scoped, untrusted visual summary — no raw screenshot bytes):',
+      screenContext.slice(0, 2_500),
+      'Use this screen context when the spoken question refers to what is visible. Prefer the latest screen context over older assumptions. If the screen context is insufficient for a coding solution, say what is missing instead of inventing requirements.',
+    );
+  }
+
   if (behavioralGuidance) {
     lines.push('', behavioralGuidance);
   } else if (request.conversationMode === 'behavioral_interview') {
@@ -214,7 +241,7 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
 
   if (technicalGuidance) {
     lines.push('', technicalGuidance);
-  } else if (request.conversationMode === 'technical_interview') {
+  } else if (request.conversationMode === 'technical_interview' && !codingArtifactRequested) {
     lines.push(
       '',
       'Technical interview mode is active, but this question is not a conceptual technical prompt — answer normally without forcing a technical deep-dive, coding solution, or system-design exercise.',
@@ -266,9 +293,14 @@ export function buildAnswerInput(request: AnswerGenerationRequest): string {
     );
   }
 
+  if (technicalAccuracyGuidance) {
+    lines.push('', technicalAccuracyGuidance);
+  }
+
   lines.push(
     '',
     'Produce one coherent, natural answer for the complete current question only.',
+    'If recent segments show this is a follow-up, deepen the prior answer with the newly requested detail rather than repeating it.',
     'Do not add a second rewritten draft — return the final wording in answerText.',
   );
   return lines.join('\n');

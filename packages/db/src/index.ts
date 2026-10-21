@@ -75,6 +75,8 @@ export {
   EntitlementAssignmentsRepository,
   acquireUserQuotaLock,
   advisoryLockKeyForUser,
+  acquirePaddleWebhookEventLock,
+  advisoryLockKeyForPaddleEventId,
 } from './repositories/entitlement-assignments-repository.js';
 export {
   AiQuotaReservationsRepository,

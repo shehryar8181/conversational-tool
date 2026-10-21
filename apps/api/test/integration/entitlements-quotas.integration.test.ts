@@ -214,4 +214,72 @@ describe('Entitlements and quotas (M38)', () => {
     });
     expect(a.attemptId).toBe(b.attemptId);
   });
+
+  it('admits exactly one of many concurrent contenders for the last quota unit', async () => {
+    const { userId } = await authCookie(`lastslot.${unique}@example.com`);
+    const assignments = new EntitlementAssignmentsRepository(app().app.appContext.database.db);
+    await assignments.upsertAssignment({
+      userId,
+      policyKey: TEST_RESTRICTED_ENTITLEMENT_POLICY.key,
+      source: 'test',
+    });
+
+    // Consume all but one request attempt (policy limit is 2 / day).
+    const admission = new QuotaAdmissionService({
+      db: app().app.appContext.database.db,
+      logger: app().app.appContext.logger,
+    });
+    await admission.admit({
+      userId,
+      feature: 'answer_generation',
+      operation: 'text_generation',
+      attemptId: randomUUID(),
+      reservedOutputTokens: 10,
+    });
+
+    const racing = await Promise.allSettled(
+      Array.from({ length: 6 }, () =>
+        admission.admit({
+          userId,
+          feature: 'answer_generation',
+          operation: 'text_generation',
+          attemptId: randomUUID(),
+          reservedOutputTokens: 10,
+        }),
+      ),
+    );
+
+    const admitted = racing.filter((result) => result.status === 'fulfilled');
+    const exceeded = racing.filter(
+      (result) =>
+        result.status === 'rejected' &&
+        result.reason &&
+        typeof result.reason === 'object' &&
+        'code' in result.reason &&
+        (result.reason as { code: string }).code === 'QUOTA_EXCEEDED',
+    );
+    expect(admitted).toHaveLength(1);
+    expect(exceeded).toHaveLength(5);
+  });
+
+  it('ignores client-supplied forged userId on entitlement reads', async () => {
+    const a = await authCookie(`forge.a.${unique}@example.com`);
+    const b = await authCookie(`forge.b.${unique}@example.com`);
+    const assignments = new EntitlementAssignmentsRepository(app().app.appContext.database.db);
+    await assignments.upsertAssignment({
+      userId: a.userId,
+      policyKey: TEST_RESTRICTED_ENTITLEMENT_POLICY.key,
+      source: 'test',
+    });
+
+    const response = await app().app.inject({
+      method: 'GET',
+      url: `/api/v1/me/entitlements?userId=${a.userId}`,
+      headers: { cookie: b.cookie, origin: 'http://localhost:3000' },
+    });
+    expect(response.statusCode).toBe(200);
+    const data = response.json().data;
+    // B must see B's default policy, not A's restricted assignment via query tampering.
+    expect(data.policyKey).toBe('default');
+  });
 });

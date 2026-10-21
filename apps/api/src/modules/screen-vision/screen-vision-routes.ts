@@ -53,11 +53,24 @@ function mapAssistanceError(error: unknown): never {
         throw new ApiError('DEPENDENCY_UNAVAILABLE', 'Vision analysis timed out. Try again.');
       case 'ASSISTANCE_CANCELLED':
         throw new ApiError('CONFLICT', 'Vision analysis was canceled.');
-      case 'ASSISTANCE_PROVIDER_REJECTED':
+      case 'ASSISTANCE_PROVIDER_REJECTED': {
+        if (error.category === 'provider_auth') {
+          throw new ApiError(
+            'DEPENDENCY_UNAVAILABLE',
+            'The AI provider rejected authentication for this vision request. Check the server API key.',
+          );
+        }
+        if (error.category === 'unsupported_configuration') {
+          throw new ApiError(
+            'BAD_REQUEST',
+            'The AI provider rejected this image request. Confirm OPENAI_VISION_MODEL (or OPENAI_MODEL) supports image input and that the server is using the vision routing path.',
+          );
+        }
         throw new ApiError(
           'BAD_REQUEST',
-          'The configured AI model rejected the image request. Use a vision-capable model.',
+          'The AI provider rejected this image request. Try again or check the model configuration.',
         );
+      }
       case 'ASSISTANCE_INVALID_SETTINGS':
         throw new ApiError(
           'VALIDATION_ERROR',

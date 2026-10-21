@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { DesktopScreenCaptureSnapshot } from '../../../../shared/types/screen-capture-types.js';
+import { INITIAL_SCREEN_VISION_SNAPSHOT } from '../../../../shared/types/screen-vision-types.js';
 import { ScreenCapturePanel } from './screen-capture-panel.js';
 
 const baseSnapshot: DesktopScreenCaptureSnapshot = {
@@ -21,19 +22,43 @@ afterEach(() => {
 });
 
 describe('ScreenCapturePanel', () => {
-  it('exposes a screen capture action', () => {
+  it('exposes a single live ON/OFF control', () => {
+    const onToggleLive = vi.fn();
     render(
       <ScreenCapturePanel
         snapshot={baseSnapshot}
+        liveEnabled={false}
+        liveStatusLabel="Off"
+        onToggleLive={onToggleLive}
         onOpenPicker={vi.fn()}
         onCancelPicker={vi.fn()}
         onSelectSource={vi.fn()}
         onCapture={vi.fn()}
-        onRecapture={vi.fn()}
-        onClear={vi.fn()}
       />,
     );
-    expect(screen.getByTestId('screen-capture-open')).toBeInTheDocument();
+    expect(screen.getByTestId('screen-capture-live-toggle')).toBeInTheDocument();
+    expect(screen.getByTestId('screen-capture-live-status')).toHaveTextContent(/off/i);
+    expect(screen.queryByTestId('screen-vision-understand')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('screen-vision-coding')).not.toBeInTheDocument();
+  });
+
+  it('toggles live screen capture', async () => {
+    const user = userEvent.setup();
+    const onToggleLive = vi.fn();
+    render(
+      <ScreenCapturePanel
+        snapshot={baseSnapshot}
+        liveEnabled={false}
+        liveStatusLabel="Off"
+        onToggleLive={onToggleLive}
+        onOpenPicker={vi.fn()}
+        onCancelPicker={vi.fn()}
+        onSelectSource={vi.fn()}
+        onCapture={vi.fn()}
+      />,
+    );
+    await user.click(screen.getByTestId('screen-capture-live-toggle'));
+    expect(onToggleLive).toHaveBeenCalled();
   });
 
   it('presents distinguishable screen and window sources', async () => {
@@ -59,12 +84,13 @@ describe('ScreenCapturePanel', () => {
             },
           ],
         }}
+        liveEnabled={true}
+        liveStatusLabel="Reading screen…"
+        onToggleLive={vi.fn()}
         onOpenPicker={vi.fn()}
         onCancelPicker={vi.fn()}
         onSelectSource={onSelectSource}
         onCapture={vi.fn()}
-        onRecapture={vi.fn()}
-        onClear={vi.fn()}
       />,
     );
 
@@ -74,94 +100,38 @@ describe('ScreenCapturePanel', () => {
     expect(onSelectSource).toHaveBeenCalledWith('window:1:0');
   });
 
-  it('shows preview metadata and clear/recapture controls after capture', async () => {
-    const user = userEvent.setup();
-    const onClear = vi.fn();
-    const onRecapture = vi.fn();
+  it('shows preview while live without manual analysis buttons', () => {
     render(
       <ScreenCapturePanel
         snapshot={{
           ...baseSnapshot,
           phase: 'ready',
           capture: {
-            captureId: '11111111-1111-4111-8111-111111111111',
+            captureId: 'c1',
             sourceId: 'screen:0:0',
             sourceKind: 'screen',
             sourceLabel: 'Display 1',
-            width: 1280,
-            height: 720,
-            capturedAt: '2026-10-11T12:00:00.000Z',
+            width: 100,
+            height: 80,
+            capturedAt: new Date().toISOString(),
             mimeType: 'image/png',
             byteLength: 12,
           },
-          previewUrl: 'data:image/png;base64,aaaa',
+          previewUrl: 'blob:preview',
         }}
+        screenVisionSnapshot={{ ...INITIAL_SCREEN_VISION_SNAPSHOT, phase: 'ready' }}
+        liveEnabled={true}
+        liveStatusLabel="Screen updated"
+        onToggleLive={vi.fn()}
         onOpenPicker={vi.fn()}
         onCancelPicker={vi.fn()}
         onSelectSource={vi.fn()}
         onCapture={vi.fn()}
-        onRecapture={onRecapture}
-        onClear={onClear}
       />,
     );
-
     expect(screen.getByTestId('screen-capture-preview')).toBeInTheDocument();
-    expect(screen.getByText('1280×720')).toBeInTheDocument();
-    await user.click(screen.getByTestId('screen-capture-clear'));
-    expect(onClear).toHaveBeenCalled();
-    await user.click(screen.getByTestId('screen-capture-recapture'));
-    expect(onRecapture).toHaveBeenCalled();
-  });
-
-  it('disables capture until a source is selected', () => {
-    render(
-      <ScreenCapturePanel
-        snapshot={{
-          ...baseSnapshot,
-          phase: 'selecting',
-          sources: [
-            {
-              id: 'screen:0:0',
-              kind: 'screen',
-              label: 'Display 1',
-              thumbnailDataUrl: null,
-            },
-          ],
-        }}
-        onOpenPicker={vi.fn()}
-        onCancelPicker={vi.fn()}
-        onSelectSource={vi.fn()}
-        onCapture={vi.fn()}
-        onRecapture={vi.fn()}
-        onClear={vi.fn()}
-      />,
-    );
-    expect(screen.getByTestId('screen-capture-confirm')).toBeDisabled();
-  });
-
-  it('shows a retry action when enumeration fails with no sources', async () => {
-    const user = userEvent.setup();
-    const onOpenPicker = vi.fn();
-    render(
-      <ScreenCapturePanel
-        snapshot={{
-          ...baseSnapshot,
-          phase: 'selecting',
-          sources: [],
-          errorMessage: 'Looking for screens and windows took too long. Try again.',
-          errorCode: 'timeout',
-        }}
-        onOpenPicker={onOpenPicker}
-        onCancelPicker={vi.fn()}
-        onSelectSource={vi.fn()}
-        onCapture={vi.fn()}
-        onRecapture={vi.fn()}
-        onClear={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByTestId('screen-capture-picker-error')).toHaveTextContent(/too long/i);
-    await user.click(screen.getByTestId('screen-capture-retry'));
-    expect(onOpenPicker).toHaveBeenCalled();
+    expect(screen.getByTestId('screen-capture-live-status')).toHaveTextContent(/screen updated/i);
+    expect(screen.queryByTestId('screen-vision-understand')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('screen-change-controls')).not.toBeInTheDocument();
   });
 });

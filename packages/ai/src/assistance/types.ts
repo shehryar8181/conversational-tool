@@ -37,6 +37,11 @@ export interface AssistanceGenerationRequest {
    * Built server-side from the authenticated user; omitted when personalization is off.
    */
   readonly profileFacts?: UserProfileFacts | null;
+  /**
+   * Optional concise screen-understanding summary from live screen capture (no image bytes).
+   * Propagated into answer generation so spoken questions can use visible problem context.
+   */
+  readonly screenContextSummary?: string | null;
   readonly abortSignal?: AbortSignal;
   /** Optional lifecycle hook for evaluating → generating transitions (M17). */
   readonly onPhase?: (phase: 'evaluating' | 'generating') => void;
@@ -58,6 +63,8 @@ export interface AssistanceGenerationResult {
   readonly sourceQuestionText?: string;
   /** Stable answer id from the answer engine (M17). */
   readonly answerId?: string;
+  /** Provider response id for the answer call, when available. */
+  readonly providerRequestId?: string;
   /** Completeness assessment from M15; gates automatic M17 dispatch. */
   readonly utteranceCompleteness?: AssistanceUtteranceCompleteness;
 }

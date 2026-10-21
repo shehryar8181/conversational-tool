@@ -1,0 +1,143 @@
+{
+  "phase": 7,
+  "head": "c2b7874e85dd9e6c87fbabb3924552014a58a0af",
+  "generatedAt": "2026-10-18",
+  "journeys": [
+    {
+      "id": "J7-AUTH-01",
+      "apps": ["web", "api", "postgres"],
+      "coverage": "existing+strengthened",
+      "spec": "apps/web/e2e/auth-session.spec.ts",
+      "result": "PASS",
+      "mode": "browser-e2e"
+    },
+    {
+      "id": "J7-AUTH-02",
+      "apps": ["web", "api", "postgres"],
+      "coverage": "new",
+      "spec": "apps/web/e2e/session-consistency.spec.ts",
+      "result": "PASS",
+      "mode": "browser-e2e",
+      "notes": "Sequential account switch, nested refresh, invalid credentials after register, missing fields"
+    },
+    {
+      "id": "J7-PORTAL-01",
+      "apps": ["web", "api", "postgres"],
+      "coverage": "existing",
+      "spec": "apps/web/e2e/account-portal.spec.ts",
+      "result": "PASS",
+      "mode": "browser-e2e"
+    },
+    {
+      "id": "J7-PORTAL-02",
+      "apps": ["web", "api", "postgres"],
+      "coverage": "strengthened",
+      "spec": "apps/web/e2e/preferences-privacy.spec.ts",
+      "result": "PASS",
+      "mode": "browser-e2e",
+      "notes": "Export status survives reload; deletion UI visible"
+    },
+    {
+      "id": "J7-USAGE-01",
+      "apps": ["web", "api", "postgres"],
+      "coverage": "new",
+      "spec": "apps/web/e2e/session-consistency.spec.ts",
+      "result": "PASS",
+      "mode": "browser-e2e+api",
+      "notes": "Portal policy/usage matches /me/entitlements and /me/usage/summary"
+    },
+    {
+      "id": "J7-BILLING-UI-01",
+      "apps": ["web", "api"],
+      "coverage": "existing",
+      "spec": "apps/web/e2e/billing-checkout.spec.ts",
+      "result": "PASS",
+      "mode": "browser-e2e",
+      "notes": "No live Paddle; checkout unavailable without config"
+    },
+    {
+      "id": "J7-ADMIN-01",
+      "apps": ["admin", "api", "postgres"],
+      "coverage": "existing+strengthened",
+      "spec": "apps/admin/e2e/admin-access.spec.ts",
+      "result": "PASS",
+      "mode": "browser-e2e"
+    },
+    {
+      "id": "J7-AI-WS-01",
+      "apps": ["api", "postgres"],
+      "coverage": "existing+new-stale",
+      "spec": "apps/api/test/integration/assistance.integration.test.ts",
+      "result": "PASS",
+      "mode": "websocket-integration+fake-provider",
+      "notes": "Not Electron UI; FakeConversationAssistanceService + FakeLiveTranscriptionProvider"
+    },
+    {
+      "id": "J7-RT-01",
+      "apps": ["api"],
+      "coverage": "existing",
+      "spec": "apps/api/test/integration/realtime.integration.test.ts",
+      "result": "PASS",
+      "mode": "websocket-integration"
+    },
+    {
+      "id": "J7-DESKTOP-01",
+      "apps": ["desktop", "api", "postgres"],
+      "coverage": "existing",
+      "spec": "apps/desktop/e2e/desktop-auth.spec.ts",
+      "result": "PASS",
+      "mode": "electron-e2e",
+      "notes": "E2E_FAKE_ASSISTANCE=1; no physical mic"
+    },
+    {
+      "id": "J7-DESKTOP-02",
+      "apps": ["desktop", "api", "postgres"],
+      "coverage": "new",
+      "spec": "apps/desktop/e2e/desktop-lifecycle.spec.ts",
+      "result": "PASS",
+      "mode": "electron-e2e",
+      "notes": "Invalid creds, settings persistence, relaunch after sign-out"
+    },
+    {
+      "id": "J7-PADDLE-01",
+      "apps": ["api", "postgres"],
+      "coverage": "existing-phase6",
+      "spec": "paddle-billing + paddle-subscription-lifecycle",
+      "result": "PASS",
+      "mode": "signed-fixture-integration",
+      "notes": "Not live Paddle"
+    },
+    {
+      "id": "J7-PRIVACY-01",
+      "apps": ["db", "api"],
+      "coverage": "existing-phase5/6",
+      "spec": "packages/db/src/privacy/privacy-lifecycle.integration.test.ts",
+      "result": "PASS",
+      "mode": "disposable-pg-integration"
+    },
+    {
+      "id": "J7-SCREEN-01",
+      "apps": ["desktop"],
+      "coverage": "none-e2e",
+      "result": "BLOCKED",
+      "mode": "n/a",
+      "notes": "No safe Electron screen-capture E2E; Phase 4 unit/integration only"
+    },
+    {
+      "id": "J7-MIC-01",
+      "apps": ["desktop"],
+      "coverage": "none",
+      "result": "BLOCKED",
+      "mode": "n/a",
+      "notes": "Physical microphone/system audio not tested"
+    },
+    {
+      "id": "J7-EMAIL-LINK-01",
+      "apps": ["web"],
+      "coverage": "partial",
+      "result": "BLOCKED",
+      "mode": "browser-e2e-partial",
+      "notes": "Forgot-password UI without inbox link oracle (EMAIL_TRANSPORT=unavailable)"
+    }
+  ]
+}

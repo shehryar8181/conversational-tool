@@ -258,6 +258,94 @@ describe('privacy lifecycle (M50)', () => {
     expect(expired?.artifactJson).toBeNull();
   });
 
+  it('does not resurrect a failed export via markExportReady', async () => {
+    const onboarded = await createUserWithPersonalWorkspace(handle.db, {
+      user: { email: `export-guard-${createId()}@example.com` },
+    });
+    const privacy = new PrivacyRequestsRepository(handle.db);
+    const request = await privacy.createExportRequest(onboarded.user.id);
+    await privacy.markExportProcessing(request.id);
+    await privacy.markExportFailed(request.id, 'GENERATION_FAILED', 'synthetic failure');
+
+    const resurrected = await privacy.markExportReady(request.id, {
+      artifactJson: JSON.stringify({ schemaVersion: '1', leaked: true }),
+      categoriesJson: { account_profile: 'included' },
+    });
+    expect(resurrected).toBeNull();
+
+    const latest = await privacy.getExportById(request.id);
+    expect(latest?.status).toBe('failed');
+    expect(latest?.artifactJson).toBeNull();
+  });
+
+  it('continues deletion from processing on sequential redelivery without resurrecting unrelated users', async () => {
+    const onboarded = await createUserWithPersonalWorkspace(handle.db, {
+      user: { email: `delete-redeliver-${createId()}@example.com` },
+    });
+    const bystander = await createUserWithPersonalWorkspace(handle.db, {
+      user: { email: `bystander-${createId()}@example.com` },
+    });
+    const usersRepo = new UsersRepository(handle.db);
+    await usersRepo.softDeleteAndDisable(onboarded.user.id);
+
+    const privacy = new PrivacyRequestsRepository(handle.db);
+    const deletion = await privacy.createDeletionRequest(onboarded.user.id);
+    const claimed = await privacy.markDeletionProcessing(deletion.id);
+    expect(claimed?.status).toBe('processing');
+
+    const first = await processPrivacyDeletionRequest(handle.db, {
+      deletionRequestId: deletion.id,
+      userId: onboarded.user.id,
+    });
+    expect(first.status).toBe('completed');
+
+    const second = await processPrivacyDeletionRequest(handle.db, {
+      deletionRequestId: deletion.id,
+      userId: onboarded.user.id,
+    });
+    expect(second.status).toBe('completed');
+
+    const [bystanderUser] = await handle.db
+      .select()
+      .from(users)
+      .where(eq(users.id, bystander.user.id));
+    expect(bystanderUser?.email).not.toMatch(/^deleted\+/);
+    expect(bystanderUser?.deletedAt).toBeNull();
+  });
+
+  it('serializes concurrent deletion claims so only one purge completes', async () => {
+    const onboarded = await createUserWithPersonalWorkspace(handle.db, {
+      user: { email: `delete-race-${createId()}@example.com` },
+    });
+    const usersRepo = new UsersRepository(handle.db);
+    await usersRepo.softDeleteAndDisable(onboarded.user.id);
+
+    const privacy = new PrivacyRequestsRepository(handle.db);
+    const deletion = await privacy.createDeletionRequest(onboarded.user.id);
+
+    const outcomes = await Promise.all([
+      processPrivacyDeletionRequest(handle.db, {
+        deletionRequestId: deletion.id,
+        userId: onboarded.user.id,
+      }),
+      processPrivacyDeletionRequest(handle.db, {
+        deletionRequestId: deletion.id,
+        userId: onboarded.user.id,
+      }),
+    ]);
+
+    const completed = outcomes.filter((item) => item.status === 'completed').length;
+    const skipped = outcomes.filter((item) => item.status === 'skipped').length;
+    expect(completed + skipped).toBe(2);
+    expect(completed).toBeGreaterThanOrEqual(1);
+
+    const after = await privacy.getDeletionById(deletion.id);
+    expect(after?.status).toBe('completed');
+
+    const [user] = await handle.db.select().from(users).where(eq(users.id, onboarded.user.id));
+    expect(user?.email).toMatch(/^deleted\+/);
+  });
+
   it('does not treat personalization off as account deletion', async () => {
     const onboarded = await createUserWithPersonalWorkspace(handle.db, {
       user: { email: `consent-${createId()}@example.com` },

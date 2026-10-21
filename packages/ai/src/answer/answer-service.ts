@@ -11,6 +11,7 @@ import {
   MAX_ANSWER_CHARS,
   answerModelResultSchema,
   normalizeAnswerResult,
+  recoverTruncatedAnswerPayload,
 } from './result-schema.js';
 import type { AnswerEngine, AnswerGenerationRequest, AnswerGenerationResult } from './types.js';
 import { hasScreenImage } from './vision-understanding-policy.js';
@@ -53,7 +54,9 @@ class AnswerEngineImpl implements AnswerEngine {
         instructions: buildAnswerInstructions(),
         input: buildProviderInput(request),
         maxOutputTokens: plan.maxOutputTokens,
-        operationId: `${request.requestId}:answer`,
+        // Screen/vision must not use `:answer` — that routes to answer_generation
+        // (text catalog entry, often imageInput:false) and falsely rejects vision models.
+        operationId: `${request.requestId}:${resolveAnswerOperationSuffix(request)}`,
         abortSignal: request.abortSignal,
         outputFormat: {
           type: 'json_schema' as const,
@@ -77,20 +80,14 @@ class AnswerEngineImpl implements AnswerEngine {
         throw createAssistanceError('ASSISTANCE_INVALID_MODEL_OUTPUT', 'invalid_output');
       }
 
-      let parsedJson: unknown;
-      try {
-        parsedJson = JSON.parse(rawText) as unknown;
-      } catch {
+      const modelResult = parseAnswerModelPayload(rawText);
+      if (!modelResult) {
         throw createAssistanceError('ASSISTANCE_INVALID_MODEL_OUTPUT', 'invalid_output');
       }
 
-      const validated = answerModelResultSchema.safeParse(parsedJson);
-      if (!validated.success) {
-        throw createAssistanceError('ASSISTANCE_INVALID_MODEL_OUTPUT', 'invalid_output');
-      }
-
-      const normalized = normalizeAnswerResult(validated.data);
-      if (!normalized.answerText || normalized.answerText.length > this.maxAnswerChars) {
+      const normalized = normalizeAnswerResult(modelResult);
+      const answerText = normalized.answerText.slice(0, this.maxAnswerChars).trim();
+      if (!answerText) {
         throw createAssistanceError('ASSISTANCE_INVALID_MODEL_OUTPUT', 'invalid_output');
       }
 
@@ -98,9 +95,10 @@ class AnswerEngineImpl implements AnswerEngine {
         answerId: randomUUID(),
         questionId: request.questionId,
         status: 'completed',
-        answerText: normalized.answerText,
+        answerText,
         responseLanguage: normalized.responseLanguage,
         requiresPersonalization: normalized.requiresPersonalization,
+        providerRequestId: response.providerRequestId,
         usage: response.usage,
       };
     } catch (error) {
@@ -161,6 +159,23 @@ function validateScreenImage(image: AnswerGenerationRequest['screenImage']): voi
   }
 }
 
+/**
+ * Operation-id suffix used by metering + M41 routing.
+ * Vision / screen-coding / screen-debugging must map to image-capable catalog entries.
+ */
+export function resolveAnswerOperationSuffix(request: AnswerGenerationRequest): string {
+  if (!hasScreenImage(request) || !request.screenImage) {
+    return 'answer';
+  }
+  if (request.screenTask === 'coding') {
+    return 'screen-code';
+  }
+  if (request.screenTask === 'debugging') {
+    return 'screen-debug';
+  }
+  return 'vision';
+}
+
 /** Text-only string, or multimodal parts when an explicit screenshot is attached. */
 export function buildProviderInput(
   request: AnswerGenerationRequest,
@@ -175,6 +190,7 @@ export function buildProviderInput(
       type: 'input_image',
       mimeType: request.screenImage.mimeType,
       data: request.screenImage.bytes,
+      detail: 'high',
     },
   ];
 }
@@ -186,6 +202,29 @@ function mapProviderError(error: unknown) {
     });
   }
   return mapCategory(error.category, error);
+}
+
+/**
+ * Parse structured answer JSON; recover truncated payloads instead of hard-failing
+ * when the provider cut off mid-string under the output-token budget.
+ */
+function parseAnswerModelPayload(rawText: string): ReturnType<typeof answerModelResultSchema.parse> | null {
+  try {
+    const parsedJson = JSON.parse(rawText) as unknown;
+    const validated = answerModelResultSchema.safeParse(parsedJson);
+    if (validated.success) {
+      return validated.data;
+    }
+  } catch {
+    // fall through to truncation recovery
+  }
+
+  const recovered = recoverTruncatedAnswerPayload(rawText);
+  if (!recovered) {
+    return null;
+  }
+  const validated = answerModelResultSchema.safeParse(recovered);
+  return validated.success ? validated.data : null;
 }
 
 function mapCategory(category: AiProviderFailureCategory, cause: unknown) {

@@ -264,15 +264,39 @@ push({
   operatorAction: 'Complete mail-domain verification and counsel/product-owner policy approval before public launch.',
 });
 
-// Backup / restore
+// Backup / restore — accepts disposable logical dump/restore evidence only.
+// Offsite storage / PITR remain separate launch blockers even when G09 passes.
+const drillEvidencePath = path.join(
+  root,
+  'infrastructure/ops/readiness-results/backup-restore-drill.json',
+);
+const drillEvidence = readJson(drillEvidencePath);
+const drillOk =
+  drillEvidence?.schemaVersion === 1 &&
+  drillEvidence?.status === 'PASS' &&
+  drillEvidence?.kind === 'logical_pg_dump_restore' &&
+  drillEvidence?.markerVerified === true &&
+  drillEvidence?.notProduction === true &&
+  typeof drillEvidence?.disposableRestoreDatabase === 'string' &&
+  /_restore$/i.test(drillEvidence.disposableRestoreDatabase);
 push({
   id: 'G09_backup_restore',
-  purpose: 'Production backup + disposable restore drill',
+  purpose: 'Disposable backup + restore drill evidence',
   blocksPhaseB: true,
-  status: 'BLOCKED',
-  detail: 'No disposable restore drill evidence was supplied to this preflight.',
-  operatorAction:
-    'Run prod:backup and restore into an isolated *_restore database with --confirm RESTORE before Phase B.',
+  status: drillOk ? 'PASS' : 'BLOCKED',
+  detail: drillOk
+    ? `Disposable logical dump/restore evidence present (${drillEvidence.disposableRestoreDatabase}). Offsite/PITR remain launch prerequisites.`
+    : 'No disposable restore drill evidence was supplied to this preflight.',
+  evidence: drillOk
+    ? {
+        artifactPath: 'infrastructure/ops/readiness-results/backup-restore-drill.json',
+        generatedAt: drillEvidence.generatedAt ?? null,
+        kind: drillEvidence.kind,
+      }
+    : null,
+  operatorAction: drillOk
+    ? 'Retain offsite/encrypted backups and PITR evidence separately before public launch.'
+    : 'Run packages/db backup-restore.integration.test.ts or prod:backup/restore into an isolated *_restore database; write readiness-results/backup-restore-drill.json.',
 });
 
 // Production env file

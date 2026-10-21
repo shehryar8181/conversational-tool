@@ -47,7 +47,8 @@ export const PROMPT_REGISTRY: Readonly<Record<PromptKey, PromptDefinition>> = {
     category: 'question_detection',
     variables: [],
     outputSchemaName: 'question_detection_result',
-    maxContentChars: 12_000,
+    // Must stay within provider maxInstructionsChars (packages/ai TEXT_GENERATION_BOUNDS).
+    maxContentChars: 8_000,
     adminEditable: true,
   },
   'answer.system': {
@@ -57,7 +58,8 @@ export const PROMPT_REGISTRY: Readonly<Record<PromptKey, PromptDefinition>> = {
     category: 'answer_generation',
     variables: [],
     outputSchemaName: 'answer_result',
-    maxContentChars: 20_000,
+    // Must stay within provider maxInstructionsChars (packages/ai TEXT_GENERATION_BOUNDS).
+    maxContentChars: 8_000,
     adminEditable: true,
   },
   'translation.system': {

@@ -1,9 +1,10 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 import type { ConversationAssistanceService, UserProfileFacts } from '@project/ai';
 import {
   isAiProviderError,
   isAssistanceServiceError,
+  isUnrelatedNewQuestion,
   runWithAiUsageAttributionAsync,
 } from '@project/ai';
 import type { AssistanceConfig } from '@project/config';
@@ -48,6 +49,10 @@ export interface AssistanceHandlerDeps {
     readonly conversationMode: string;
     readonly outputLanguage?: string;
   }) => void;
+}
+
+function traceHash(value: string): string {
+  return createHash('sha256').update(value).digest('hex').slice(0, 12);
 }
 
 function send(socket: WebSocket, message: Parameters<typeof serializeRealtimeMessage>[0]): void {
@@ -165,10 +170,22 @@ export function onAssistanceTranscriptFinal(
   // and reassesses the merged chronological context.
   assistance.clearContinuationTimer(input.streamId);
   if (ctx.pendingTurn) {
-    assistance.beginPendingTurn(input.streamId, {
-      segmentId: input.segmentId,
-      provisionalQuestionText: input.text.trim(),
-    });
+    const previousQuestion = ctx.pendingTurn.provisionalQuestionText;
+    if (isUnrelatedNewQuestion(previousQuestion, input.text)) {
+      logger.info('assistance-turn-boundary', {
+        connectionId: connection.connectionId,
+        streamId: input.streamId,
+        previousChars: previousQuestion.length,
+        nextChars: input.text.trim().length,
+        unrelated: true,
+      });
+      assistance.clearPendingTurn(input.streamId, true);
+    } else {
+      assistance.beginPendingTurn(input.streamId, {
+        segmentId: input.segmentId,
+        provisionalQuestionText: input.text.trim(),
+      });
+    }
   }
 
   scheduleAutomaticAssistance({
@@ -399,8 +416,10 @@ async function runAssistanceGeneration(options: {
       }
     }
 
+    const latestSegmentId = ctx.segments[ctx.segments.length - 1]?.segmentId;
     const currentTurnSegmentIds =
-      ctx.pendingTurn?.segmentIds ?? (focusSegmentId ? [focusSegmentId] : undefined);
+      ctx.pendingTurn?.segmentIds ??
+      (focusSegmentId ? [focusSegmentId] : latestSegmentId ? [latestSegmentId] : undefined);
     const result = await runWithAiUsageAttributionAsync(
       {
         userId: connection.userId,
@@ -421,6 +440,7 @@ async function runAssistanceGeneration(options: {
       currentTurnSegmentIds,
       instruction: automatic ? undefined : instruction,
       profileFacts,
+      screenContextSummary: ctx.settings.screenContextSummary,
       abortSignal: controller.signal,
       onPhase: (phase) => {
         if (ctx.generationSeq !== generationSeq || streams.get(streamId)?.cleanedUp) {
@@ -600,18 +620,27 @@ async function runAssistanceGeneration(options: {
         ? currentTurnSegmentIds
         : ctx.segments.map((segment) => segment.segmentId)
     ).slice(-16);
-    const sourceQuestionChars = result.sourceQuestionText?.length ?? 0;
+    const sourceQuestion = result.sourceQuestionText ?? '';
+    const latestSegmentText = ctx.segments[ctx.segments.length - 1]?.text ?? '';
     logger.info('assistance-suggestion-completed', {
       connectionId: connection.connectionId,
       streamId,
       requestId,
       suggestionId,
       questionId: result.questionId,
+      providerRequestId: result.providerRequestId,
       automatic,
       triggerType: result.triggerType,
       requiresPersonalization: result.requiresPersonalization,
       replyLength: result.suggestedReply.length,
-      sourceQuestionChars,
+      sourceQuestionChars: sourceQuestion.length,
+      sourceQuestionHash: sourceQuestion ? traceHash(sourceQuestion) : undefined,
+      answerHash: result.suggestedReply ? traceHash(result.suggestedReply) : undefined,
+      sourceMatchesLatestSegment:
+        sourceQuestion.length > 0 &&
+        latestSegmentText.length > 0 &&
+        (sourceQuestion.includes(latestSegmentText.trim()) ||
+          latestSegmentText.includes(sourceQuestion.trim())),
       currentTurnSegmentCount: currentTurnSegmentIds?.length ?? 0,
       durationMs,
       detectionMs,

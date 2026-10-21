@@ -6,6 +6,13 @@
 export const DEFAULT_VISION_UNDERSTANDING_INSTRUCTION =
   'Explain what is shown in this screenshot. Describe the visible layout, readable text, diagrams or charts, and important visual relationships. Note anything that is unclear, too small, obscured, or unreadable.';
 
+/**
+ * Automatic live-screen context extraction (not a full spoken answer).
+ * Used while screen capture is ON so later questions can reference the visible problem.
+ */
+export const DEFAULT_LIVE_SCREEN_CONTEXT_INSTRUCTION =
+  'Extract concise session screen context for later assistance. Prefer structured bullets covering: the visible problem or question; programming language and requested function signature; constraints and expected input/output; relevant visible code; error messages or test failures; and other changes that matter to the current task. If essential text cannot be read, state that limitation. Do not invent requirements. Do not solve the problem yet unless the screen itself states a complete solvable task and enough constraints are visible — in that case still keep the summary concise.';
+
 export const VISION_UNDERSTANDING_POLICY = `Vision Understanding (M27) — grounded visual explanation only.
 
 You are analyzing one user-selected screenshot that the user explicitly asked you to interpret.

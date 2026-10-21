@@ -98,4 +98,43 @@ describe('assistance protocol', () => {
     const parsed = parseClientToServerMessage(tampered);
     expect(parsed.ok).toBe(false);
   });
+
+  it('accepts configure without screenContextSummary (text answers must not require it)', () => {
+    const configure = createAssistanceConfigureMessage({
+      streamId: STREAM_ID,
+      automaticEnabled: true,
+      conversationMode: 'general',
+      responseStyle: 'concise',
+      outputLanguage: 'same',
+      disclosureAcknowledged: true,
+    });
+    expect(configure.payload.screenContextSummary).toBeUndefined();
+    const parsed = parseClientToServerMessage(serializeRealtimeMessage(configure));
+    expect(parsed.ok).toBe(true);
+  });
+
+  it('accepts optional screenContextSummary and empty-string clear', () => {
+    const withSummary = createAssistanceConfigureMessage({
+      streamId: STREAM_ID,
+      automaticEnabled: true,
+      conversationMode: 'general',
+      responseStyle: 'concise',
+      outputLanguage: 'same',
+      disclosureAcknowledged: true,
+      screenContextSummary: 'Visible IDE with a failing test panel.',
+    });
+    const clearSummary = createAssistanceConfigureMessage({
+      streamId: STREAM_ID,
+      automaticEnabled: true,
+      conversationMode: 'general',
+      responseStyle: 'concise',
+      outputLanguage: 'same',
+      disclosureAcknowledged: true,
+      screenContextSummary: '',
+    });
+    for (const message of [withSummary, clearSummary]) {
+      const parsed = parseClientToServerMessage(serializeRealtimeMessage(message));
+      expect(parsed.ok).toBe(true);
+    }
+  });
 });

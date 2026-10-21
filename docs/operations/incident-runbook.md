@@ -62,6 +62,16 @@ Operational guide aligned with M55 production Compose and M51 observability. Opt
 2. Check worker backlog and failed jobs.
 3. Confirm metering idempotency; do not “fix” by replaying provider calls blindly.
 
+### Usage metering gap (`ai-usage-metering-gap`)
+
+ORVAYA metering is **fail-open** for the user-facing path: a successful AI response may complete even when durable usage insert and `usage.persist` enqueue both fail. Completeness is logged as `uncertain`.
+
+1. Search structured logs for `ai-usage-metering-gap` (and related persist/enqueue failures). Do not paste prompts or answers into tickets.
+2. Confirm Postgres and Redis/queue health (`/health/ready`, worker logs).
+3. Prefer recovery via the existing idempotent `usage.persist` path / job retry — do **not** re-invoke paid providers solely to recreate metering.
+4. If gaps persist, treat as an operational cost/quota integrity incident; product owner decides whether to keep fail-open or move toward durable outbox/fail-closed policies.
+5. Distinguish quota admission (advisory lock + reservations) from completed usage events — they are related but not a single atomic ledger for every feature.
+
 ### Quota / entitlement anomalies
 
 1. Verify feature flags and entitlement records for synthetic accounts first.

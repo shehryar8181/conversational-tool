@@ -54,6 +54,15 @@ test.describe('Preferences, profile, privacy, and usage', () => {
       timeout: 20_000,
     });
 
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Privacy & data' })).toBeVisible();
+    await expect(page.getByText(/requested|processing|queued|ready|failed/i).first()).toBeVisible({
+      timeout: 20_000,
+    });
+    // CardTitle is not always exposed as a heading role; assert the destructive control.
+    await expect(page.getByText('Delete account', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Delete my account/i })).toBeVisible();
+
     await page.goto('/app/account/usage');
     await expect(page.getByRole('heading', { name: 'AI usage & access' })).toBeVisible();
     await expect(page.getByText(/Usage summary/i)).toBeVisible();

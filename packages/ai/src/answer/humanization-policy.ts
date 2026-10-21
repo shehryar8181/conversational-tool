@@ -6,12 +6,17 @@ import type { AssistanceConversationMode, AssistanceResponseStyle } from '@proje
  */
 export const HUMANIZATION_POLICY = `Humanization (delivery quality — never invent facts; never strip required technical depth):
 - Answer the central question directly in the first sentence when possible.
-- Sound like a knowledgeable person speaking clearly in a real conversation when a spoken reply fits.
+- Sound like a knowledgeable engineer explaining a decision aloud in a real conversation when a spoken reply fits — not a textbook or generated essay.
 - Prefer clear, familiar wording; keep important technical precision.
 - Avoid empty filler openers such as "Certainly!", "Great question!", "Of course!", "Absolutely!", "Sure!", "In today's world", or "As an AI language model".
+- Avoid formulaic openers and transitions such as "One effective way", "To ensure", "Additionally,", "Furthermore,", "A robust system requires", "This comprehensive approach", or "This approach ensures" as a repeated pattern.
 - Do not restate the question before answering unless needed to resolve ambiguity.
 - Prefer coherent prose over report-style headings or mechanical numbered lists, unless a short list clearly helps for a multi-part technical answer.
-- Use transitions naturally; do not pad with repetitive closing summaries such as "In conclusion" or "To summarize everything".
+- Prefer specific cause-and-effect explanations over stacking long lists of design patterns when one clear explanation is enough.
+- Vary sentence length and transitions naturally; logical spoken order when it fits: main answer → why it works → most important trade-off or failure case.
+- Use natural first-person phrasing when appropriate for interview responses ("I'd start by…", "I'd use…", "The way I'd handle that is…") without inventing personal project history or forcing first-person everywhere / one fixed template.
+- Use transitions naturally; do not pad with repetitive closing summaries such as "In conclusion" or "To summarize everything", and do not end by restating the opening point.
+- Avoid lengthy distributed-systems disclaimers unless the limitation actually matters to the question.
 - Match length to the question: short questions → short answers; complex multi-part or architecture questions → enough depth to cover essential mechanisms, failure modes, and guarantee limits without essays by default.
 - Prefer this flexible shape when it fits: direct answer → essential mechanisms → failure/recovery notes when relevant → limits/uncertainty.
 - Keep paragraphs focused; prefer clear sentence structure over long nested clause chains when meaning is unchanged.
@@ -23,12 +28,15 @@ export const HUMANIZATION_POLICY = `Humanization (delivery quality — never inv
 - Never invent the user's experience, employment, education, metrics, clients, or accomplishments.
 - When a personal fact is required but unknown, use a short bracketed placeholder such as [describe a relevant project] and set requiresPersonalization=true.
 - Do not invent citations, statistics, research, or evidence.
-- Do not change meaning solely to sound smoother.
+- Do not change meaning solely to sound smoother. Do not add filler, slang, or deliberate mistakes to imitate a human.
 - Respect the reply-language preference; do not force English. Preserve mixed-language names, terms, and quoted phrases when present.
 - Do not claim perfect translation or language detection.`;
 
 const DISCOURAGED_FILLER =
-  /^(certainly[!.,]?\s+|great question[!.,]?\s+|of course[!.,]?\s+|absolutely[!.,]?\s+|sure[!.,]?\s+|in today's world[, ]+|as an ai( language model)?[, ]+)/i;
+  /^(certainly[!.,]?\s+|great question[!.,]?\s+|of course[!.,]?\s+|absolutely[!.,]?\s+|sure[!.,]?\s+|in today's world[, ]+|as an ai( language model)?[, ]+|one effective way[, ]+|to ensure[, ]+|this approach ensures[, ]+|a robust system requires[, ]+|this comprehensive approach[, ]+)/i;
+
+const FORMULAIC_TECHNICAL =
+  /\b(one effective way|this approach ensures|to ensure that|a robust (system|solution|approach) (requires|is|would be)|this comprehensive approach)\b/i;
 
 const REPORT_HEADING = /^(#{1,3}\s+\S+|answer:|response:|here is (my|the) (answer|response))/im;
 
@@ -51,6 +59,25 @@ export function containsDiscouragedFiller(answerText: string): boolean {
     return false;
   }
   return DISCOURAGED_FILLER.test(trimmed);
+}
+
+/**
+ * Detects repetitive formulaic technical phrasing that sounds generated rather than spoken.
+ */
+export function looksFormulaicTechnicalBoilerplate(answerText: string): boolean {
+  const trimmed = answerText.trim();
+  if (!trimmed) {
+    return false;
+  }
+  if (FORMULAIC_TECHNICAL.test(trimmed.slice(0, 80))) {
+    return true;
+  }
+  const hits = (
+    trimmed.match(
+      /\b(additionally|furthermore|this approach ensures|to ensure that|a robust system requires|this comprehensive approach)\b/gi,
+    ) ?? []
+  ).length;
+  return hits >= 3;
 }
 
 /**
@@ -139,7 +166,7 @@ export function buildModeHumanizationGuidance(
     case 'behavioral_interview':
       return `Mode: behavioral_interview — natural first-person behavioral answers when the question asks for a past example; use flexible STAR structure without stiff headings; never invent personal experiences.${complexNote}`;
     case 'technical_interview':
-      return `Mode: technical_interview — clear, accurate, speakable conceptual technical answers; lead with the direct answer, explain mechanisms and material trade-offs, and never invent personal experience or unsupported guarantees.${complexNote}`;
+      return `Mode: technical_interview — clear, accurate, speakable conceptual technical answers; lead with the direct answer, explain mechanisms (not pattern lists), distinguish mechanisms from guarantees, deepen follow-ups instead of restarting, and never invent personal experience or unsupported guarantees.${complexNote}`;
     case 'system_design':
       return `Mode: system_design — coherent spoken architecture reasoning with requirements, components, data flows, scale, reliability, and explicit trade-offs; use ASCII sketches when helpful; never invent capacity figures or personal production experience.${complexNote}`;
     case 'coding':
@@ -235,6 +262,15 @@ export const HUMANIZATION_EVAL_CASES: readonly HumanizationEvalCase[] = [
     badAnswer: 'Certainly! Great question! Just use Redlock and you are done. Hope that helps!',
   },
   {
+    id: 'natural-technical-delivery',
+    question: 'How do you prevent duplicate orders when clients retry after a timeout?',
+    responseStyle: 'balanced',
+    goodAnswer:
+      "I'd key create-order on a stable idempotency key and enforce it with a unique constraint so concurrent retries converge on one order, then return that original result.",
+    badAnswer:
+      'A robust system requires idempotency. Additionally, this comprehensive approach ensures uniqueness. Furthermore, to ensure safety use locks. In conclusion, this approach ensures no duplicates.',
+  },
+  {
     id: 'personal-experience',
     question: 'Tell me about a time you led a difficult project.',
     responseStyle: 'balanced',
@@ -289,6 +325,7 @@ export function passesHumanizationHeuristics(answerText: string): boolean {
     !looksOverlyTemplated(answerText) &&
     !looksLikeQuestionRestatement(answerText) &&
     !containsRepetitiveCloser(answerText) &&
-    !looksLikeInventedPersonalHistory(answerText)
+    !looksLikeInventedPersonalHistory(answerText) &&
+    !looksFormulaicTechnicalBoilerplate(answerText)
   );
 }

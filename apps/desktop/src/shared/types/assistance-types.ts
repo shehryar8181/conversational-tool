@@ -36,6 +36,11 @@ export interface DesktopAssistanceSnapshot {
   readonly errorCode: string | null;
   readonly errorMessage: string | null;
   readonly pendingRequestId: string | null;
+  /**
+   * Latest live-screen understanding summary for this session (no image bytes).
+   * Synced to the API via assistance.configure when listening is active.
+   */
+  readonly screenContextSummary: string | null;
 }
 
 /** In-memory defaults before loading persisted preferences. */
@@ -52,6 +57,7 @@ export const INITIAL_ASSISTANCE_SNAPSHOT: DesktopAssistanceSnapshot = {
   errorCode: null,
   errorMessage: null,
   pendingRequestId: null,
+  screenContextSummary: null,
 };
 
 export const MAX_ASSISTANCE_ANSWER_HISTORY = 24;
@@ -63,6 +69,8 @@ export interface AssistanceConfigureRequest {
   readonly responseStyle: AssistanceResponseStyle;
   readonly outputLanguage: string;
   readonly disclosureAcknowledged: boolean;
+  /** Optional live-screen context summary; empty string clears server context. */
+  readonly screenContextSummary?: string;
 }
 
 export interface AssistanceRequestRequest {

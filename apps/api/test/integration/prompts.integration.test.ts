@@ -125,6 +125,11 @@ describe('Prompt management (M40)', () => {
     });
     expect(draftResponse.statusCode).toBe(200);
     const draftId = draftResponse.json().data.draft.id as string;
+    // Draft must not change runtime resolution before explicit publish.
+    expect(promptRuntime.resolve('detection.system').source).toBe('default');
+    expect(promptRuntime.resolve('detection.system').content).not.toContain(
+      'Published override marker',
+    );
 
     const publish = await app().app.inject({
       method: 'POST',
@@ -157,5 +162,47 @@ describe('Prompt management (M40)', () => {
       payload: { content: 'Too short with {{unknown}}' },
     });
     expect(response.statusCode).toBe(400);
+  });
+
+  it('rejects oversized answer.system drafts that would break provider instruction bounds', async () => {
+    const cookie = await adminCookie();
+    const response = await app().app.inject({
+      method: 'PUT',
+      url: '/api/v1/admin/prompts/answer.system/draft',
+      headers: {
+        cookie,
+        origin: 'http://localhost:3000',
+        'content-type': 'application/json',
+      },
+      payload: { content: 'a'.repeat(8_001) },
+    });
+    expect(response.statusCode).toBe(400);
+    expect(promptRuntime.resolve('answer.system').source).toBe('default');
+  });
+
+  it('keeps detection and answer prompts as separate resolved keys', async () => {
+    const cookie = await adminCookie();
+    const detectionDraft = `${getDefaultPromptContent('detection.system')}\n\nDETECTION_ONLY_MARKER`;
+    const draftResponse = await app().app.inject({
+      method: 'PUT',
+      url: '/api/v1/admin/prompts/detection.system/draft',
+      headers: {
+        cookie,
+        origin: 'http://localhost:3000',
+        'content-type': 'application/json',
+      },
+      payload: { content: detectionDraft },
+    });
+    expect(draftResponse.statusCode).toBe(200);
+    const draftId = draftResponse.json().data.draft.id as string;
+    const publish = await app().app.inject({
+      method: 'POST',
+      url: `/api/v1/admin/prompts/versions/${draftId}/publish`,
+      headers: { cookie, origin: 'http://localhost:3000' },
+    });
+    expect(publish.statusCode).toBe(200);
+    expect(promptRuntime.resolve('detection.system').content).toContain('DETECTION_ONLY_MARKER');
+    expect(promptRuntime.resolve('answer.system').content).not.toContain('DETECTION_ONLY_MARKER');
+    expect(promptRuntime.resolve('answer.system').source).toBe('default');
   });
 });

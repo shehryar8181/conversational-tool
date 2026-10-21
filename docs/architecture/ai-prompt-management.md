@@ -6,9 +6,11 @@ Centralized, versioned registry for trusted system/developer prompt instructions
 
 1. **Registry + defaults** — `@project/prompts` (source-controlled)
 2. **Published overrides** — `prompt_versions` + `prompt_active_versions` (optional)
-3. **Runtime cache** — `promptRuntime` hydrated by the API on route registration and after publish/rollback/restore
+3. **Runtime cache** — `promptRuntime` hydrated by the API on route registration, after publish/rollback/restore, and on a short soft-refresh interval so sibling API processes converge without restart
 
 Removing an active override restores the registered default. Drafts never affect production resolution.
+
+`detection.system` and `answer.system` `maxContentChars` match the provider `maxInstructionsChars` bound (8,000) so admin publish cannot create instructions the text provider will reject.
 
 ## Migrated prompts
 

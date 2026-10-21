@@ -6,7 +6,11 @@ import {
   classifyCodingQuestionShape,
   detectCodingLanguageHint,
   isCodingQuestion,
+  requiresCodingSolutionArtifact,
 } from './coding-interview-policy.js';
+
+const LIVE_CODING_TWO_SUM =
+  'In a live coding exercise, write a JavaScript function that takes an array of integers and returns the first pair of numbers whose sum equals a given target. Explain your approach, handle edge cases, and achieve O(n) time complexity.';
 
 const BASE_REQUEST = {
   questionId: '00000000-0000-4000-8000-000000000001',
@@ -47,7 +51,7 @@ describe('coding interview policy (M23)', () => {
     expect(isCodingQuestion('Design a URL shortener.')).toBe(false);
   });
 
-  it('applies coding policy only in coding mode and isolates other modes', () => {
+  it('applies coding policy in coding mode and isolates unrelated modes', () => {
     const coding = buildAnswerInput({
       ...BASE_REQUEST,
       conversationMode: 'coding',
@@ -94,6 +98,36 @@ describe('coding interview policy (M23)', () => {
     expect(design).not.toMatch(/Coding interview policy/i);
   });
 
+  it('injects coding policy for explicit live-coding asks outside coding mode', () => {
+    expect(requiresCodingSolutionArtifact(LIVE_CODING_TWO_SUM)).toBe(true);
+    expect(classifyCodingQuestionShape(LIVE_CODING_TWO_SUM)).toBe('implement');
+    expect(detectCodingLanguageHint(LIVE_CODING_TWO_SUM)).toBe('javascript');
+
+    const guidance = buildCodingInterviewGuidance({ questionText: LIVE_CODING_TWO_SUM });
+    expect(guidance).toMatch(/MUST produce complete/i);
+    expect(guidance).toMatch(/REQUIRED artifact/i);
+    expect(guidance).toMatch(/javascript/i);
+
+    const technicalLiveCoding = buildAnswerInput({
+      ...BASE_REQUEST,
+      conversationMode: 'technical_interview',
+      questionText: LIVE_CODING_TWO_SUM,
+      segments: [
+        {
+          segmentId: 's1',
+          text: LIVE_CODING_TWO_SUM,
+          language: 'en',
+          finalizedAtMs: 1,
+        },
+      ],
+    });
+    expect(technicalLiveCoding).toMatch(/Coding interview policy/i);
+    expect(technicalLiveCoding).toMatch(/MUST produce complete/i);
+    expect(technicalLiveCoding).toMatch(/Mode: coding/i);
+    expect(technicalLiveCoding).not.toMatch(/Technical interview policy/i);
+    expect(technicalLiveCoding).not.toMatch(/do not start a full coding-solution workflow/i);
+  });
+
   it('covers representative array, string, list, graph/DP, optimize, and complexity scenarios', () => {
     const array = buildCodingInterviewGuidance({
       questionText: 'Find two numbers in an array that add up to a target.',
@@ -109,7 +143,7 @@ describe('coding interview policy (M23)', () => {
     const list = buildCodingInterviewGuidance({
       questionText: 'Reverse a linked list.',
     });
-    expect(list).toMatch(/complete, coherent code/i);
+    expect(list).toMatch(/complete, coherent runnable code/i);
 
     const graph = buildCodingInterviewGuidance({
       questionText: 'Find the shortest path in an unweighted graph using BFS.',

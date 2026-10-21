@@ -24,6 +24,61 @@ function createRouter() {
 }
 
 describe('createRoutedTextModelProvider', () => {
+  it('routes multimodal requests with :vision operationId to the vision catalog model', async () => {
+    const catalog = ModelCatalog.fromSeed({
+      textModel: 'text-model',
+      visionModel: 'vision-model',
+      transcriptionModel: 'transcribe-model',
+    });
+    const router = new ModelRouter({ catalog });
+    const inner = new FakeTextModelProvider('factory-model');
+    const provider = createRoutedTextModelProvider({
+      provider: inner,
+      router,
+      defaultOperation: 'vision_understanding',
+    });
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    await provider.generate({
+      instructions: 'sys',
+      input: [
+        { type: 'input_text', text: 'what is shown?' },
+        { type: 'input_image', mimeType: 'image/png', data: png },
+      ],
+      maxOutputTokens: 32,
+      operationId: 'req-1:vision',
+    });
+    expect(inner.lastRequest?.model).toBe('vision-model');
+  });
+
+  it('does not leave multimodal :answer requests stuck on a non-vision primary without fallbacks', async () => {
+    const catalog = ModelCatalog.fromSeed({
+      textModel: 'text-model',
+      visionModel: 'vision-model',
+      transcriptionModel: 'transcribe-model',
+    });
+    // Default answer_generation has no vision fallback — :answer + image must not silently
+    // pick an image-incapable primary. Callers must use :vision (covered above).
+    const router = new ModelRouter({ catalog });
+    const inner = new FakeTextModelProvider('factory-model');
+    const provider = createRoutedTextModelProvider({
+      provider: inner,
+      router,
+      defaultOperation: 'answer_generation',
+    });
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    await expect(
+      provider.generate({
+        instructions: 'sys',
+        input: [
+          { type: 'input_text', text: 'what is shown?' },
+          { type: 'input_image', mimeType: 'image/png', data: png },
+        ],
+        maxOutputTokens: 32,
+        operationId: 'req-1:answer',
+      }),
+    ).rejects.toMatchObject({ category: 'unsupported_model' });
+  });
+
   it('sets the routed provider-facing model on the request', async () => {
     const inner = new FakeTextModelProvider('factory-model');
     const provider = createRoutedTextModelProvider({

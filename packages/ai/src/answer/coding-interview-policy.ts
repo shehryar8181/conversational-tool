@@ -28,7 +28,11 @@ export type CodingLanguageHint =
   | 'unspecified';
 
 const CODING_CUE_RE =
-  /\b(implement|write (a |an |the )?(function|method|class|program|solution)|code (a |an |the )?|solve|algorithm|return the|find (the |two |all )?|reverse (a |the )?|detect (a |the )?|merge overlapping|traverse|shortest path|dynamic programming|data structure|leetcode|hackerrank|coding (problem|challenge|interview)|pseudocode|time and space complexity|big[- ]?o|optimize (this|the|it)|make it (faster|more efficient)|what is the complexity|dry[- ]?run|walk (me )?through (the )?(code|algorithm))\b/i;
+  /\b(implement|write (a |an |the )?(js |javascript |python |typescript |java |go |rust )?(function|method|class|program|solution)|code (a |an |the )?|solve|algorithm|return the|find (the |two |all )?|reverse (a |the )?|detect (a |the )?|merge overlapping|traverse|shortest path|dynamic programming|data structure|leetcode|hackerrank|live coding|coding (problem|challenge|interview|exercise)|pseudocode|time and space complexity|big[- ]?o|optimize (this|the|it)|make it (faster|more efficient)|what is the complexity|dry[- ]?run|walk (me )?through (the )?(code|algorithm))\b/i;
+
+/** Explicit asks for a concrete code/SQL artifact (not just conceptual discussion). */
+const CODING_ARTIFACT_ASK_RE =
+  /\b(live coding|write (a |an |the )?(js |javascript |python |typescript |java |go |rust )?(function|method|class|program|solution|query)|implement (a |an |the )?(function|method|class|solution|algorithm)|code (only|a |an |the )|sql (query|statement)|return (the )?(pair|indices|array|list)|fix (this|the) (code|bug|function)|complete (the|this) (function|implementation))\b/i;
 
 const CODING_TOPIC_RE =
   /\b(array|hash\s?map|hash\s?set|string|substring|palindrome|linked\s?list|binary tree|bst|graph|dfs|bfs|heap|priority queue|stack|queue|interval|recursion|backtrack|greedy|two[- ]?pointer|sliding window|binary search|sort(?:ing)?|trie|union[- ]?find|topological|knapsack|dp\b|dynamic programming|kth largest|non[- ]?repeating|cycle detection)\b/i;
@@ -60,7 +64,7 @@ const LANGUAGE_RULES: readonly {
 
 /**
  * Deterministic check: does this ask for a coding/algorithm solution or related analysis?
- * Used only when conversationMode is coding.
+ * Used for coding mode and for cross-mode coding-artifact requests.
  */
 export function isCodingQuestion(questionText: string): boolean {
   const q = questionText.trim();
@@ -123,6 +127,21 @@ export function detectCodingLanguageHint(questionText: string): CodingLanguageHi
   return 'unspecified';
 }
 
+/**
+ * True when the interviewer explicitly asked for runnable code / SQL / a live-coding solution.
+ * Used so M17 still injects coding guidance outside conversationMode=coding (e.g. technical_interview).
+ */
+export function requiresCodingSolutionArtifact(questionText: string): boolean {
+  if (!isCodingQuestion(questionText)) {
+    return false;
+  }
+  const shape = classifyCodingQuestionShape(questionText);
+  if (shape === 'implement' || shape === 'code_only' || shape === 'optimize') {
+    return true;
+  }
+  return CODING_ARTIFACT_ASK_RE.test(questionText);
+}
+
 function levelGuidance(level: TechnicalInterviewLevel): string {
   switch (level) {
     case 'junior':
@@ -141,19 +160,19 @@ function levelGuidance(level: TechnicalInterviewLevel): string {
 function shapeGuidance(shape: CodingQuestionShape): string {
   switch (shape) {
     case 'code_only':
-      return 'Shape hint: code-only — prioritize complete code in a fenced block; keep explanation minimal (one short approach line if needed).';
+      return 'Shape hint: code-only — MUST include complete runnable code in a fenced block with a language tag; keep explanation to at most one short approach line.';
     case 'complexity':
       return 'Shape hint: complexity-only — explain time and auxiliary-space Big-O for the current/implied solution with the operations that drive those bounds; do not dump an unrelated new implementation unless needed for clarity.';
     case 'optimize':
-      return 'Shape hint: optimization follow-up — retain original constraints; improve with a defensible algorithmic reason; contrast prior vs improved complexity; do not claim improvement without structure that supports it.';
+      return 'Shape hint: optimization follow-up — retain original constraints; improve with a defensible algorithmic reason; include the improved complete fenced code; contrast prior vs improved complexity; do not claim improvement without structure that supports it.';
     case 'dry_run':
       return 'Shape hint: dry-run — walk through important state changes on a small example consistent with the algorithm; label results as illustrative unless actually executed.';
     case 'explain':
       return 'Shape hint: explanation — focus on approach/correctness/complexity; include code only if it materially helps.';
     case 'implement':
-      return 'Shape hint: implementation — flexible structure: brief approach → complete fenced code → essential correctness → matching Big-O → compact example/edge cases when useful. Skip sections the prompt does not need.';
+      return 'Shape hint: implementation — REQUIRED artifact: complete runnable code in a fenced language block (not pseudocode-only, not explanation-only). Preferred order: brief approach → fenced code → essential correctness/edge cases → matching Big-O. An answer that only narrates the algorithm without the requested implementation is incorrect.';
     default:
-      return 'Shape hint: general coding — answer the actual request; do not force a full implement template onto a conceptual coding question.';
+      return 'Shape hint: general coding — answer the actual request; when the prompt asks to write/implement code, include complete fenced code; do not force a full implement template onto a purely conceptual coding question.';
   }
 }
 
@@ -165,7 +184,7 @@ function languageGuidance(language: CodingLanguageHint): string {
 }
 
 /**
- * Prompt guidance for M17 when coding mode is active.
+ * Prompt guidance for M17 when coding mode is active or a coding artifact is explicitly requested.
  * Returns null when the question should keep ordinary non-coding answer behavior.
  */
 export function buildCodingInterviewGuidance(options: {
@@ -194,6 +213,7 @@ export function buildCodingInterviewGuidance(options: {
   const shape = classifyCodingQuestionShape(q) ?? 'general_coding';
   const language = detectCodingLanguageHint(q);
   const level = inferTechnicalInterviewLevel(options.profileContext ?? null);
+  const artifactRequired = requiresCodingSolutionArtifact(q);
 
   return [
     'Coding interview policy (M23):',
@@ -201,8 +221,10 @@ export function buildCodingInterviewGuidance(options: {
     'Identify required behavior, inputs/outputs, constraints, edge cases, and whether the ask is code, explanation, optimization, dry-run, complexity, or a combination. Address every substantive clause.',
     'Respect stated signatures, formats, languages, and constraints. Do not invent constraints that change the algorithm. State a brief assumption when non-blocking details are missing; ask for clarification only when ambiguity would materially change the solution.',
     'Select an established correct algorithm appropriate to constraints; prefer clarity over cleverness. Avoid unjustified brute force when a standard better approach exists; avoid over-optimization without reason.',
-    'Produce complete, coherent code (or clearly labeled pseudocode) matching the interface: necessary imports/scaffolding, no ellipsis placeholders for required logic, consistent names/types/control flow.',
-    'The desktop answer panel renders plain text (whitespace preserved). Put code in a fenced block with a language tag when known (```python, ```typescript, etc.). Do not claim syntax highlighting or execution.',
+    artifactRequired
+      ? 'MUST produce complete, coherent runnable code matching the requested language/interface in a fenced block — explanation alone is not enough when the interviewer asked to write/implement a function, query, or live-coding solution. Include necessary imports/scaffolding; no ellipsis placeholders for required logic; consistent names/types/control flow. Pseudocode alone is insufficient when a language was named.'
+      : 'Produce complete, coherent code (or clearly labeled pseudocode) matching the interface: necessary imports/scaffolding, no ellipsis placeholders for required logic, consistent names/types/control flow.',
+    'The desktop answer panel renders plain text (whitespace preserved). Put code in a fenced block with a language tag when known (```python, ```javascript, ```typescript, etc.). Do not claim syntax highlighting or execution.',
     'Keep approach, code, example walkthrough, and Big-O consistent. Distinguish auxiliary space from total input space; include recursion-stack space when material; qualify worst/average/amortized when that distinction matters.',
     'Cover relevant edge cases proportionately (empty/minimal inputs, duplicates, boundaries, null trees/lists, cycles/disconnected graphs, overflow, etc.) — do not enumerate every possible case for simple problems.',
     'Never claim code was compiled, executed, benchmarked, or tested unless that actually happened. Present examples/expected outputs as illustrative walkthroughs. Do not invent measured runtime/memory.',

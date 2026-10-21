@@ -96,3 +96,25 @@ export async function acquireUserQuotaLock(db: DbExecutor, userId: string): Prom
   const key = advisoryLockKeyForUser(userId);
   await db.execute(sql`SELECT pg_advisory_xact_lock(${key})`);
 }
+
+/** Stable advisory lock key for Paddle webhook event serialization (Phase 6). */
+export function advisoryLockKeyForPaddleEventId(eventId: string): number {
+  let hash = 0;
+  for (let i = 0; i < eventId.length; i += 1) {
+    hash = (hash * 31 + eventId.charCodeAt(i)) | 0;
+  }
+  return Math.abs(hash) || 1;
+}
+
+/**
+ * Serialize webhook processing for one provider event id within a transaction.
+ * Prevents concurrent duplicate deliveries from applying subscription mutations twice
+ * before the paddle_event_id unique row is inserted.
+ */
+export async function acquirePaddleWebhookEventLock(
+  db: DbExecutor,
+  paddleEventId: string,
+): Promise<void> {
+  const key = advisoryLockKeyForPaddleEventId(paddleEventId);
+  await db.execute(sql`SELECT pg_advisory_xact_lock(${key})`);
+}

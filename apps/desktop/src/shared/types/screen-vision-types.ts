@@ -74,6 +74,10 @@ export const INITIAL_SCREEN_VISION_SNAPSHOT: DesktopScreenVisionSnapshot = {
   errorCode: null,
 };
 
+/** Live ON mode — extract session context instead of a one-off spoken answer. */
+export const DEFAULT_LIVE_SCREEN_CONTEXT_UI_INSTRUCTION =
+  'Extract concise session screen context for later assistance. Prefer structured bullets covering: the visible problem or question; programming language and requested function signature; constraints and expected input/output; relevant visible code; error messages or test failures; and other changes that matter to the current task. If essential text cannot be read, state that limitation. Do not invent requirements. Do not solve the problem yet unless the screen itself states a complete solvable task and enough constraints are visible — in that case still keep the summary concise.';
+
 export const DEFAULT_SCREEN_CODING_UI_INSTRUCTION =
   'Solve the coding problem shown in this screenshot. Explain the approach, provide complete code matching any visible function signature and language requirements, and include time and space complexity.';
 

@@ -120,7 +120,10 @@ export class PrivacyRequestsRepository {
         errorCode: null,
         errorMessage: null,
       })
-      .where(eq(privacyExportRequests.id, id))
+      // Only complete an in-flight export — never resurrect failed/expired/ready rows.
+      .where(
+        and(eq(privacyExportRequests.id, id), eq(privacyExportRequests.status, 'processing')),
+      )
       .returning();
     return row ?? null;
   }
@@ -265,7 +268,8 @@ export class PrivacyRequestsRepository {
       .where(
         and(
           eq(privacyDeletionRequests.id, id),
-          inArray(privacyDeletionRequests.status, ['requested', 'processing']),
+          // Exclusive claim: only one worker may transition requested → processing.
+          eq(privacyDeletionRequests.status, 'requested'),
         ),
       )
       .returning();
@@ -299,7 +303,13 @@ export class PrivacyRequestsRepository {
         errorCode: null,
         errorMessage: null,
       })
-      .where(eq(privacyDeletionRequests.id, id))
+      // Terminal transitions must not overwrite another terminal outcome.
+      .where(
+        and(
+          eq(privacyDeletionRequests.id, id),
+          eq(privacyDeletionRequests.status, 'processing'),
+        ),
+      )
       .returning();
     return row ?? null;
   }

@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { FakeEmailSender, AUTH_BASE_PATH } from '@project/auth';
 import {
   authAccounts,
+  authRateLimits,
   authSessions,
   ensureMigratedTestDatabase,
   truncateAllTables,
@@ -56,6 +57,7 @@ describe('Authentication system (M6)', () => {
       connectInfrastructure: false,
       emailSender,
       authConfig: {
+        rateLimitEnabled: true,
         rateLimitSignInWindowSeconds: 2,
         rateLimitSignInMax: 3,
         rateLimitSignUpWindowSeconds: 2,
@@ -412,19 +414,37 @@ describe('Authentication system (M6)', () => {
   });
 
   it('rate-limits repeated failed sign-ins', async () => {
+    expect(app().config.auth.rateLimitEnabled).toBe(true);
+    expect(app().config.auth.rateLimitSignInMax).toBe(3);
+
     const email = emailFor('rl');
     await register(email);
 
+    const statuses: number[] = [];
     let limited = false;
     for (let i = 0; i < 6; i += 1) {
       const response = await signIn(email, 'FAKE_PASSWORD_wrong99');
+      statuses.push(response.statusCode);
       if (response.statusCode === 429) {
         limited = true;
         expect(response.body).not.toContain('FAKE_PASSWORD_wrong99');
+        expect(response.body.toLowerCase()).toMatch(/too many|try again/i);
         break;
       }
+      // Failed credentials must remain distinguishable from rate-limit responses.
+      expect(response.statusCode).toBe(401);
     }
-    expect(limited).toBe(true);
+    expect(limited, `expected HTTP 429 within 6 attempts; statuses=${statuses.join(',')}`).toBe(
+      true,
+    );
+
+    const counters = await database.db.select().from(authRateLimits);
+    expect(counters.length).toBeGreaterThan(0);
+    expect(counters.some((row) => row.count >= 3)).toBe(true);
+
+    // A different account identifier must not evade the per-IP/path bucket.
+    const other = await signIn(emailFor('rl-other'), 'FAKE_PASSWORD_wrong99');
+    expect(other.statusCode).toBe(429);
   });
 
   it('rejects untrusted origins on auth-sensitive requests', async () => {

@@ -4,7 +4,11 @@ import { createAiProviderError } from '../provider/errors.js';
 import { FakeTextModelProvider } from '../provider/fake-text-provider.js';
 import { createAnswerEngine, validateAnswerRequest } from './answer-service.js';
 import { FakeAnswerEngine } from './fake-answer-engine.js';
-import { answerModelResultSchema } from './result-schema.js';
+import {
+  MAX_ANSWER_CHARS,
+  answerModelResultSchema,
+  recoverTruncatedAnswerPayload,
+} from './result-schema.js';
 import { buildAnswerInput, buildAnswerInstructions } from './prompt.js';
 
 const baseRequest = {
@@ -53,6 +57,26 @@ describe('answer result schema', () => {
         requiresPersonalization: false,
       }).success,
     ).toBe(false);
+  });
+
+  it('accepts slightly oversize answers for later truncation', () => {
+    const oversize = 'x'.repeat(MAX_ANSWER_CHARS + 500);
+    expect(
+      answerModelResultSchema.safeParse({
+        answerText: oversize,
+        responseLanguage: 'en',
+        requiresPersonalization: false,
+      }).success,
+    ).toBe(true);
+  });
+
+  it('recovers truncated JSON answerText payloads', () => {
+    const body =
+      'I would use timeouts, a concurrency limiter, retries with jitter, and isolate failures behind a circuit breaker so one dependency cannot take down the process.';
+    const truncated = `{"answerText":"${body.replace(/"/g, '\\"')}`;
+    const recovered = recoverTruncatedAnswerPayload(truncated);
+    expect(recovered?.answerText).toContain('circuit breaker');
+    expect(recovered?.requiresPersonalization).toBe(false);
   });
 });
 
@@ -163,6 +187,34 @@ describe('createAnswerEngine', () => {
     await expect(engine.generate(baseRequest)).rejects.toMatchObject({
       code: 'ASSISTANCE_INVALID_MODEL_OUTPUT',
     });
+  });
+
+  it('recovers truncated provider JSON instead of failing as unusable', async () => {
+    const textProvider = new FakeTextModelProvider();
+    textProvider.responseText =
+      '{"answerText":"Use per-request timeouts, a bounded concurrency pool, idempotent retries with jitter, and a circuit breaker so one failing dependency cannot take down the API.",';
+    const engine = createAnswerEngine({ textProvider, maxOutputTokens: 200 });
+    const result = await engine.generate(baseRequest);
+    expect(result.status).toBe('completed');
+    expect(result.answerText).toMatch(/circuit breaker/i);
+  });
+
+  it('truncates oversize validated answers instead of rejecting them', async () => {
+    const textProvider = new FakeTextModelProvider();
+    const oversize = `${'Architecture detail. '.repeat(300)}Final note.`;
+    textProvider.responseText = JSON.stringify({
+      answerText: oversize,
+      responseLanguage: 'en',
+      requiresPersonalization: false,
+    });
+    const engine = createAnswerEngine({
+      textProvider,
+      maxOutputTokens: 200,
+      maxAnswerChars: 200,
+    });
+    const result = await engine.generate(baseRequest);
+    expect(result.answerText.length).toBeLessThanOrEqual(200);
+    expect(result.answerText).toMatch(/Architecture detail/i);
   });
 
   it('maps provider rate limits', async () => {

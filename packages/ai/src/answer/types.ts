@@ -61,6 +61,11 @@ export interface AnswerGenerationRequest {
    * Does not change the user's persisted conversation-mode preference.
    */
   readonly screenTask?: AnswerScreenTask | null;
+  /**
+   * Concise session-scoped screen understanding text (no raw image bytes).
+   * Used with spoken/transcript questions so answers can reference the visible problem.
+   */
+  readonly screenContextSummary?: string | null;
   readonly abortSignal?: AbortSignal;
   /** Optional incremental answer-text callback (provider-neutral streaming). */
   readonly onDelta?: (delta: string) => void;
@@ -73,6 +78,8 @@ export interface AnswerGenerationResult {
   readonly answerText: string;
   readonly responseLanguage?: string;
   readonly requiresPersonalization: boolean;
+  /** Provider response id for this generation, when the adapter returns one. */
+  readonly providerRequestId?: string;
   readonly usage?: {
     readonly inputTokens?: number;
     readonly outputTokens?: number;

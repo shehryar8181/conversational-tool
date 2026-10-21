@@ -30,6 +30,8 @@ const screenCaptureProps = {
   screenVisionShowDisclosure: false,
   screenVisionCodingInstruction: '',
   screenVisionDebuggingInstruction: '',
+  liveScreenEnabled: false,
+  liveScreenStatusLabel: 'Off',
   conversationSessionSnapshot: createActiveSession({
     conversationSessionId: '11111111-1111-4111-8111-111111111111',
     sessionGeneration: 1,
@@ -42,6 +44,7 @@ const screenCaptureProps = {
   onScreenCodingInstructionChange: vi.fn(),
   onScreenDebuggingInstructionChange: vi.fn(),
   onOpenScreenCapture: vi.fn(),
+  onToggleLiveScreen: vi.fn(),
   onCancelScreenCapturePicker: vi.fn(),
   onSelectScreenCaptureSource: vi.fn(),
   onCaptureScreen: vi.fn(),
@@ -292,6 +295,107 @@ describe('ConversationPanel', () => {
     expect(screen.getByTestId('answer-box')).toHaveTextContent('React is a UI library');
     expect(screen.getByTestId('answer-box')).not.toHaveTextContent('TypeScript adds types');
     expect(screen.getAllByTestId('answer-box')).toHaveLength(1);
+  });
+
+  it('does not keep the previous answer beside a new question', () => {
+    const { rerender } = render(
+      <ConversationPanel
+        realtimeSnapshot={connectedRealtime}
+        transcription={{
+          ...INITIAL_TRANSCRIPTION_SNAPSHOT,
+          segments: [
+            {
+              segmentId: 'seg-1',
+              text: 'How do you identify a memory leak in production, protect users from downtime, and deploy a fix?',
+              revision: 1,
+              isFinal: true,
+            },
+          ],
+        }}
+        assistance={{
+          ...INITIAL_ASSISTANCE_SNAPSHOT,
+          phase: 'completed',
+          suggestion: {
+            suggestionId: 'ans-1',
+            requestId: 'req-1',
+            suggestedReply:
+              'Identify the memory leak, protect users from downtime, and deploy a fix.',
+            triggerType: 'question',
+            requiresPersonalization: false,
+            automatic: true,
+            sourceSegmentIds: ['seg-1'],
+            sourceQuestionText:
+              'How do you identify a memory leak in production, protect users from downtime, and deploy a fix?',
+          },
+        }}
+        transcriptionStatusLabel="Idle"
+        assistanceStatusLabel="Suggestion ready"
+        audioSourceLabel="Microphone"
+        busy={false}
+        onStart={vi.fn()}
+        onStop={vi.fn()}
+        onClear={vi.fn()}
+        onSuggest={vi.fn()}
+        onCopy={vi.fn()}
+        {...screenCaptureProps}
+      />,
+    );
+
+    expect(screen.getByTestId('answer-box')).toHaveTextContent('memory leak');
+
+    rerender(
+      <ConversationPanel
+        realtimeSnapshot={connectedRealtime}
+        transcription={{
+          ...INITIAL_TRANSCRIPTION_SNAPSHOT,
+          segments: [
+            {
+              segmentId: 'seg-1',
+              text: 'How do you identify a memory leak in production, protect users from downtime, and deploy a fix?',
+              revision: 1,
+              isFinal: true,
+            },
+            {
+              segmentId: 'seg-2',
+              text: 'How would you design a distributed payment processing system that handles provider timeouts, prevents duplicate charges, and keeps order and payment statuses consistent when webhooks arrive late or out of order?',
+              revision: 1,
+              isFinal: true,
+            },
+          ],
+        }}
+        assistance={{
+          ...INITIAL_ASSISTANCE_SNAPSHOT,
+          phase: 'completed',
+          suggestion: {
+            suggestionId: 'ans-1',
+            requestId: 'req-1',
+            suggestedReply:
+              'Identify the memory leak, protect users from downtime, and deploy a fix.',
+            triggerType: 'question',
+            requiresPersonalization: false,
+            automatic: true,
+            sourceSegmentIds: ['seg-1'],
+            sourceQuestionText:
+              'How do you identify a memory leak in production, protect users from downtime, and deploy a fix?',
+          },
+        }}
+        transcriptionStatusLabel="Idle"
+        assistanceStatusLabel="Suggestion ready"
+        audioSourceLabel="Microphone"
+        busy={false}
+        onStart={vi.fn()}
+        onStop={vi.fn()}
+        onClear={vi.fn()}
+        onSuggest={vi.fn()}
+        onCopy={vi.fn()}
+        {...screenCaptureProps}
+      />,
+    );
+
+    expect(screen.getByTestId('transcription-box')).toHaveTextContent('payment processing');
+    expect(screen.getByTestId('transcription-box')).not.toHaveTextContent('memory leak');
+    expect(screen.getByTestId('answer-box')).not.toHaveTextContent('memory leak');
+    expect(screen.getByTestId('answer-box')).not.toHaveTextContent('downtime');
   });
 
   it('shows session status and invokes onNewSession without implying transport ended', () => {

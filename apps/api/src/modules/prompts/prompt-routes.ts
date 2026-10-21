@@ -14,12 +14,23 @@ import {
   promptVersionIdParamSchema,
 } from './prompt-schemas.js';
 
+/** Soft refresh so sibling API processes pick up publishes without requiring restart. */
+const PROMPT_RUNTIME_REFRESH_MS = 15_000;
+
 export async function registerPromptManagementRoutes(app: FastifyInstance): Promise<void> {
   const service = createPromptManagementService({
     db: app.appContext.database.db,
     logger: app.appContext.logger,
   });
   await service.hydrateRuntime();
+
+  const refreshTimer = setInterval(() => {
+    void service.hydrateRuntime();
+  }, PROMPT_RUNTIME_REFRESH_MS);
+  refreshTimer.unref?.();
+  app.addHook('onClose', async () => {
+    clearInterval(refreshTimer);
+  });
 
   app.get(
     '/admin/prompts',

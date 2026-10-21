@@ -192,6 +192,7 @@ export type {
 
 export {
   DEFAULT_VISION_UNDERSTANDING_INSTRUCTION,
+  DEFAULT_LIVE_SCREEN_CONTEXT_INSTRUCTION,
   VISION_UNDERSTANDING_POLICY,
   buildVisionUnderstandingGuidance,
   hasScreenImage,
@@ -232,8 +233,10 @@ export { FakeAnswerEngine } from './answer/fake-answer-engine.js';
 export {
   ANSWER_JSON_SCHEMA,
   MAX_ANSWER_CHARS,
+  MAX_ANSWER_CHARS_PARSE,
   answerModelResultSchema,
   normalizeAnswerResult,
+  recoverTruncatedAnswerPayload,
 } from './answer/result-schema.js';
 
 export { buildAnswerInput, buildAnswerInstructions } from './answer/prompt.js';
@@ -290,6 +293,7 @@ export {
   classifyCodingQuestionShape,
   detectCodingLanguageHint,
   isCodingQuestion,
+  requiresCodingSolutionArtifact,
   type CodingLanguageHint,
   type CodingQuestionShape,
 } from './answer/coding-interview-policy.js';
@@ -340,6 +344,28 @@ export {
 } from './answer/answer-completeness-eval.js';
 
 export {
+  MOCK_INTERVIEW_QUALITY_CASES,
+  MOCK_INTERVIEW_GOOD_ANSWERS,
+  NATURAL_DELIVERY_EVAL_CASES,
+  evaluateQualityCase,
+  looksFormulaicTechnicalDelivery,
+  passesNaturalDeliveryHeuristics,
+  type QualityCase,
+  type QualityDimension,
+} from './answer/answer-quality-eval.js';
+
+export {
+  TECHNICAL_ACCURACY_POLICY,
+  MULTI_REGION_ACCURACY_GUIDANCE,
+  LATENCY_INVESTIGATION_GUIDANCE,
+  EVENT_PROCESSING_ACCURACY_GUIDANCE,
+  CACHE_ACCURACY_GUIDANCE,
+  BILLING_IDEMPOTENCY_GUIDANCE,
+  buildTechnicalAccuracyGuidance,
+  buildTopicAccuracyGuidance,
+} from './answer/technical-accuracy-policy.js';
+
+export {
   HUMANIZATION_EVAL_CASES,
   HUMANIZATION_POLICY,
   buildLanguageHumanizationGuidance,
@@ -347,6 +373,7 @@ export {
   buildStyleHumanizationGuidance,
   containsDiscouragedFiller,
   containsRepetitiveCloser,
+  looksFormulaicTechnicalBoilerplate,
   looksLikeInventedPersonalHistory,
   looksLikeQuestionRestatement,
   looksOverlyTemplated,
@@ -355,6 +382,7 @@ export {
 } from './answer/humanization-policy.js';
 
 export {
+  isUnrelatedNewQuestion,
   resolveSourceQuestionText,
   selectAssistanceContextSegments,
   LOGICAL_QUESTION_MAX_CHARS,

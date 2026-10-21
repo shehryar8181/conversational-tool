@@ -99,7 +99,8 @@ export function loadAssistanceConfig(): AssistanceConfig {
     ),
     maxOutputTokens: parsePositiveInt(
       getOptionalEnv('ASSISTANCE_MAX_OUTPUT_TOKENS'),
-      1_200,
+      // Complex architecture answers need headroom for complete JSON + answerText.
+      2_500,
       'ASSISTANCE_MAX_OUTPUT_TOKENS',
     ),
     maxContextSegments: parsePositiveInt(

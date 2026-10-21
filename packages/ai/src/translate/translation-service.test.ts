@@ -166,4 +166,39 @@ describe('createTranslationEngine', () => {
       }),
     ).rejects.toBeTruthy();
   });
+
+  it('preserves Unicode / RTL source text and does not mutate it on failure', async () => {
+    const provider = new FakeTextModelProvider();
+    provider.failWith = new Error('upstream timeout');
+    const engine = createTranslationEngine({ textProvider: provider, maxOutputTokens: 512 });
+    const source = 'مرحبا بالعالم — mixed EN/عربي';
+    await expect(
+      engine.translate({
+        requestId: '11111111-1111-4111-8111-111111111111',
+        sourceText: source,
+        sourceLanguage: 'ar',
+        targetLanguage: 'en',
+      }),
+    ).rejects.toBeTruthy();
+    expect(source).toBe('مرحبا بالعالم — mixed EN/عربي');
+  });
+
+  it('preserves Unicode scripts on successful translation without inventing empty success', async () => {
+    const provider = new FakeTextModelProvider();
+    provider.responseText = JSON.stringify({
+      translatedText: '你好，世界',
+      ambiguityNote: null,
+    });
+    const engine = createTranslationEngine({ textProvider: provider, maxOutputTokens: 512 });
+    const source = 'Hello, world';
+    const result = await engine.translate({
+      requestId: '11111111-1111-4111-8111-111111111111',
+      sourceText: source,
+      sourceLanguage: 'en',
+      targetLanguage: 'zh',
+    });
+    expect(result.originalText).toBe(source);
+    expect(result.translatedText).toBe('你好，世界');
+    expect(result.status).toBe('completed');
+  });
 });

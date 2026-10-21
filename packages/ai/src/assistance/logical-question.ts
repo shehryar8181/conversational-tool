@@ -14,6 +14,38 @@ export interface ResolvedLogicalQuestion {
   readonly usedAssembledTurn: boolean;
 }
 
+const NEW_QUESTION_START =
+  /^(?:how|what|why|when|where|who|which|can you|could you|would you|please|explain|describe|design|compare|walk me through|tell me)\b/i;
+
+const CONTINUATION_START =
+  /^(?:and|but|so|also|or|including|plus|then|with|without|especially|specifically|what about|how about|and also|as well)\b/i;
+
+/**
+ * A later finalized utterance is a new question, not more of an incomplete turn.
+ * Prefix revisions and explicit continuations stay on the current turn.
+ */
+export function isUnrelatedNewQuestion(previous: string, next: string): boolean {
+  const prev = previous.trim().replace(/\s+/g, ' ');
+  const nxt = next.trim().replace(/\s+/g, ' ');
+  if (!prev || !nxt) {
+    return false;
+  }
+  const prevKey = prev.toLowerCase();
+  const nextKey = nxt.toLowerCase();
+  if (prevKey === nextKey || prevKey.startsWith(nextKey) || nextKey.startsWith(prevKey)) {
+    return false;
+  }
+  if (CONTINUATION_START.test(nxt)) {
+    return false;
+  }
+  const previousEnded = /[.?!]["']?$/.test(prev);
+  const nextIsQuestion = NEW_QUESTION_START.test(nxt) || /\?\s*$/.test(nxt);
+  if (previousEnded && nextIsQuestion) {
+    return true;
+  }
+  return NEW_QUESTION_START.test(nxt) && /\?\s*$/.test(nxt) && prev.split(/\s+/).length >= 8;
+}
+
 /**
  * Prefer the chronological current-turn assembly when detection returns only a suffix.
  * Never silently slice the prefix to fit — callers must handle overLimit explicitly.

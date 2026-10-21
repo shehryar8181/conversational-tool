@@ -569,4 +569,69 @@ describe('Realtime assistance (M15)', () => {
     transcriptionProvider.respondEveryChunk = false;
     socket.close();
   }, 60_000);
+
+  it('discards a stale automatic suggestion when a newer manual request supersedes it', async () => {
+    transcriptionProvider.finalText = 'What is JavaScript?';
+    assistanceService.delayMs = 400;
+    const socket = await openAuthedSocket();
+    const streamId = await startWithFinal(socket);
+
+    socket.send(
+      serializeRealtimeMessage(
+        createAssistanceConfigureMessage({
+          streamId,
+          automaticEnabled: true,
+          conversationMode: 'general',
+          responseStyle: 'concise',
+          outputLanguage: 'en',
+          disclosureAcknowledged: true,
+        }),
+      ),
+    );
+    await waitForType(socket, 'assistance.status');
+
+    // Kick automatic generation on the existing final segment via a second final-like chunk path:
+    // re-request with a distinct question after starting a delayed automatic cycle through manual overlap.
+    const autoRequestId = randomUUID();
+    socket.send(
+      serializeRealtimeMessage(
+        createAssistanceRequestMessage({
+          streamId,
+          requestId: autoRequestId,
+        }),
+      ),
+    );
+
+    // While the first generation is delayed, a second manual request aborts/supersedes it.
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    const newerRequestId = randomUUID();
+    socket.send(
+      serializeRealtimeMessage(
+        createAssistanceRequestMessage({
+          streamId,
+          requestId: newerRequestId,
+        }),
+      ),
+    );
+
+    const suggestions: Array<{ requestId: string }> = [];
+    const done = waitForType(socket, 'assistance.suggestion', 15_000);
+    socket.on('message', (data) => {
+      const text = typeof data === 'string' ? data : data.toString('utf8');
+      const parsed = parseServerToClientMessage(text);
+      if (parsed.ok && parsed.message.type === 'assistance.suggestion') {
+        suggestions.push({ requestId: parsed.message.payload.requestId });
+      }
+    });
+    await done;
+
+    // Allow the delayed first generation to finish (and be discarded server-side).
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    expect(suggestions.some((item) => item.requestId === newerRequestId)).toBe(true);
+    expect(suggestions.some((item) => item.requestId === autoRequestId)).toBe(false);
+
+    assistanceService.delayMs = 0;
+    socket.close();
+  }, 60_000);
 });

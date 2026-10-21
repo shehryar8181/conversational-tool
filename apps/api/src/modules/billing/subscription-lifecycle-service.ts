@@ -13,6 +13,7 @@ import {
 import { resolveConfiguredPriceId, type PaddleBillingConfig } from '@project/config';
 import {
   EntitlementAssignmentsRepository,
+  acquirePaddleWebhookEventLock,
   createId,
   paddleCheckoutAttempts,
   paddleSubscriptions,
@@ -374,6 +375,10 @@ export function createSubscriptionLifecycleService(deps: SubscriptionLifecycleDe
     }
 
     return withTransaction(deps.db, async (tx) => {
+      // Claim the provider event before mutating subscription/entitlement state so
+      // concurrent duplicate deliveries cannot both apply business transitions.
+      await acquirePaddleWebhookEventLock(tx, verified.eventId);
+
       const [existing] = await tx
         .select()
         .from(paddleWebhookEvents)

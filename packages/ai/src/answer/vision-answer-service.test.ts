@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { FakeTextModelProvider } from '../provider/fake-text-provider.js';
-import { buildProviderInput, createAnswerEngine, validateAnswerRequest } from './answer-service.js';
+import {
+  buildProviderInput,
+  createAnswerEngine,
+  resolveAnswerOperationSuffix,
+  validateAnswerRequest,
+} from './answer-service.js';
 import { DEFAULT_VISION_UNDERSTANDING_INSTRUCTION } from './vision-understanding-policy.js';
 
 const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -29,7 +34,7 @@ describe('vision answer generation', () => {
     ).not.toThrow();
   });
 
-  it('builds multimodal provider input with exactly one image part', () => {
+  it('builds multimodal provider input with exactly one high-detail image part', () => {
     const input = buildProviderInput({
       requestId: '11111111-1111-4111-8111-111111111111',
       questionId: '22222222-2222-4222-8222-222222222222',
@@ -51,8 +56,47 @@ describe('vision answer generation', () => {
     if (Array.isArray(input)) {
       expect(input).toHaveLength(2);
       expect(input[0]?.type).toBe('input_text');
-      expect(input[1]).toMatchObject({ type: 'input_image', mimeType: 'image/png' });
+      expect(input[1]).toMatchObject({
+        type: 'input_image',
+        mimeType: 'image/png',
+        detail: 'high',
+      });
     }
+  });
+
+  it('routes screen understanding through the vision operation suffix (not :answer)', () => {
+    expect(
+      resolveAnswerOperationSuffix({
+        requestId: '11111111-1111-4111-8111-111111111111',
+        questionId: '22222222-2222-4222-8222-222222222222',
+        questionText: 'x',
+        triggerType: 'request',
+        conversationMode: 'general',
+        responseStyle: 'balanced',
+        outputLanguage: 'same',
+        segments: [],
+        screenImage: {
+          captureId: '33333333-3333-4333-8333-333333333333',
+          mimeType: 'image/png',
+          bytes: png,
+          width: 10,
+          height: 10,
+        },
+        screenTask: 'understand',
+      }),
+    ).toBe('vision');
+    expect(
+      resolveAnswerOperationSuffix({
+        requestId: '11111111-1111-4111-8111-111111111111',
+        questionId: '22222222-2222-4222-8222-222222222222',
+        questionText: 'x',
+        triggerType: 'question',
+        conversationMode: 'general',
+        responseStyle: 'balanced',
+        outputLanguage: 'same',
+        segments: [{ segmentId: 's1', text: 'hi', finalizedAtMs: 1 }],
+      }),
+    ).toBe('answer');
   });
 
   it('keeps ordinary text requests as strings without image parts', () => {

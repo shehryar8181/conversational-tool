@@ -60,6 +60,17 @@ describe('multimodal text generation input', () => {
     expect(content[0]).toEqual({ type: 'input_text', text: 'Describe the UI.' });
     expect(content[1]?.type).toBe('input_image');
     expect(content[1]?.image_url).toMatch(/^data:image\/png;base64,/);
+    expect(content[1]).toMatchObject({ detail: 'high' });
+  });
+
+  it('preserves explicit image detail when provided', () => {
+    const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const mapped = mapResponsesInput([
+      { type: 'input_text', text: 'x' },
+      { type: 'input_image', mimeType: 'image/png', data: pngBytes, detail: 'auto' },
+    ]);
+    const content = (mapped as { content: { detail?: string }[] }[])[0]!.content;
+    expect(content[1]?.detail).toBe('auto');
   });
 
   it('sends multimodal input through the OpenAI adapter', async () => {

@@ -149,7 +149,7 @@ function shapeGuidance(shape: DebuggingQuestionShape): string {
     case 'database':
       return 'Shape hint: database/persistence — consider query semantics, constraints, transactions, and concurrency; do not assume schema features that were not specified.';
     case 'performance':
-      return 'Shape hint: performance/memory — separate reported measurements from suggested measurements; identify bottlenecks only to the extent supported; never invent benchmark numbers.';
+      return 'Shape hint: performance/memory — narrow where time is spent (traces, p95/p99 breakdowns, dependency/endpoint segmentation) before proposing changes; form hypotheses from evidence; prefer smallest reversible mitigation; do not jump to scaling or cache tuning without a likely bottleneck; never invent benchmark numbers.';
     case 'incomplete':
       return 'Shape hint: incomplete evidence — state a plausible hypothesis with uncertainty; ask for the smallest useful missing detail; do not fabricate code, logs, or reproduction steps.';
     case 'fix_review':

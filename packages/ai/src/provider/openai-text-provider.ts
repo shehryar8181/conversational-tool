@@ -261,6 +261,8 @@ export function mapResponsesInput(
     content.push({
       type: 'input_image',
       image_url: `data:${part.mimeType};base64,${base64}`,
+      // High detail preserves readable code, signatures, and compiler errors on screen captures.
+      detail: part.detail ?? 'high',
     });
   }
 

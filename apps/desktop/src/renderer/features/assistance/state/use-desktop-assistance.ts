@@ -21,6 +21,7 @@ import {
   loadAssistancePreferences,
   saveAssistancePreferences,
 } from '../lib/assistance-preferences.js';
+import { spokenAnswerMismatchesVisibleQuestion } from '../lib/suggestion-matches-transcript.js';
 
 export interface AssistanceHistoryPersistInput {
   readonly requestId: string;
@@ -66,6 +67,62 @@ function createSnapshotFromPrefs(): DesktopAssistanceSnapshot {
   };
 }
 
+const MAX_SUPERSEDED_ASSISTANCE_REQUEST_IDS = 48;
+
+/**
+ * Drop protocol traffic for superseded generations.
+ * While a request is pending, only that requestId is accepted.
+ * RequestIds explicitly marked superseded (replaced by a newer generation) are
+ * always rejected — including late completions after the newer answer finished.
+ * A different non-superseded requestId with no pending in-flight request is
+ * accepted so a new answer is not stuck behind the previous completed suggestion
+ * when a status frame was missed.
+ */
+export function isStaleAssistanceRequest(
+  snapshot: DesktopAssistanceSnapshot,
+  requestId: string,
+  supersededRequestIds?: ReadonlySet<string>,
+): boolean {
+  if (supersededRequestIds?.has(requestId)) {
+    return true;
+  }
+  const pending = snapshot.pendingRequestId;
+  if (pending) {
+    return requestId !== pending;
+  }
+  return false;
+}
+
+function rememberSupersededRequestId(
+  store: Set<string>,
+  requestId: string | null | undefined,
+): void {
+  if (!requestId) {
+    return;
+  }
+  store.add(requestId);
+  while (store.size > MAX_SUPERSEDED_ASSISTANCE_REQUEST_IDS) {
+    const oldest = store.values().next().value;
+    if (oldest === undefined) {
+      break;
+    }
+    store.delete(oldest);
+  }
+}
+
+/** Mark every previously observed requestId except `keep` as superseded. */
+function supersedeSeenExcept(
+  superseded: Set<string>,
+  seen: ReadonlySet<string>,
+  keep: string,
+): void {
+  for (const requestId of seen) {
+    if (requestId !== keep) {
+      rememberSupersededRequestId(superseded, requestId);
+    }
+  }
+}
+
 function persistPreferences(snapshot: DesktopAssistanceSnapshot): void {
   saveAssistancePreferences({
     automaticEnabled: snapshot.automaticEnabled,
@@ -78,15 +135,33 @@ function persistPreferences(snapshot: DesktopAssistanceSnapshot): void {
 }
 
 /** Server rejects automaticEnabled without disclosure — send the effective value. */
-function toConfigurePayload(snapshot: DesktopAssistanceSnapshot) {
+function toConfigurePayload(
+  snapshot: DesktopAssistanceSnapshot,
+  options?: { clearScreenContext?: boolean },
+) {
   const disclosed = snapshot.disclosureAcknowledged;
-  return {
+  const payload: {
+    automaticEnabled: boolean;
+    conversationMode: DesktopAssistanceSnapshot['conversationMode'];
+    responseStyle: DesktopAssistanceSnapshot['responseStyle'];
+    outputLanguage: string;
+    disclosureAcknowledged: boolean;
+    screenContextSummary?: string;
+  } = {
     automaticEnabled: snapshot.automaticEnabled && disclosed,
     conversationMode: snapshot.conversationMode,
     responseStyle: snapshot.responseStyle,
     outputLanguage: snapshot.outputLanguage,
     disclosureAcknowledged: disclosed,
   };
+  // Omit screen context on ordinary configures so text answer generation does not
+  // depend on vision state, and so we do not clear server context accidentally.
+  if (options?.clearScreenContext) {
+    payload.screenContextSummary = '';
+  } else if (snapshot.screenContextSummary != null) {
+    payload.screenContextSummary = snapshot.screenContextSummary;
+  }
+  return payload;
 }
 
 export function useDesktopAssistance({
@@ -103,8 +178,9 @@ export function useDesktopAssistance({
     createSnapshotFromPrefs(),
   );
   const [showDisclosure, setShowDisclosure] = useState(false);
+  // Intentionally not re-synced from `snapshot` each render — protocol handlers
+  // rely on publish()/reset() keeping this ref current within the same turn.
   const snapshotRef = useRef(snapshot);
-  snapshotRef.current = snapshot;
   const transcriptionRef = useRef(transcriptionSnapshot);
   transcriptionRef.current = transcriptionSnapshot;
   const generationRef = useRef(0);
@@ -117,6 +193,24 @@ export function useDesktopAssistance({
   getSessionGenerationRef.current = getConversationSessionGeneration;
   const requestStartedAtRef = useRef<Map<string, number>>(new Map());
   const firstDeltaLoggedRef = useRef<Set<string>>(new Set());
+  /** RequestIds replaced by a newer generation — late traffic must not repaint them. */
+  const supersededRequestIdsRef = useRef<Set<string>>(new Set());
+  /** All assistance requestIds observed in this session (for supersession). */
+  const seenRequestIdsRef = useRef<Set<string>>(new Set());
+
+  const noteAssistanceRequestId = useCallback((requestId: string | null | undefined) => {
+    if (!requestId) {
+      return;
+    }
+    seenRequestIdsRef.current.add(requestId);
+    while (seenRequestIdsRef.current.size > MAX_SUPERSEDED_ASSISTANCE_REQUEST_IDS) {
+      const oldest = seenRequestIdsRef.current.values().next().value;
+      if (oldest === undefined) {
+        break;
+      }
+      seenRequestIdsRef.current.delete(oldest);
+    }
+  }, []);
 
   const isContextCurrent = useCallback(() => {
     const getGen = getSessionGenerationRef.current;
@@ -127,15 +221,19 @@ export function useDesktopAssistance({
   }, []);
 
   const publish = useCallback((patch: Partial<DesktopAssistanceSnapshot>) => {
-    setSnapshot((current) => {
-      const next = { ...current, ...patch };
-      snapshotRef.current = next;
-      return next;
-    });
+    // Update the ref synchronously so protocol handlers in the same turn see
+    // the latest pendingRequestId / suggestion (setState updaters may batch).
+    const next = { ...snapshotRef.current, ...patch };
+    snapshotRef.current = next;
+    setSnapshot(next);
   }, []);
 
   const reset = useCallback(() => {
     generationRef.current += 1;
+    supersededRequestIdsRef.current.clear();
+    seenRequestIdsRef.current.clear();
+    requestStartedAtRef.current.clear();
+    firstDeltaLoggedRef.current.clear();
     setShowDisclosure(false);
     const next = createSnapshotFromPrefs();
     setSnapshot(next);
@@ -152,52 +250,89 @@ export function useDesktopAssistance({
         return;
       }
       if (message.type === 'assistance.status') {
-        const nextPending =
+        noteAssistanceRequestId(message.payload.requestId);
+        if (
+          message.payload.requestId &&
+          supersededRequestIdsRef.current.has(message.payload.requestId)
+        ) {
+          return;
+        }
+        const workingPhase =
           message.payload.phase === 'evaluating' ||
           message.payload.phase === 'generating' ||
-          message.payload.phase === 'awaiting_continuation'
-            ? (message.payload.requestId ?? snapshotRef.current.pendingRequestId)
-            : message.payload.phase === 'idle'
-              ? null
-              : snapshotRef.current.pendingRequestId;
-        const startingNewRequest =
+          message.payload.phase === 'awaiting_continuation';
+        const nextPending = workingPhase
+          ? (message.payload.requestId ?? snapshotRef.current.pendingRequestId)
+          : message.payload.phase === 'idle' ||
+              message.payload.phase === 'completed' ||
+              message.payload.phase === 'skipped' ||
+              message.payload.phase === 'error'
+            ? null
+            : snapshotRef.current.pendingRequestId;
+        const workingOnNewRequest =
           Boolean(message.payload.requestId) &&
-          (message.payload.phase === 'evaluating' || message.payload.phase === 'generating') &&
-          message.payload.requestId !== snapshotRef.current.suggestion?.requestId;
-        if (
-          startingNewRequest &&
-          message.payload.requestId &&
-          !requestStartedAtRef.current.has(message.payload.requestId)
-        ) {
-          requestStartedAtRef.current.set(message.payload.requestId, performance.now());
-          if (import.meta.env.DEV) {
-            // eslint-disable-next-line no-console -- content-free latency diagnostics
-            console.info('[desktop-assistance] latency', {
-              stage: 'generation_started',
-              requestId: message.payload.requestId,
-              phase: message.payload.phase,
-            });
+          workingPhase &&
+          message.payload.requestId !== snapshotRef.current.suggestion?.requestId &&
+          message.payload.requestId !== snapshotRef.current.pendingRequestId;
+        if (workingOnNewRequest && message.payload.requestId) {
+          supersedeSeenExcept(
+            supersededRequestIdsRef.current,
+            seenRequestIdsRef.current,
+            message.payload.requestId,
+          );
+          if (!requestStartedAtRef.current.has(message.payload.requestId)) {
+            requestStartedAtRef.current.set(message.payload.requestId, performance.now());
+            if (import.meta.env.DEV) {
+              // eslint-disable-next-line no-console -- content-free latency diagnostics
+              console.info('[desktop-assistance] latency', {
+                stage: 'generation_started',
+                requestId: message.payload.requestId,
+                phase: message.payload.phase,
+              });
+            }
           }
         }
         if (contextEpochRef.current !== epoch || !isContextCurrent()) {
           return;
         }
+        const clearPriorSuggestion =
+          workingPhase &&
+          Boolean(message.payload.requestId) &&
+          message.payload.requestId !== snapshotRef.current.suggestion?.requestId;
         publish({
           phase: message.payload.phase,
           pendingRequestId: nextPending,
           errorCode: message.payload.phase === 'error' ? snapshotRef.current.errorCode : null,
           errorMessage: message.payload.phase === 'error' ? snapshotRef.current.errorMessage : null,
-          ...(startingNewRequest ? { suggestion: null } : {}),
+          // Clear the prior answer as soon as a new question is in flight so it
+          // cannot be mistaken for the response to the new question.
+          ...(clearPriorSuggestion ? { suggestion: null } : {}),
         });
         return;
       }
       if (message.type === 'assistance.suggestion_delta') {
-        const pending = snapshotRef.current.pendingRequestId;
-        if (pending && message.payload.requestId !== pending) {
+        noteAssistanceRequestId(message.payload.requestId);
+        if (
+          isStaleAssistanceRequest(
+            snapshotRef.current,
+            message.payload.requestId,
+            supersededRequestIdsRef.current,
+          )
+        ) {
           return;
         }
         if (contextEpochRef.current !== epoch || !isContextCurrent()) {
           return;
+        }
+        if (
+          snapshotRef.current.suggestion?.requestId !== message.payload.requestId ||
+          snapshotRef.current.pendingRequestId !== message.payload.requestId
+        ) {
+          supersedeSeenExcept(
+            supersededRequestIdsRef.current,
+            seenRequestIdsRef.current,
+            message.payload.requestId,
+          );
         }
         if (!firstDeltaLoggedRef.current.has(message.payload.requestId)) {
           firstDeltaLoggedRef.current.add(message.payload.requestId);
@@ -238,13 +373,24 @@ export function useDesktopAssistance({
         return;
       }
       if (message.type === 'assistance.suggestion') {
-        const pending = snapshotRef.current.pendingRequestId;
-        if (pending && message.payload.requestId !== pending) {
+        noteAssistanceRequestId(message.payload.requestId);
+        if (
+          isStaleAssistanceRequest(
+            snapshotRef.current,
+            message.payload.requestId,
+            supersededRequestIdsRef.current,
+          )
+        ) {
           return;
         }
         if (contextEpochRef.current !== epoch || !isContextCurrent()) {
           return;
         }
+        supersedeSeenExcept(
+          supersededRequestIdsRef.current,
+          seenRequestIdsRef.current,
+          message.payload.requestId,
+        );
         const started = requestStartedAtRef.current.get(message.payload.requestId);
         if (import.meta.env.DEV) {
           // eslint-disable-next-line no-console -- content-free latency diagnostics
@@ -300,11 +446,20 @@ export function useDesktopAssistance({
         if (contextEpochRef.current !== epoch || !isContextCurrent()) {
           return;
         }
+        const hadPending = Boolean(snapshotRef.current.pendingRequestId);
+        if (hadPending) {
+          rememberSupersededRequestId(
+            supersededRequestIdsRef.current,
+            snapshotRef.current.suggestion?.requestId,
+          );
+        }
         publish({
           phase: 'skipped',
           pendingRequestId: null,
           errorCode: null,
           errorMessage: null,
+          // Do not leave the prior answer looking like it answered the skipped turn.
+          ...(hadPending ? { suggestion: null } : {}),
         });
         return;
       }
@@ -318,6 +473,26 @@ export function useDesktopAssistance({
         ) {
           return;
         }
+        const hadPending = Boolean(snapshotRef.current.pendingRequestId);
+        const errorRequestId = message.payload.requestId;
+        if (
+          errorRequestId &&
+          snapshotRef.current.pendingRequestId &&
+          errorRequestId !== snapshotRef.current.pendingRequestId &&
+          isStaleAssistanceRequest(
+            snapshotRef.current,
+            errorRequestId,
+            supersededRequestIdsRef.current,
+          )
+        ) {
+          return;
+        }
+        if (hadPending) {
+          rememberSupersededRequestId(
+            supersededRequestIdsRef.current,
+            snapshotRef.current.suggestion?.requestId,
+          );
+        }
         const errorMessage =
           message.payload.code === 'ASSISTANCE_STREAM_NOT_FOUND'
             ? 'Start listening and let the app capture a question before requesting an answer.'
@@ -329,10 +504,27 @@ export function useDesktopAssistance({
           pendingRequestId: null,
           errorCode: message.payload.code,
           errorMessage,
+          // Failures must not keep showing the previous answer as if it answered this request.
+          ...(hadPending ? { suggestion: null } : {}),
         });
       }
     });
-  }, [api, publish, isContextCurrent]);
+  }, [api, publish, isContextCurrent, noteAssistanceRequestId]);
+
+  useEffect(() => {
+    const suggestion = snapshotRef.current.suggestion;
+    const latest = transcriptionSnapshot.segments[transcriptionSnapshot.segments.length - 1]?.text;
+    if (!spokenAnswerMismatchesVisibleQuestion(suggestion, latest ?? '')) {
+      return;
+    }
+    if (suggestion?.streaming && snapshotRef.current.pendingRequestId === suggestion.requestId) {
+      return;
+    }
+    publish({
+      suggestion: null,
+      phase: snapshotRef.current.pendingRequestId ? snapshotRef.current.phase : 'idle',
+    });
+  }, [publish, transcriptionSnapshot.segments, snapshot.suggestion]);
 
   useEffect(() => {
     if (!authenticated) {
@@ -356,6 +548,7 @@ export function useDesktopAssistance({
       errorCode: null,
       errorMessage: null,
       pendingRequestId: null,
+      screenContextSummary: null,
     });
   }, [publish]);
 
@@ -383,7 +576,10 @@ export function useDesktopAssistance({
   }, [publish, transcriptionSnapshot.streamId, transcriptionSnapshot.streamPhase]);
 
   const syncConfigure = useCallback(
-    async (next: DesktopAssistanceSnapshot) => {
+    async (
+      next: DesktopAssistanceSnapshot,
+      options?: { clearScreenContext?: boolean },
+    ) => {
       if (
         !api ||
         !transcriptionSnapshot.streamId ||
@@ -394,7 +590,7 @@ export function useDesktopAssistance({
       if (realtimeSnapshot.phase !== 'connected') {
         return { ok: false as const, message: 'Realtime connection is not ready.' };
       }
-      const payload = toConfigurePayload(next);
+      const payload = toConfigurePayload(next, options);
       return api.assistance.configure({
         streamId: transcriptionSnapshot.streamId,
         ...payload,
@@ -406,6 +602,21 @@ export function useDesktopAssistance({
       transcriptionSnapshot.streamId,
       transcriptionSnapshot.streamPhase,
     ],
+  );
+
+  /** Publish live-screen understanding into session assistance context (and sync to API when listening). */
+  const setScreenContextSummary = useCallback(
+    (summary: string | null) => {
+      const nextSummary = summary?.trim() ? summary.trim().slice(0, 2_500) : null;
+      const next = {
+        ...snapshotRef.current,
+        screenContextSummary: nextSummary,
+      };
+      publish({ screenContextSummary: nextSummary });
+      // Explicit clear must send '' so the API drops stored screen context.
+      void syncConfigure(next, { clearScreenContext: nextSummary === null });
+    },
+    [publish, syncConfigure],
   );
 
   useEffect(() => {
@@ -538,9 +749,17 @@ export function useDesktopAssistance({
       }
       const requestId = randomUUID();
       generationRef.current += 1;
+      noteAssistanceRequestId(requestId);
+      supersedeSeenExcept(
+        supersededRequestIdsRef.current,
+        seenRequestIdsRef.current,
+        requestId,
+      );
       publish({
         pendingRequestId: requestId,
         phase: 'generating',
+        // Clear immediately so the previous answer cannot appear to answer this request.
+        suggestion: null,
         errorCode: null,
         errorMessage: null,
       });
@@ -567,6 +786,7 @@ export function useDesktopAssistance({
         publish({
           phase: 'error',
           pendingRequestId: null,
+          suggestion: null,
           errorCode: 'ASSISTANCE_INTERNAL_ERROR',
           errorMessage: result.message ?? 'Unable to request a suggestion.',
         });
@@ -574,6 +794,7 @@ export function useDesktopAssistance({
     },
     [
       api,
+      noteAssistanceRequestId,
       publish,
       syncConfigure,
       transcriptionSnapshot.segments.length,
@@ -745,6 +966,7 @@ export function useDesktopAssistance({
     clearConversationContext,
     bindConversationSessionGeneration,
     applyVisionSuggestion,
+    setScreenContextSummary,
     reset,
   };
 }

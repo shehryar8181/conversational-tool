@@ -34,9 +34,14 @@ test.describe('Administrator access journeys', () => {
     await page.getByRole('button', { name: 'Sign in' }).click();
 
     await expect(page).toHaveURL(/\/admin/, { timeout: 45_000 });
-    await expect(page.getByRole('link', { name: 'Users' })).toBeVisible();
-    await page.getByRole('link', { name: 'Users' }).click();
-    await expect(page).toHaveURL(/\/admin\/users/);
+    // Prefer the persistent desktop sidebar; the mobile Sheet also mounts an AdminNav
+    // and must not steal the click when both are present in the accessibility tree.
+    const usersLink = page
+      .getByRole('complementary', { name: 'Administration' })
+      .getByRole('link', { name: 'Users' });
+    await expect(usersLink).toBeVisible();
+    await usersLink.click();
+    await expect(page).toHaveURL(/\/admin\/users/, { timeout: 15_000 });
     const search = page.getByRole('form', { name: 'Search users' });
     await expect(search).toBeVisible();
     await search.getByPlaceholder('email or name').fill(email);
@@ -64,5 +69,26 @@ test.describe('Administrator access journeys', () => {
   test('anonymous visitors cannot open protected admin routes', async ({ page }) => {
     await page.goto('/admin/users');
     await expect(page).toHaveURL(/\/login/);
+  });
+
+  test('admin session survives nested users navigation and refresh', async ({ page }) => {
+    const email = uniqueEmail('admin.refresh');
+    await registerViaApi(email, 'Admin Refresh');
+    await grantSuperAdminForEmail(email);
+
+    await page.goto('/login');
+    await expect(page.locator('form[data-hydrated="true"]')).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('textbox', { name: /^Email/i }).fill(email);
+    await page.getByRole('textbox', { name: /^Password/i }).fill(E2E_PASSWORD);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/admin/, { timeout: 45_000 });
+
+    await page.goto('/admin/users');
+    await expect(page).toHaveURL(/\/admin\/users/);
+    await page.reload();
+    await expect(page).toHaveURL(/\/admin\/users/);
+    await expect(
+      page.getByRole('complementary', { name: 'Administration' }).getByRole('link', { name: 'Users' }),
+    ).toBeVisible();
   });
 });

@@ -118,7 +118,9 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
       const detectionSegments =
         turnSegments.length > 0
           ? turnSegments
-          : selectAssistanceContextSegments(request.segments, undefined);
+          : request.currentTurnSegmentIds && request.currentTurnSegmentIds.length > 0
+            ? request.segments.slice(-1)
+            : selectAssistanceContextSegments(request.segments, undefined);
       // Answer generation may keep bounded older context for reference resolution.
       const answerSegments = selectAssistanceContextSegments(
         request.segments,
@@ -162,6 +164,7 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
           languageHint: languagePolicy.languageHint ?? undefined,
           segments: answerSegments,
           profileContext,
+          screenContextSummary: request.screenContextSummary ?? null,
           abortSignal: request.abortSignal,
           onDelta: request.onAnswerDelta,
         });
@@ -178,6 +181,7 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
           questionId: answer.questionId,
           sourceQuestionText: explicitInstruction,
           answerId: answer.answerId,
+          providerRequestId: answer.providerRequestId,
           utteranceCompleteness: 'complete',
         };
       }
@@ -293,6 +297,7 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
         languageHint: languagePolicy.languageHint ?? undefined,
         segments: answerSegments,
         profileContext,
+        screenContextSummary: request.screenContextSummary ?? null,
         abortSignal: request.abortSignal,
         onDelta: request.onAnswerDelta,
       });
@@ -310,6 +315,7 @@ class ConversationAssistanceServiceImpl implements ConversationAssistanceService
         questionId: answer.questionId,
         sourceQuestionText: questionText,
         answerId: answer.answerId,
+        providerRequestId: answer.providerRequestId,
         utteranceCompleteness: 'complete',
       };
     } catch (error) {

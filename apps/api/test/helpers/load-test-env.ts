@@ -20,4 +20,8 @@ process.env.API_CORS_ORIGINS =
   'http://localhost:3000,http://localhost:3002,http://localhost:5173';
 process.env.AUTH_REQUIRE_EMAIL_VERIFICATION ??= 'false';
 process.env.AUTH_EMAIL_DELIVERY_ENABLED ??= 'false';
-process.env.AUTH_RATE_LIMIT_ENABLED ??= 'true';
+// Force-enable auth rate limits for the API test harness. Ambient shell values
+// (e.g. Playwright webServer AUTH_RATE_LIMIT_ENABLED=false) must not disable
+// Better Auth abuse protection under test. Suites that need limits off already
+// pass authConfig.rateLimitEnabled: false after loadApiConfig merges.
+process.env.AUTH_RATE_LIMIT_ENABLED = 'true';

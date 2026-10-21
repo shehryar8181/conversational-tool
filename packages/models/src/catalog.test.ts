@@ -43,6 +43,16 @@ describe('ModelCatalog', () => {
     expect(modelSatisfiesRequirements(text.capabilities, { textGeneration: true })).toBe(true);
   });
 
+  it('marks shared text/vision provider ids as image-capable on the text catalog entry', () => {
+    const catalog = ModelCatalog.fromSeed({
+      textModel: 'gpt-4.1-nano',
+      visionModel: 'gpt-4.1-nano',
+      transcriptionModel: 'gpt-live-transcribe',
+    });
+    expect(catalog.require('openai.text.default').capabilities.imageInput).toBe(true);
+    expect(catalog.require('openai.vision.default').capabilities.imageInput).toBe(true);
+  });
+
   it('serializes without credentials', () => {
     const catalog = ModelCatalog.fromSeed({
       textModel: 'gpt-4.1-nano',

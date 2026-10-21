@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "phase": 1,
+  "product": "ORVAYA",
+  "assessedAt": "2026-10-17T13:40:00.000Z",
+  "gitCommit": "c2b7874e85dd9e6c87fbabb3924552014a58a0af",
+  "workingTreeDirty": true,
+  "commandsDiscovered": [
+    "pnpm typecheck",
+    "pnpm lint",
+    "pnpm test",
+    "pnpm test:integration",
+    "pnpm test:e2e",
+    "pnpm test:e2e:desktop",
+    "pnpm db:check",
+    "pnpm infra:health",
+    "pnpm prod:compose:config",
+    "pnpm release:validate:quick",
+    "pnpm release:validate:full",
+    "pnpm billing:validate",
+    "pnpm billing:validate:strict",
+    "pnpm cutover:preflight"
+  ],
+  "baselineExecuted": {
+    "infra:health": "PASS",
+    "typecheck": "PASS",
+    "lint": "PASS",
+    "db:check": "PASS",
+    "prod:compose:config": "PASS",
+    "turbo:test": "FAIL",
+    "api:test": "FAIL",
+    "web:test": "PASS",
+    "admin:test": "PASS",
+    "desktop:test": "FAIL",
+    "web:e2e": "FAIL",
+    "admin:e2e": "FAIL",
+    "desktop:e2e": "SKIPPED",
+    "billing:validate:strict": "FAIL_NOT_APPROVED",
+    "liveBilling": "NOT_EXECUTED",
+    "deploy": "NOT_EXECUTED"
+  },
+  "subsystems": [
+    {
+      "id": "auth",
+      "packages": ["@project/auth", "apps/api", "apps/web", "apps/desktop"],
+      "tests": ["auth.integration.test.ts", "auth-session.spec.ts", "account-portal.spec.ts", "desktop-auth.spec.ts"],
+      "gaps": ["rate-limit reliability", "inbox reset link", "concurrent session matrix"]
+    },
+    {
+      "id": "ai-core",
+      "packages": ["@project/ai", "apps/api"],
+      "tests": ["packages/ai/**/*.test.ts", "assistance.integration.test.ts", "transcription.integration.test.ts"],
+      "gaps": ["live provider", "cancel after upstream accept", "malformed stream under load"]
+    },
+    {
+      "id": "desktop-capture",
+      "packages": ["apps/desktop"],
+      "tests": ["screen-capture-*.test.ts", "browser-window-security.test.ts", "desktop-auth.spec.ts"],
+      "gaps": ["real mic/screen", "disconnect mid-session", "app kill during capture"]
+    },
+    {
+      "id": "sessions-history",
+      "packages": ["apps/api", "apps/desktop", "packages/db"],
+      "tests": ["conversation-history.integration.test.ts", "conversation-session.test.ts"],
+      "gaps": ["stale answer race", "rapid overlapping questions"]
+    },
+    {
+      "id": "multilingual",
+      "packages": ["@project/ai", "apps/api"],
+      "tests": ["language-barrier*.test.ts", "language-barrier.integration.test.ts"],
+      "gaps": ["unsupported languages", "mixed language", "live translation outage"]
+    },
+    {
+      "id": "resume-profile",
+      "packages": ["apps/api", "@project/ai"],
+      "tests": ["resume-import.integration.test.ts", "resume-extraction.test.ts"],
+      "gaps": ["oversized/malicious files", "prompt injection corpus"]
+    },
+    {
+      "id": "data-plane",
+      "packages": ["@project/db", "@project/redis", "@project/queue", "apps/api", "apps/worker"],
+      "tests": ["*.integration.test.ts under db/redis/queue/api"],
+      "gaps": ["chaos restart", "mid-migration failure", "pool exhaustion"]
+    },
+    {
+      "id": "portal-admin",
+      "packages": ["apps/web", "apps/admin", "apps/api"],
+      "tests": ["account-portal.spec.ts", "admin-access.spec.ts", "admin-*.integration.test.ts"],
+      "gaps": ["expanded IDOR matrix", "admin audit concurrency"]
+    },
+    {
+      "id": "quotas-flags",
+      "packages": ["@project/billing", "@project/feature-flags", "apps/api"],
+      "tests": ["entitlements-quotas.integration.test.ts", "feature-flags.integration.test.ts"],
+      "gaps": ["concurrent quota race", "grant composition stress"]
+    },
+    {
+      "id": "paddle",
+      "packages": ["@project/billing", "apps/api", "apps/web"],
+      "tests": ["paddle-*.integration.test.ts", "paddle-webhook.test.ts", "billing-checkout.spec.ts"],
+      "gaps": ["sandbox network", "live readonly", "commercial matrix"]
+    },
+    {
+      "id": "privacy-release",
+      "packages": ["@project/db", "scripts", "infrastructure/ops"],
+      "tests": ["privacy-lifecycle.integration.test.ts", "billing:validate", "cutover:preflight"],
+      "gaps": ["restore drill evidence", "Authenticode", "legal review"]
+    }
+  ],
+  "confirmedDefects": [
+    {
+      "id": "DEF-P1-01",
+      "severity": "MEDIUM",
+      "summary": "Desktop SignInForm unit test timeout after branded UI changes",
+      "evidence": "apps/desktop sign-in-form.test.tsx timed out 5000ms"
+    },
+    {
+      "id": "DEF-P1-02",
+      "severity": "HIGH",
+      "summary": "API auth rate-limit integration expectation not met in baseline run",
+      "evidence": "auth.integration.test.ts rate-limits repeated failed sign-ins expected limited=true got false"
+    },
+    {
+      "id": "DEF-P1-03",
+      "severity": "MEDIUM",
+      "summary": "Web E2E narrow viewport Sign out strict-mode duplicate buttons",
+      "evidence": "marketing-responsive.spec.ts Playwright strict mode violation"
+    },
+    {
+      "id": "DEF-P1-04",
+      "severity": "MEDIUM",
+      "summary": "Admin E2E Users link did not navigate to /admin/users",
+      "evidence": "admin-access.spec.ts expected /admin/users stayed on /admin"
+    }
+  ],
+  "productionBillingApproved": false,
+  "publicCutoverAllowed": false,
+  "nextPhase": 2
+}

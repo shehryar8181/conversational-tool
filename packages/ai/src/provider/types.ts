@@ -42,6 +42,9 @@ export interface TextInputTextPart {
   readonly text: string;
 }
 
+/** OpenAI Responses `input_image.detail` — prefer high for readable code/errors. */
+export type TextInputImageDetail = 'auto' | 'low' | 'high';
+
 /**
  * Provider-neutral image part. Adapters encode bytes into provider-specific shapes.
  * Never log `data`.
@@ -50,6 +53,8 @@ export interface TextInputImagePart {
   readonly type: 'input_image';
   readonly mimeType: TextInputImageMimeType;
   readonly data: Uint8Array;
+  /** Optional provider detail hint (default `high` for screen analysis). */
+  readonly detail?: TextInputImageDetail;
 }
 
 export type TextInputPart = TextInputTextPart | TextInputImagePart;

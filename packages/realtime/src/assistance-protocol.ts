@@ -33,6 +33,8 @@ const languagePreferenceSchema = z.union([
     .regex(/^[a-zA-Z][a-zA-Z0-9 _-]{1,31}$/),
 ]);
 
+export const ASSISTANCE_MAX_SCREEN_CONTEXT_CHARS = 2_500;
+
 export const assistanceConfigurePayloadSchema = z
   .object({
     streamId: streamIdSchema,
@@ -41,6 +43,14 @@ export const assistanceConfigurePayloadSchema = z
     responseStyle: z.enum(ASSISTANCE_RESPONSE_STYLES),
     outputLanguage: languagePreferenceSchema,
     disclosureAcknowledged: z.boolean(),
+    /**
+     * Optional concise live-screen understanding summary (no image bytes).
+     * Empty string clears previously stored screen context for this stream.
+     */
+    screenContextSummary: z
+      .string()
+      .max(ASSISTANCE_MAX_SCREEN_CONTEXT_CHARS)
+      .optional(),
   })
   .strict();
 

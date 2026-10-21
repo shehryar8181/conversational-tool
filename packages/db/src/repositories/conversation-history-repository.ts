@@ -133,10 +133,13 @@ export class ConversationHistoryRepository {
       }
 
       const raced = await this.findSessionForOwner(input.userId, input.sessionId);
-      if (!raced) {
-        throw new DatabaseError('UNKNOWN', 'Failed to ensure conversation session.');
+      if (raced) {
+        return raced;
       }
-      return raced;
+
+      // Primary key collision with another account's session (onConflictDoNothing).
+      // Do not attach turns across owners and do not surface a 500 that implies existence details.
+      throw new DatabaseError('NOT_FOUND', 'Conversation session not found.');
     } catch (error) {
       throw mapDatabaseError(error);
     }

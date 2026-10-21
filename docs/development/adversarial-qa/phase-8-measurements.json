@@ -1,0 +1,44 @@
+{
+  "phase": 8,
+  "head": "c2b7874e85dd9e6c87fbabb3924552014a58a0af",
+  "generatedAt": "2026-10-18",
+  "environment": {
+    "mode": "local-windows",
+    "topology": "Fastify inject + disposable *_test Postgres + namespaced local Redis",
+    "note": "Inject latency is not production network RTT. Shared Compose was not process-killed."
+  },
+  "baselines": [
+    {
+      "id": "health-live-sequential",
+      "route": "GET /health/live",
+      "warmup": 5,
+      "samples": 40,
+      "concurrency": 1,
+      "medianMs": 0.25,
+      "p95Ms": 0.61,
+      "maxMs": 0.75,
+      "failures": 0,
+      "mode": "fastify-inject"
+    },
+    {
+      "id": "entitlements-concurrent",
+      "route": "GET /api/v1/me/entitlements",
+      "samples": 20,
+      "concurrency": 20,
+      "wallMs": 138,
+      "medianMs": 129.4,
+      "p95Ms": 135.9,
+      "maxMs": 137.9,
+      "ok": 20,
+      "mode": "fastify-inject+auth+db"
+    }
+  ],
+  "resourceLimitsObserved": {
+    "dbPoolMaxDefault": 10,
+    "dbPoolPressureTestMax": 2,
+    "bodyLimitBytesDefault": 1048576,
+    "realtimeMaxConnectionsPerUserDefault": 5,
+    "workerConcurrencyDefault": 2,
+    "queueDefaultAttempts": 3
+  }
+}

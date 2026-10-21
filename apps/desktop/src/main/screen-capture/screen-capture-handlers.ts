@@ -296,17 +296,20 @@ export function createScreenCaptureHandlers(
 
       captureInFlight = true;
       try {
-        const rawSources = await withScreenCaptureTimeout(
-          getSources({
-            types: [expectedKind],
-            thumbnailSize: {
-              width: SCREEN_CAPTURE_MAX_DIMENSION,
-              height: SCREEN_CAPTURE_MAX_DIMENSION,
-            },
-            fetchWindowIcons: false,
-          }),
-          SCREEN_CAPTURE_CAPTURE_TIMEOUT_MS,
-          'capture',
+        const { withOverlayHiddenForCapture } = await import('./with-overlay-hidden.js');
+        const rawSources = await withOverlayHiddenForCapture(context.getPrimaryWindow, () =>
+          withScreenCaptureTimeout(
+            getSources({
+              types: [expectedKind],
+              thumbnailSize: {
+                width: SCREEN_CAPTURE_MAX_DIMENSION,
+                height: SCREEN_CAPTURE_MAX_DIMENSION,
+              },
+              fetchWindowIcons: false,
+            }),
+            SCREEN_CAPTURE_CAPTURE_TIMEOUT_MS,
+            'capture',
+          ),
         );
 
         const match = rawSources.find((source) => source.id === request.sourceId);

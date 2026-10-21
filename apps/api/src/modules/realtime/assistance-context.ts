@@ -12,6 +12,8 @@ export interface AssistanceStreamSettings {
   conversationMode: AssistanceConversationMode;
   responseStyle: AssistanceResponseStyle;
   outputLanguage: string;
+  /** Concise live-screen summary for answer grounding (no image bytes). */
+  screenContextSummary: string | null;
 }
 
 export type AssistanceTurnPhase =
@@ -54,6 +56,7 @@ const DEFAULT_SETTINGS: AssistanceStreamSettings = {
   conversationMode: 'general',
   responseStyle: 'concise',
   outputLanguage: 'same',
+  screenContextSummary: null,
 };
 
 function shouldMergeAssistanceSegments(previous: string, next: string): boolean {
@@ -127,6 +130,12 @@ export class AssistanceContextRegistry {
       conversationMode: payload.conversationMode,
       responseStyle: payload.responseStyle,
       outputLanguage: payload.outputLanguage,
+      screenContextSummary:
+        payload.screenContextSummary === undefined
+          ? entry.settings.screenContextSummary
+          : payload.screenContextSummary.trim()
+            ? payload.screenContextSummary.trim().slice(0, 2_500)
+            : null,
     };
     return entry;
   }

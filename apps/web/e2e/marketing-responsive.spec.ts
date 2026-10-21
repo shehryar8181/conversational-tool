@@ -16,15 +16,24 @@ test.describe('Marketing and responsive shell', () => {
     await registerAccount(page, { email });
 
     const menu = page.getByRole('button', { name: 'Menu' });
-    if (await menu.isVisible()) {
-      await menu.click();
-    }
-    await page
-      .getByRole('navigation', { name: 'Application' })
-      .getByRole('link', { name: 'Account' })
-      .click();
-    await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+    await expect(menu).toBeVisible();
+    await menu.click();
+    await expect(page.locator('#app-sidebar')).toHaveAttribute('data-open', 'true');
+
+    const appNav = page.getByRole('navigation', { name: 'Application' });
+    const accountLink = appNav.getByRole('link', { name: 'Account', exact: true });
+    await expect(accountLink).toBeVisible();
+    await Promise.all([
+      page.waitForURL(/\/app\/account\/?$/, { timeout: 15_000 }),
+      accountLink.click(),
+    ]);
+    await expect(page.getByRole('heading', { name: 'Account', exact: true })).toBeVisible();
+
+    // Drawer closes on route change; off-canvas sidebar must not leave a second Sign out.
+    await expect(page.locator('#app-sidebar')).toHaveAttribute('data-open', 'false');
+    const signOut = page.getByRole('button', { name: 'Sign out' });
+    await expect(signOut).toHaveCount(1);
+    await expect(signOut).toBeVisible();
   });
 });
 

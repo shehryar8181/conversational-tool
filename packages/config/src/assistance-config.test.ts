@@ -30,7 +30,7 @@ describe('loadAssistanceConfig', () => {
     expect(config.autoDebounceMs).toBe(50);
     expect(config.autoCooldownMs).toBe(250);
     expect(config.continuationWindowMs).toBe(3_500);
-    expect(config.maxOutputTokens).toBe(1_200);
+    expect(config.maxOutputTokens).toBe(2_500);
     expect(config.maxSuggestionChars).toBe(4_000);
   });
 

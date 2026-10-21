@@ -73,6 +73,9 @@ export function configureAssistance(request: AssistanceConfigureRequest): {
       responseStyle: request.responseStyle,
       outputLanguage: request.outputLanguage,
       disclosureAcknowledged: request.disclosureAcknowledged,
+      ...(request.screenContextSummary !== undefined
+        ? { screenContextSummary: request.screenContextSummary }
+        : {}),
     }),
   );
   return sent ? { ok: true } : { ok: false, message: 'Failed to send assistance configuration.' };

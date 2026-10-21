@@ -99,7 +99,21 @@ export async function processPrivacyDeletionRequest(
     return { status: 'skipped' };
   }
 
-  await repo.markDeletionProcessing(row.id);
+  // Claim requested → processing. If already processing (crash recovery / redelivery), continue.
+  // Concurrent claimants that lose the CAS re-read and avoid overlapping purge.
+  if (row.status === 'requested') {
+    const claimed = await repo.markDeletionProcessing(row.id);
+    if (!claimed) {
+      const latest = await repo.getDeletionById(row.id);
+      if (latest?.status === 'completed') {
+        return { status: 'completed' };
+      }
+      if (latest?.status === 'failed') {
+        return { status: 'skipped' };
+      }
+      return { status: 'skipped' };
+    }
+  }
   await repo.invalidateExportsForUser(input.userId);
 
   const users = new UsersRepository(db);

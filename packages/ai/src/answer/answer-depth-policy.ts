@@ -118,15 +118,21 @@ export function resolveAnswerOutputTokens(
 const COMPLEX_COMPLETENESS_POLICY = [
   "Identify the central problem and the user's explicit constraints.",
   'Address each major requested component; do not answer only the final clause.',
-  'Explain the recommended design and how its components interact.',
-  'Distinguish essential mechanisms from optional improvements.',
+  'Explain the recommended design and how its components interact — mechanisms and cause/effect, not a generic checklist of pattern names.',
+  'Distinguish essential mechanisms from optional improvements. Prefer the strongest simple fit (unique constraints, conditional updates, transactions) before reflexive distributed locks.',
   'When concurrency or shared work is involved: describe atomic claim/coordination (not a naive check-then-set), durable operation state separate from a short-lived lock, and ownership-safe release.',
   'When leases/locks expire: discuss stale workers, ownership tokens / fencing or equivalent versioned rejection, and why an expiring lock alone is not enough.',
-  'When external side effects exist (payments, emails, charges): require provider-side idempotency with the same stable operation key; account for timeouts where the remote side may have succeeded.',
-  'When retries/crashes matter: cover abandoned work, duplicate delivery, ambiguous outcomes, bounded retries, and recovering operation state. Treat queue deduplication as an optimization, not the sole correctness guarantee.',
-  'State correctness properties and their limits: coordination vs durable idempotency vs external side-effect safety. Do not claim Redis/Redlock alone guarantees exactly-once external processing under all failure modes.',
+  'When external side effects exist (payments, emails, charges): require provider-side idempotency with the same stable operation key; account for timeouts where the remote side may have succeeded. Distinguish checking provider status from blindly retrying an uncertain payment with a new key.',
+  'Distinguish local DB transaction boundaries from distributed operations involving external services; do not claim one local transaction atomically covers an external charge.',
+  'When retries/crashes matter: cover abandoned work, duplicate delivery, ambiguous outcomes, bounded retries, reconciliation, and recovering operation state. Treat queue deduplication as an optimization, not the sole correctness guarantee.',
+  'When multi-region failover is in scope: write ownership / split-brain prevention, replication durability trade-offs, and safe failback — not only eventual merge after dual writers.',
+  'When event pipelines are in scope: separate ordering, dedupe, durable log vs durable results, and ack vs atomic state commit.',
+  'When caches are in scope: separate freshness requirements from performance; stampede controls when relevant.',
+  'When recurring billing is in scope: distinct idempotency keys per logical payment attempt / cycle — not one key forever.',
+  'State correctness properties and their limits: coordination vs durable idempotency vs external side-effect safety. Avoid absolute "guarantees/always/prevents" wording unless assumptions are explicit. Do not claim Redis/Redlock alone guarantees exactly-once external processing under all failure modes.',
   'Include concise practical steps or pseudocode only when they materially improve the answer.',
-  "Finish with a short practical summary of the design's most important correctness properties when appropriate.",
+  'If this is a follow-up, add the newly requested detail rather than restarting the full design.',
+  "Finish with a short practical note on the design's most important correctness limits when appropriate — do not restate the opening sentence.",
 ].join(' ');
 
 export function buildAnswerDepthGuidance(

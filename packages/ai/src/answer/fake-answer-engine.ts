@@ -19,8 +19,19 @@ export class FakeAnswerEngine implements AnswerEngine {
       throw createAssistanceError('ASSISTANCE_CANCELLED', 'cancelled');
     }
     if (this.delayMs > 0) {
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, this.delayMs);
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(resolve, this.delayMs);
+        const onAbort = () => {
+          clearTimeout(timer);
+          reject(createAssistanceError('ASSISTANCE_CANCELLED', 'cancelled'));
+        };
+        if (request.abortSignal) {
+          if (request.abortSignal.aborted) {
+            onAbort();
+            return;
+          }
+          request.abortSignal.addEventListener('abort', onAbort, { once: true });
+        }
       });
     }
     if (request.abortSignal?.aborted) {

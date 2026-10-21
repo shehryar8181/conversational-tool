@@ -242,4 +242,29 @@ describe('Realtime WebSocket (M13)', () => {
     second.close();
     await Promise.all([waitForClose(first), waitForClose(second)]);
   });
+
+  it('supports repeated connect/disconnect cycles without exhausting the per-user limit', async () => {
+    const cookie = await registerAndCookie(`rt.cycle.${unique}@example.com`);
+    const cycles = 6;
+
+    for (let i = 0; i < cycles; i += 1) {
+      const socket = connect({ cookie, origin: 'http://localhost:5173' });
+      await waitForOpen(socket);
+      const readyRaw = await waitForMessage(socket);
+      const ready = parseServerToClientMessage(readyRaw);
+      expect(ready.ok).toBe(true);
+      if (ready.ok) {
+        expect(ready.message.type).toBe('connection.ready');
+      }
+      socket.close();
+      await waitForClose(socket);
+    }
+
+    // After clean teardowns, a new connection must still be accepted.
+    const finalSocket = connect({ cookie, origin: 'http://localhost:5173' });
+    await waitForOpen(finalSocket);
+    await waitForMessage(finalSocket);
+    finalSocket.close();
+    await waitForClose(finalSocket);
+  });
 });

@@ -103,6 +103,7 @@ describe('humanization policy (M18)', () => {
         'short-explanation',
         'multi-part-technical',
         'complex-architecture',
+        'natural-technical-delivery',
         'personal-experience',
         'uncertainty',
         'ambiguous-assumption',

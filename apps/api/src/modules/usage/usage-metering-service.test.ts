@@ -75,6 +75,30 @@ describe('UsageMeteringService persistence recovery', () => {
     );
   });
 
+  it('does not throw to the caller when both DB insert and enqueue fail (documented fail-open)', async () => {
+    const logger: Logger = {
+      info: vi.fn(),
+      warn: vi.fn(),
+      error: vi.fn(),
+      debug: vi.fn(),
+    };
+    const service = new UsageMeteringService({
+      db: {} as never,
+      logger,
+      enqueuePersist: vi.fn().mockRejectedValue(new Error('redis down')),
+    });
+    const failing = service as unknown as {
+      repo: { insertIdempotent: () => Promise<unknown> };
+    };
+    failing.repo.insertIdempotent = vi.fn().mockRejectedValue(new Error('db down'));
+
+    await expect(service.record(draft())).resolves.toBeUndefined();
+    expect(logger.error).toHaveBeenCalledWith(
+      'ai-usage-metering-gap',
+      expect.objectContaining({ completeness: 'uncertain' }),
+    );
+  });
+
   it('logs an observable metering gap when enqueue also fails', async () => {
     const logger: Logger = {
       info: vi.fn(),

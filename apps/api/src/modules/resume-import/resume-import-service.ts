@@ -608,8 +608,15 @@ export class ResumeImportService {
     const imports = new ResumeImportRepository(this.deps.db);
     try {
       const row = await imports.discard(userId, importId);
-      return { discarded: Boolean(row) };
+      if (!row) {
+        // Match GET-by-id semantics: do not confirm existence of another account's import.
+        throw new ApiError('NOT_FOUND', 'Resume import not found.');
+      }
+      return { discarded: true };
     } catch (error) {
+      if (error instanceof ApiError) {
+        throw error;
+      }
       throw mapDatabaseErrorToApi(error);
     }
   }

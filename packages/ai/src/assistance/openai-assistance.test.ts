@@ -146,6 +146,29 @@ describe('FakeConversationAssistanceService', () => {
       }),
     ).rejects.toMatchObject({ code: 'ASSISTANCE_INSUFFICIENT_CONTEXT' });
   });
+
+  it('honors abort during a delayed generation (Phase 8 resource control)', async () => {
+    const service = new FakeConversationAssistanceService();
+    service.delayMs = 200;
+    const controller = new AbortController();
+    const pending = service.generate({
+      requestId: '00000000-0000-4000-8000-000000000005',
+      automatic: false,
+      conversationMode: 'general',
+      responseStyle: 'concise',
+      outputLanguage: 'en',
+      abortSignal: controller.signal,
+      segments: [
+        {
+          segmentId: 'd',
+          text: 'What is a mutex?',
+          finalizedAtMs: 4,
+        },
+      ],
+    });
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ code: 'ASSISTANCE_CANCELLED' });
+  });
 });
 
 describe('ConversationAssistanceService orchestration (M15 + M17)', () => {
@@ -861,5 +884,41 @@ describe('OpenAiAssistanceService', () => {
       ],
     });
     expect(answerEngine.lastRequest?.conversationMode).toBe('coding');
+  });
+
+  it('cancels an in-flight answer when abortSignal fires during generation', async () => {
+    const detection = new FakeQuestionDetectionService();
+    detection.forceCompleteness = 'complete';
+    const answerEngine = new FakeAnswerEngine();
+    answerEngine.delayMs = 500;
+    const service = createConversationAssistanceService({
+      textProvider: new FakeTextModelProvider(),
+      maxOutputTokens: 200,
+      detectionService: detection,
+      answerEngine,
+    });
+
+    const controller = new AbortController();
+    const pending = service.generate({
+      requestId: '00000000-0000-4000-8000-000000000070',
+      automatic: true,
+      conversationMode: 'general',
+      responseStyle: 'concise',
+      outputLanguage: 'same',
+      abortSignal: controller.signal,
+      segments: [
+        {
+          segmentId: 's-cancel',
+          text: 'What is HTTP?',
+          language: 'en',
+          finalizedAtMs: 1,
+        },
+      ],
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    controller.abort();
+
+    await expect(pending).rejects.toMatchObject({ code: 'ASSISTANCE_CANCELLED' });
   });
 });

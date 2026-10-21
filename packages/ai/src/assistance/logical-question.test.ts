@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  isUnrelatedNewQuestion,
   LOGICAL_QUESTION_MAX_CHARS,
   resolveSourceQuestionText,
   selectAssistanceContextSegments,
@@ -64,6 +65,26 @@ describe('resolveSourceQuestionText', () => {
     expect(resolved.questionText).toBe('');
     expect(resolved.questionCharCount).toBeGreaterThan(100);
     expect(resolved.questionCharCount).toBeLessThanOrEqual(LOGICAL_QUESTION_MAX_CHARS + 5000);
+  });
+});
+
+describe('isUnrelatedNewQuestion', () => {
+  it('splits a finished question from a later unrelated question', () => {
+    expect(
+      isUnrelatedNewQuestion(
+        'How do you identify a memory leak in production, protect users from downtime, and deploy a fix?',
+        'How would you design a distributed payment processing system that handles provider timeouts, prevents duplicate charges, and keeps order and payment statuses consistent when webhooks arrive late or out of order?',
+      ),
+    ).toBe(true);
+  });
+
+  it('keeps a continuation on the same turn', () => {
+    expect(
+      isUnrelatedNewQuestion(
+        'How would you design distributed locking with Redis for payment retries,',
+        'and what happens if one payment times out?',
+      ),
+    ).toBe(false);
   });
 });
 

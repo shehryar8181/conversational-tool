@@ -9,6 +9,7 @@ import type {
   ScreenVisionUnderstandResult,
 } from '../../../../shared/types/screen-vision-types.js';
 import {
+  DEFAULT_LIVE_SCREEN_CONTEXT_UI_INSTRUCTION,
   DEFAULT_SCREEN_CODING_UI_INSTRUCTION,
   DEFAULT_SCREEN_DEBUGGING_UI_INSTRUCTION,
   INITIAL_SCREEN_VISION_SNAPSHOT,
@@ -40,6 +41,8 @@ export interface UseDesktopScreenVisionOptions {
   readonly getCapturePngBytes: () => Uint8Array | null;
   readonly assistanceSnapshot: DesktopAssistanceSnapshot;
   readonly onVisionSuggestion: (suggestion: VisionSuggestionPayload) => void;
+  /** Called when live analysis produces updated session screen context (no image bytes). */
+  readonly onScreenContextUpdate?: (summary: string | null) => void;
   readonly getConversationSessionGeneration?: () => number;
 }
 
@@ -50,6 +53,7 @@ export function useDesktopScreenVision({
   getCapturePngBytes,
   assistanceSnapshot,
   onVisionSuggestion,
+  onScreenContextUpdate,
   getConversationSessionGeneration,
 }: UseDesktopScreenVisionOptions) {
   const [snapshot, setSnapshot] = useState<DesktopScreenVisionSnapshot>(() => ({
@@ -64,6 +68,10 @@ export function useDesktopScreenVision({
   const snapshotRef = useRef(snapshot);
   snapshotRef.current = snapshot;
   const pendingActionRef = useRef<ScreenVisionPendingAction | null>(null);
+  const analyzingRef = useRef(false);
+  const pendingLiveRerunRef = useRef(false);
+  const onScreenContextUpdateRef = useRef(onScreenContextUpdate);
+  onScreenContextUpdateRef.current = onScreenContextUpdate;
 
   useEffect(() => {
     disposedRef.current = false;
@@ -137,8 +145,20 @@ export function useDesktopScreenVision({
   }, []);
 
   const runScreenRequest = useCallback(
-    async (purpose: ScreenVisionPendingAction) => {
+    async (
+      purpose: ScreenVisionPendingAction,
+      options?: {
+        readonly instructionOverride?: string;
+        readonly contextOnly?: boolean;
+      },
+    ) => {
       if (!api?.screenVision || !authenticated) {
+        return;
+      }
+      if (analyzingRef.current) {
+        if (options?.contextOnly) {
+          pendingLiveRerunRef.current = true;
+        }
         return;
       }
       const capture = screenCaptureSnapshot.capture;
@@ -154,21 +174,27 @@ export function useDesktopScreenVision({
         return;
       }
 
+      analyzingRef.current = true;
       const generation = ++requestGenerationRef.current;
       const requestId = randomUUID();
       const sessionGeneration = getConversationSessionGeneration?.();
       const instruction =
-        purpose === 'coding'
+        options?.instructionOverride?.trim() ||
+        (purpose === 'coding'
           ? codingInstruction.trim() || DEFAULT_SCREEN_CODING_UI_INSTRUCTION
           : purpose === 'debugging'
             ? debuggingInstruction.trim() || DEFAULT_SCREEN_DEBUGGING_UI_INSTRUCTION
-            : undefined;
+            : options?.contextOnly
+              ? DEFAULT_LIVE_SCREEN_CONTEXT_UI_INSTRUCTION
+              : undefined);
       const sourceQuestionText =
         purpose === 'coding'
           ? instruction ?? DEFAULT_SCREEN_CODING_UI_INSTRUCTION
           : purpose === 'debugging'
             ? instruction ?? DEFAULT_SCREEN_DEBUGGING_UI_INSTRUCTION
-            : 'Understand this screenshot';
+            : options?.contextOnly
+              ? 'Live screen context'
+              : 'Understand this screenshot';
       const failureMessage =
         purpose === 'coding'
           ? 'Unable to generate screen coding assistance. Try again.'
@@ -209,8 +235,10 @@ export function useDesktopScreenVision({
         });
       } catch {
         if (disposedRef.current || requestGenerationRef.current !== generation) {
+          analyzingRef.current = false;
           return;
         }
+        analyzingRef.current = false;
         setSnapshot((prev) => ({
           ...prev,
           phase: 'error',
@@ -223,11 +251,13 @@ export function useDesktopScreenVision({
       }
 
       if (disposedRef.current || requestGenerationRef.current !== generation) {
+        analyzingRef.current = false;
         return;
       }
 
       // Stale if capture changed while in flight
       if (screenCaptureSnapshot.capture?.captureId !== capture.captureId) {
+        analyzingRef.current = false;
         setSnapshot((prev) => ({
           ...prev,
           phase: 'idle',
@@ -240,6 +270,7 @@ export function useDesktopScreenVision({
       }
 
       if (!result.ok || !result.answerText || !result.answerId) {
+        analyzingRef.current = false;
         setSnapshot((prev) => ({
           ...prev,
           phase: 'error',
@@ -262,6 +293,7 @@ export function useDesktopScreenVision({
         getConversationSessionGeneration &&
         sessionGeneration !== getConversationSessionGeneration()
       ) {
+        analyzingRef.current = false;
         setSnapshot((prev) => ({
           ...prev,
           phase: 'idle',
@@ -273,23 +305,28 @@ export function useDesktopScreenVision({
         return;
       }
 
-      onVisionSuggestion({
-        suggestionId: result.answerId,
-        requestId: result.requestId ?? requestId,
-        suggestedReply: result.answerText,
-        responseLanguage: result.responseLanguage,
-        requiresPersonalization: Boolean(result.requiresPersonalization),
-        captureId: capture.captureId,
-        sourceQuestionText,
-        sessionGeneration,
-        requestKind:
-          purpose === 'coding'
-            ? 'screen_coding'
-            : purpose === 'debugging'
-              ? 'screen_debugging'
-              : 'vision',
-      });
+      onScreenContextUpdateRef.current?.(result.answerText);
 
+      if (!options?.contextOnly) {
+        onVisionSuggestion({
+          suggestionId: result.answerId,
+          requestId: result.requestId ?? requestId,
+          suggestedReply: result.answerText,
+          responseLanguage: result.responseLanguage,
+          requiresPersonalization: Boolean(result.requiresPersonalization),
+          captureId: capture.captureId,
+          sourceQuestionText,
+          sessionGeneration,
+          requestKind:
+            purpose === 'coding'
+              ? 'screen_coding'
+              : purpose === 'debugging'
+                ? 'screen_debugging'
+                : 'vision',
+        });
+      }
+
+      analyzingRef.current = false;
       setSnapshot((prev) => ({
         ...prev,
         phase: 'ready',
@@ -299,6 +336,14 @@ export function useDesktopScreenVision({
         errorMessage: null,
         errorCode: null,
       }));
+
+      if (pendingLiveRerunRef.current) {
+        pendingLiveRerunRef.current = false;
+        void runScreenRequest('understand', {
+          contextOnly: true,
+          instructionOverride: DEFAULT_LIVE_SCREEN_CONTEXT_UI_INSTRUCTION,
+        });
+      }
     },
     [
       api,
@@ -314,6 +359,40 @@ export function useDesktopScreenVision({
       getConversationSessionGeneration,
     ],
   );
+
+  const analyzeLiveContext = useCallback(async () => {
+    if (!snapshotRef.current.disclosureAcknowledged) {
+      pendingActionRef.current = 'understand';
+      setSnapshot((prev) => ({
+        ...prev,
+        phase: 'awaiting_consent',
+        pendingAction: 'understand',
+      }));
+      setShowDisclosure(true);
+      return;
+    }
+    await runScreenRequest('understand', {
+      contextOnly: true,
+      instructionOverride: DEFAULT_LIVE_SCREEN_CONTEXT_UI_INSTRUCTION,
+    });
+  }, [runScreenRequest]);
+
+  const cancelInFlight = useCallback(() => {
+    requestGenerationRef.current += 1;
+    analyzingRef.current = false;
+    pendingLiveRerunRef.current = false;
+    pendingActionRef.current = null;
+    setShowDisclosure(false);
+    setSnapshot((prev) => ({
+      ...prev,
+      phase: 'idle',
+      pendingRequestId: null,
+      pendingAction: null,
+      errorMessage: null,
+      errorCode: null,
+    }));
+    onScreenContextUpdateRef.current?.(null);
+  }, []);
 
   const beginAction = useCallback(
     async (purpose: ScreenVisionPendingAction) => {
@@ -364,6 +443,14 @@ export function useDesktopScreenVision({
     const purpose = pendingActionRef.current ?? snapshotRef.current.pendingAction ?? 'understand';
     acknowledgeDisclosure();
     pendingActionRef.current = null;
+    // Live-screen consent continues as automatic context extraction (not a manual button purpose).
+    if (purpose === 'understand') {
+      await runScreenRequest('understand', {
+        contextOnly: true,
+        instructionOverride: DEFAULT_LIVE_SCREEN_CONTEXT_UI_INSTRUCTION,
+      });
+      return;
+    }
     await runScreenRequest(purpose);
   }, [acknowledgeDisclosure, runScreenRequest]);
 
@@ -384,6 +471,8 @@ export function useDesktopScreenVision({
     requestUnderstand,
     requestScreenCoding,
     requestScreenDebugging,
+    analyzeLiveContext,
+    cancelInFlight,
     acknowledgeAndContinue,
     /** @deprecated Prefer acknowledgeAndContinue — kept for existing call sites. */
     acknowledgeAndUnderstand: acknowledgeAndContinue,

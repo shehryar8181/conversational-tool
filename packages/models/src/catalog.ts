@@ -125,6 +125,14 @@ export function buildModelCatalog(seed: ModelCatalogSeed): readonly ModelDefinit
     throw new ModelCatalogError('invalid_seed', 'Model catalog seed values must be non-empty.');
   }
 
+  // When OPENAI_MODEL and OPENAI_VISION_MODEL resolve to the same provider id
+  // (default: gpt-4.1-nano), the text catalog entry must also declare imageInput.
+  // Otherwise mis-routed multimodal requests falsely claim the model cannot see images.
+  const textCapabilities: ModelCapabilities =
+    textModel === visionModel
+      ? { ...TEXT_CAPABILITIES, imageInput: true }
+      : TEXT_CAPABILITIES;
+
   const definitions: ModelDefinition[] = [
     modelDefinitionSchema.parse({
       id: 'openai.text.default',
@@ -134,7 +142,7 @@ export function buildModelCatalog(seed: ModelCatalogSeed): readonly ModelDefinit
       description:
         'Source-controlled default for text generation, classification, and structured extraction (OPENAI_MODEL).',
       adapterKind: 'text',
-      capabilities: TEXT_CAPABILITIES,
+      capabilities: textCapabilities,
       availability: 'available',
     }),
     modelDefinitionSchema.parse({

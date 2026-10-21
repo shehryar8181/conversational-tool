@@ -107,6 +107,21 @@ describe('Feature flags (M39)', () => {
     expect(response.statusCode).toBe(401);
   });
 
+  it('does not honor client-supplied feature override query parameters', async () => {
+    const app = await startApp({
+      screen_vision: { enabled: false },
+    });
+    const cookie = await authCookie(app, `forge.flags.${unique}@example.com`);
+    const response = await app.app.inject({
+      method: 'GET',
+      url: '/api/v1/me/features?screen_vision=true&enabled=1',
+      headers: { cookie, origin: 'http://localhost:3000' },
+    });
+    expect(response.statusCode).toBe(200);
+    const features = response.json().data.features as Array<{ key: string; enabled: boolean }>;
+    expect(features.find((f) => f.key === 'screen_vision')?.enabled).toBe(false);
+  });
+
   it('blocks screen vision when the feature flag is disabled before provider work', async () => {
     const app = await startApp({
       screen_vision: { enabled: false },
